@@ -940,6 +940,15 @@ button.link-back:hover { color: var(--text); }
 .combo-dots em { font-style: normal; font-size: 0.8rem; margin-left: 4px; color: var(--muted); }
 @keyframes combo-pop { 0% { transform: scale(0.7); opacity: 0.2; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .combo-hud { animation: none; } }
+/* 모바일: 콤보 표시를 작게(화면을 덜 가리게) */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .combo-hud { gap: 6px; padding: 3px 9px; }
+  .combo-hud strong { font-size: 0.78rem; }
+  .combo-time { font-size: 0.68rem; }
+  .combo-dots { gap: 3px; }
+  .combo-dots i { width: 6px; height: 6px; }
+  .combo-dots em { font-size: 0.65rem; margin-left: 2px; }
+}
 
 /* 이모트(4.26) */
 .emote-toggle { width: 44px; height: 44px; border-radius: 50%; padding: 0; font-size: 1.4rem; background: rgba(20, 27, 38, 0.85); }
