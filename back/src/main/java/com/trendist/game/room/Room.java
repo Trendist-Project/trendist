@@ -199,6 +199,8 @@ public class Room {
         public double x, y, vx, vy;
         /** 이번 틱 이동 단계가 시작되기 직전의 위치. 구슬 먹기는 이 위치에서 현재 위치까지의 선분으로 판정한다 */
         public double prevX, prevY;
+        /** 이번 틱 이동 단계가 끝난 직후의 위치. 원끼리 충돌은 prev→이 위치의 선분으로 지나간 자리까지 본다(빠른 원이 틱 사이에 통과하지 않게). 그 뒤 스킬 등이 위치를 옮겼으면(현재 위치와 다르면) 선분을 쓰지 않는다 */
+        public double movedX, movedY;
         /** 이 접속의 입력이 서버에 닿는 데 걸리는 시간(초, 왕복의 절반, 상한 LAG_COMP_MAX_SEC). 클라이언트가 ping에 실어 보낸 값이고, 구슬 판정에서 서버 위치를 화면 위치 쪽으로 이만큼 앞당긴다 */
         public volatile double lagSec;
         /** 장착 스킬 4칸(4.33). 빈 칸은 null. null 배열이면 아직 고른 적 없어서 해금된 스킬이 해금 순서대로 채워진다 */
@@ -737,6 +739,7 @@ public class Room {
         // 이동 단계가 시작되기 직전 위치를 기록한다: 입장·리스폰·직접 위치 변경은 이 앞에서 일어나므로 구슬 먹기 선분에 들어가지 않는다
         for (Member m : members.values()) { m.prevX = m.x; m.prevY = m.y; }
         for (Member m : members.values()) move(m, dt, tu, half);
+        for (Member m : members.values()) { m.movedX = m.x; m.movedY = m.y; }
         skills.hook.pull(dt, half); // 끌려오는 원은 다른 원이 모두 움직인 뒤에 끌어당긴다(끌어당긴 사람이 같은 틱에 더 움직여서 닿지 않는 일이 없게)
         updateZones(half);
         for (Member m : members.values()) m.safe = inSafeZone(m.x, m.y);
@@ -1227,13 +1230,51 @@ public class Room {
         outbox.broadcastText(targets, msg); // 한 번만 JSON으로 만든다
     }
 
+    /** 이번 틱 이동의 시작 위치. 이동 뒤 스킬 등이 위치를 옮겼으면(선분이 더 이상 맞지 않으면) 현재 위치(선분 없음) */
+    static boolean sweepValid(Member m) { return Math.abs(m.x - m.movedX) < 1 && Math.abs(m.y - m.movedY) < 1; }
+    static double sweepFromX(Member m) { return sweepValid(m) ? m.prevX : m.x; }
+    static double sweepFromY(Member m) { return sweepValid(m) ? m.prevY : m.y; }
+
+    /**
+     * 두 원의 상대 운동(prev→현재)에서 처음 닿는 시각 t(0~1)를 구한다. 시작 때 이미 겹쳐 있었거나 닿지 않으면 -1.
+     * 상대 위치 p + t·v 의 길이가 min이 되는 가장 이른 t(2차 방정식).
+     */
+    static double firstContact(double px, double py, double vx, double vy, double min) {
+        double qa = vx * vx + vy * vy;
+        if (qa < 1e-9) return -1;
+        double qc = px * px + py * py - min * min;
+        if (qc <= 0) return -1;
+        double qb = 2 * (px * vx + py * vy), disc = qb * qb - 4 * qa * qc;
+        if (disc < 0) return -1;
+        double t = (-qb - Math.sqrt(disc)) / (2 * qa);
+        return t >= 0 && t <= 1 ? t : -1;
+    }
+
+    /**
+     * 연속 충돌: 한 틱의 상대 이동이 반지름 합(min)보다 큰 빠른 쌍만 본다(느린 충돌은 예전처럼 틱 끝 위치로 판정해 결과가 같다).
+     * 지나온 선분에서 처음 닿은 순간이 있으면 두 원을 그 순간 위치로 되돌리고 true. 그 자리에서 법선·튕김을 정하므로
+     * 서로 통과하거나, 깊이 파고든 뒤 엉뚱한 방향으로 밀려나지 않는다.
+     */
+    private boolean rewindToContact(Member a, Member b, double min) {
+        double ax0 = sweepFromX(a), ay0 = sweepFromY(a), bx0 = sweepFromX(b), by0 = sweepFromY(b);
+        double rvx = (b.x - bx0) - (a.x - ax0), rvy = (b.y - by0) - (a.y - ay0);
+        if (rvx * rvx + rvy * rvy <= min * min) return false;
+        double t = firstContact(bx0 - ax0, by0 - ay0, rvx, rvy, min);
+        if (t < 0) return false;
+        a.x = ax0 + (a.x - ax0) * t; a.y = ay0 + (a.y - ay0) * t;
+        b.x = bx0 + (b.x - bx0) * t; b.y = by0 + (b.y - by0) * t;
+        return true;
+    }
+
     private void collide(Tuning tu) {
         // 공간 격자로 가까운 아이콘끼리만 검사한다. 큰 아이콘은 걸치는 칸 모두에 넣는다.
         double cell = 200;
         Map<Long, List<Member>> grid = new HashMap<>();
         for (Member m : members.values()) {
-            int x0 = (int) Math.floor((m.x - m.displayRadius) / cell), x1 = (int) Math.floor((m.x + m.displayRadius) / cell);
-            int y0 = (int) Math.floor((m.y - m.displayRadius) / cell), y1 = (int) Math.floor((m.y + m.displayRadius) / cell);
+            // 이번 틱에 지나온 자리(prev→현재)까지 덮는 칸에 넣는다: 빠른 원이 틱 사이에 통과한 상대도 후보가 된다
+            double fx = sweepFromX(m), fy = sweepFromY(m);
+            int x0 = (int) Math.floor((Math.min(m.x, fx) - m.displayRadius) / cell), x1 = (int) Math.floor((Math.max(m.x, fx) + m.displayRadius) / cell);
+            int y0 = (int) Math.floor((Math.min(m.y, fy) - m.displayRadius) / cell), y1 = (int) Math.floor((Math.max(m.y, fy) + m.displayRadius) / cell);
             for (int gx = x0; gx <= x1; gx++) for (int gy = y0; gy <= y1; gy++)
                 grid.computeIfAbsent(((long) gx << 32) ^ (gy & 0xffffffffL), k -> new ArrayList<>()).add(m);
         }
@@ -1248,15 +1289,18 @@ public class Room {
                 boolean forced = a.hookedBy == b || b.hookedBy == a;
                 if (!forced && (a.hookedBy != null || b.hookedBy != null)) continue;
                 if (a.safe || b.safe) continue; // 세이프존에서는 겹쳐 있어도 튕기지 않고 키워드도 잃지 않는다(4.22)
-                double dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.displayRadius + b.displayRadius;
-                if (d >= min) continue;
+                // 무적(잃은 뒤·입장·리스폰 직후 보호)인 원은 유령처럼 다른 원과 충돌하지 않고 통과한다(4.3): 밀거나 튕기지 않고 싸움도 없다
+                if (!forced && (a.protectUntil > clockSeconds || b.protectUntil > clockSeconds)) continue;
+                double min = a.displayRadius + b.displayRadius;
+                // 연속 충돌: 한 틱에 상대와의 거리를 크게 좁힌 빠른 쌍은 지나온 선분에서 처음 닿은 순간으로 되돌려 거기서 싸운다
+                boolean swept = !forced && rewindToContact(a, b, min);
+                double dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+                if (d >= min && !swept) continue;
                 if (d < 0.001) { dx = 1; dy = 0; d = 1; }
-                double nx = dx / d, ny = dy / d, overlap = min - d;
+                double nx = dx / d, ny = dy / d, overlap = Math.max(0, min - d);
                 Member big = a.displayRadius >= b.displayRadius ? a : b, small = big == a ? b : a;
                 double ratio = big.displayRadius / small.displayRadius;
                 double sign = small == b ? 1 : -1; // small을 big에서 멀어지는 방향으로
-                // 무적(잃은 뒤·입장·리스폰 직후 보호)인 원은 유령처럼 다른 원과 충돌하지 않고 통과한다(4.3): 밀거나 튕기지 않고 싸움도 없다
-                if (!forced && (a.protectUntil > clockSeconds || b.protectUntil > clockSeconds)) continue;
                 boolean aHot = isFlame(a), bHot = isFlame(b);
                 Member pusher = null, pushed = null; // 상대를 튕겨 낸 쪽과 튕겨 나간 쪽(같이 튕기면 없다)
                 if (aHot != bHot) {
@@ -1798,11 +1842,49 @@ public class Room {
         double reach = reachWorld(skillConfig.param("bolt_reach_px"), m.displayRadius);
         if (!Double.isFinite(ax) || !Double.isFinite(ay)) { ax = m.x + m.vx; ay = m.y + m.vy; }
         Member best = null; double bestD = Double.MAX_VALUE;
-        for (Member t : targetsInReach(m, reach)) {
+        for (Member t : targetsInView(m)) {
             double d = Math.hypot(t.x - ax, t.y - ay);
             if (d < bestD) { best = t; bestD = d; }
         }
         return best;
+    }
+
+    /** 서 있거나 느리게 걸을 때도 투사체가 기어가지 않게, 쏘는 순간의 속도가 최대 속도의 이 비율보다 낮으면 이 비율로 본다 */
+    static final double PROJECTILE_MIN_SPEED_RATIO = 1.0;
+
+    /**
+     * 투사체·화염구의 속도(월드 px/초): 쏘는 순간 쏜 사람이 실제로 움직이고 있는 속도(대시·광폭화·감속 반영)에 설정 배수(기본 2).
+     * 최소는 최대 속도 × {@link #PROJECTILE_MIN_SPEED_RATIO}. 날아가는 동안에는 바뀌지 않는다(갈고리와는 무관).
+     */
+    double projectileSpeed(Member m) {
+        double now = Math.hypot(m.vx, m.vy);
+        return Math.max(now, tuning.maxSpeed() * PROJECTILE_MIN_SPEED_RATIO) * Math.max(0.1, skillConfig.param("bolt_speed_multiplier"));
+    }
+
+    /**
+     * 투사체 사거리(내 원 가장자리에서 출발해 날아갈 거리): 사람은 겨눈 방향(dx, dy 단위 벡터)으로 내 화면의 끝까지다.
+     * 클라이언트가 알린 보이는 범위(viewHalfW·H, 내 원이 화면 가운데)에서 그 방향으로 가장자리까지의 거리에서 내 반지름을 뺀다.
+     * 화면 크기를 모르는 봇은 예전처럼 설정 사거리(bolt_reach_px)다.
+     */
+    double projectileRange(Member m, double dx, double dy) {
+        double fallback = reachWorld(skillConfig.param("bolt_reach_px"), m.displayRadius);
+        if (m.bot) return fallback;
+        double ax = Math.abs(dx), ay = Math.abs(dy);
+        double edge = Math.min(ax > 1e-9 ? m.viewHalfW / ax : Double.MAX_VALUE, ay > 1e-9 ? m.viewHalfH / ay : Double.MAX_VALUE);
+        if (edge == Double.MAX_VALUE) return fallback;
+        return Math.max(1, edge - m.displayRadius);
+    }
+
+    /** 내 화면 안(원 일부라도 걸치면)에 있고 맞힐 수 있는 원 모두. 사람의 화염구가 고르는 범위다(화면을 모르는 봇은 설정 사거리) */
+    List<Member> targetsInView(Member m) {
+        if (m.bot) return targetsInReach(m, reachWorld(skillConfig.param("bolt_reach_px"), m.displayRadius));
+        List<Member> out = new ArrayList<>();
+        for (Member t : members.values()) {
+            if (!targetable(m, t) || t.offline) continue;
+            if (Math.abs(t.x - m.x) > m.viewHalfW + t.displayRadius || Math.abs(t.y - m.y) > m.viewHalfH + t.displayRadius) continue;
+            out.add(t);
+        }
+        return out;
     }
 
     /** 내 원 가장자리에서 그 원 가장자리까지가 reach 안이고 맞힐 수 있는 원 모두(연결이 끊긴 원은 고르지 않는다) */

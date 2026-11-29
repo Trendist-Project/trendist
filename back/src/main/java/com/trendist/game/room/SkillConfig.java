@@ -19,9 +19,9 @@ public record SkillConfig(Map<String, Double> cooldowns, Map<String, Double> par
         // 반발(repel)·충격파(quake): 퍼지는 속도(최대 속도의 배수), 범위(원 가장자리에서 화면 기준 px), 밀어내는 세기
         p.put("repel_speed_multiplier", 4.0); p.put("repel_reach_px", 300.0); p.put("repel_knockback", 1.5);
         // 갈고리: 사거리(화면 기준 px), 뻗는 시간, 끌려오는 시간. 투사체·화염구의 화면 속도도 갈고리가 뻗는 속도와 같다
-        p.put("hook_reach_px", 300.0); p.put("hook_seconds", 0.15); p.put("hook_pull_seconds", 0.3);
+        p.put("hook_reach_px", 300.0); p.put("hook_seconds", 0.2); p.put("hook_pull_seconds", 0.3);
         // 투사체(독·암흑·슬로우·스턴)·화염구·흡수의 사거리(화면 기준 px)
-        p.put("bolt_reach_px", 600.0);
+        p.put("bolt_reach_px", 600.0); p.put("bolt_speed_multiplier", 4.0); // 사거리는 화면 끝까지(사람), 화면 크기를 모르는 봇만 bolt_reach_px. 속도는 쏘는 순간 움직이는 속도의 배수(최소 max_speed의 이 배수)
         p.put("invincibility_seconds", 3.0); p.put("stealth_seconds", 5.0); p.put("skill_heal_percent", 50.0);
         // 독: poison_ticks번, poison_tick_seconds마다 겹 수만큼 키워드를 잃는다. 겹 상한
         p.put("poison_ticks", 3.0); p.put("poison_tick_seconds", 3.0); p.put("poison_max_stacks", 10.0);

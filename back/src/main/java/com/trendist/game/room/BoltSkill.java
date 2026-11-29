@@ -42,8 +42,8 @@ final class BoltSkill implements PlayerSkill {
         if (!Double.isFinite(len) || len < 1e-6) { dx = m.vx; dy = m.vy; len = Math.hypot(dx, dy); }
         if (len < 1e-6) { dx = 0; dy = -1; len = 1; }
         dx /= len; dy /= len;
-        double speed = room.reachWorld(c.param("hook_reach_px") / Math.max(0.05, c.param("hook_seconds")), m.displayRadius);
-        double radius = Math.max(MIN_RADIUS, m.displayRadius * RADIUS_RATIO), range = room.reachWorld(c.param("bolt_reach_px"), m.displayRadius);
+        double speed = room.projectileSpeed(m);
+        double radius = Math.max(MIN_RADIUS, m.displayRadius * RADIUS_RATIO), range = room.projectileRange(m, dx, dy);
         Bolt b = new Bolt(room.nextBoltId(), m, m.x + dx * m.displayRadius, m.y + dy * m.displayRadius, dx, dy, speed, radius, range);
         bolts.add(b);
         room.broadcast(SkillFx.bolt(code, b.id, m.entityNo, b.x, b.y, dx, dy, speed, radius, range));
@@ -78,6 +78,16 @@ final class BoltSkill implements PlayerSkill {
         }
     }
 
+    /**
+     * 투사체(b0→b1)와 원(t0→t1)이 같은 틱에 움직일 때 처음 닿는 시각 u(0~1). 시작 때 이미 닿아 있으면 0, 닿지 않으면 -1.
+     * 상대 위치의 길이가 reach가 되는 가장 이른 시각이다(원끼리 연속 충돌과 같은 계산).
+     */
+    static double contactTime(double bx0, double by0, double bx1, double by1, double tx0, double ty0, double tx1, double ty1, double reach) {
+        double px = tx0 - bx0, py = ty0 - by0;
+        if (px * px + py * py <= reach * reach) return 0;
+        return Room.firstContact(px, py, (tx1 - tx0) - (bx1 - bx0), (ty1 - ty0) - (by1 - by0), reach);
+    }
+
     /** 투사체를 한 틱 나아가게 하고, 지난 선분에 처음 닿은 원이 있으면 맞힌다 */
     public void update(double dt) {
         if (!fuses.isEmpty()) explodeDue();
@@ -89,9 +99,10 @@ final class BoltSkill implements PlayerSkill {
             Room.Member best = null; double bestT = Double.MAX_VALUE;
             for (Room.Member t : room.all()) {
                 if (!room.targetable(o, t)) continue;
-                double sx = nx - b.x, sy = ny - b.y, len2 = sx * sx + sy * sy;
-                double u = len2 > 0 ? Math.max(0, Math.min(1, ((t.x - b.x) * sx + (t.y - b.y) * sy) / len2)) : 0;
-                if (Math.hypot(b.x + sx * u - t.x, b.y + sy * u - t.y) <= t.displayRadius + b.radius && u < bestT) { best = t; bestT = u; }
+                // 투사체와 상대를 모두 이번 틱의 이동 선분(상대는 이동 전→이동 직후)으로 보고 처음 닿은 시각을 구한다: 빠른 상대가 틱 사이에 투사체 길을 가로질러도 맞는다
+                double tx0 = Room.sweepFromX(t), ty0 = Room.sweepFromY(t);
+                double u = contactTime(b.x, b.y, nx, ny, tx0, ty0, t.x, t.y, t.displayRadius + b.radius);
+                if (u >= 0 && u < bestT) { best = t; bestT = u; }
             }
             if (best != null) {
                 it.remove();

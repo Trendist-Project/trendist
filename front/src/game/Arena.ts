@@ -1240,7 +1240,7 @@ export class Arena {
    */
   private updateHeadings(list: EntityState[], dt: number) {
     const seen = new Set<number>();
-    const maxSpeed = this.tuning?.maxSpeed ?? 480;
+    const maxSpeed = this.tuning?.maxSpeed ?? 1000;
     for (const e of list) {
       seen.add(e.e);
       let h = this.headings.get(e.e);

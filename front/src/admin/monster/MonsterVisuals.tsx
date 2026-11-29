@@ -15,7 +15,7 @@ export function Portrait({ image, kind, name, size = 64 }: { image: string | nul
 
 /** 몸 크기 비교: 몬스터와 일반 원(가장 작은 원·가장 큰 원, 기본 설정 기준)을 같은 눈금으로 그린다 */
 export function SizeCompare({ radius }: { radius: number }) {
-  const MIN = 30, MAX = 300; // 게임 기본 min_radius·max_radius
+  const MIN = 50, MAX = 300; // 게임 기본 min_radius·max_radius
   const bossR = 52, k = bossR / radius, cy = 62;
   return (
     <figure className="mn-size">

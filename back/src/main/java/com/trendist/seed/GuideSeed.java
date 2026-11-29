@@ -290,10 +290,10 @@ final class GuideSeed {
     static final java.util.Map<String, Integer> VERSIONS = java.util.Map.ofEntries(
             // 222판: 스킬 수치를 설정값 자리({{설정이름}}, GuideValues)로 바꿨다
             java.util.Map.entry("skills/흡수", 4), java.util.Map.entry("skills/회복", 2), java.util.Map.entry("skills/무적", 2),
-            java.util.Map.entry("skills/쇠창살", 2), java.util.Map.entry("skills/은신", 2), java.util.Map.entry("skills/정화", 4),
-            java.util.Map.entry("skills/스킬 한눈에 보기", 5), java.util.Map.entry("skills/반발", 3), java.util.Map.entry("skills/충격파", 5),
-            java.util.Map.entry("skills/암흑", 6), java.util.Map.entry("skills/독", 5), java.util.Map.entry("skills/슬로우", 5),
-            java.util.Map.entry("skills/스턴", 5), java.util.Map.entry("skills/화염구", 5), java.util.Map.entry("score-and-size/체력(HP)과 피해량, 불꽃 계산", 3),
+            java.util.Map.entry("skills/쇠창살", 3), java.util.Map.entry("skills/은신", 2), java.util.Map.entry("skills/정화", 4),
+            java.util.Map.entry("skills/스킬 한눈에 보기", 6), java.util.Map.entry("skills/반발", 3), java.util.Map.entry("skills/충격파", 5),
+            java.util.Map.entry("skills/암흑", 7), java.util.Map.entry("skills/독", 5), java.util.Map.entry("skills/슬로우", 5),
+            java.util.Map.entry("skills/스턴", 5), java.util.Map.entry("skills/화염구", 6), java.util.Map.entry("score-and-size/체력(HP)과 피해량, 불꽃 계산", 3),
             java.util.Map.entry("boss/장로 거북이 (보스)", 2), java.util.Map.entry("skills/혼란", 2), java.util.Map.entry("skills/침묵", 2),
             java.util.Map.entry("skills/속박", 2), java.util.Map.entry("skills/스킬 장착하기", 2), java.util.Map.entry("account/탈퇴하면 어떻게 되나요? 복구할 수 있나요?", 2),
             java.util.Map.entry("faq/자꾸 키워드를 빼앗겨요.", 2), java.util.Map.entry("score-and-size/연속 빼앗기와 불꽃", 2), java.util.Map.entry("getting-started/움직이기", 2), java.util.Map.entry("arena/🎡 돌림판", 2),
@@ -554,7 +554,7 @@ final class GuideSeed {
                     - PC는 버튼에 마우스를 올리면 설명과 쿨타임, 지금 쓸 수 있는지가 카드로 보여요.
                     - 스킬은 **네 종류**예요. **공격**(쇠창살·독·화염구·충격파·흡수: 직접 키워드를 빼앗거나 잃게 해요. **맞힐 때마다 콤보가 +1**이에요. 공격 증폭·광폭화는 내 힘을 키워요), **방어**(무적·반발·피해 감소·보호막: 막거나 밀어내거나 피해를 줄여요), **CC**(암흑·스턴·슬로우·속박·침묵·혼란: 시야·움직임·스킬을 방해해요), **유틸**(대시·은신·회복·정화)이에요. 스킬창과 스킬 버튼의 색깔로도 구분돼요.
                     - **쇠창살·반발·충격파·슬로우·스턴·화염구·흡수·독·암흑·속박·침묵·혼란은 세이프존 안에서는 쓸 수 없어요.** 무적·은신·대시·정화·회복은 쓸 수 있어요.
-                    - 쇠창살·반발·충격파·슬로우·스턴·화염구·흡수·독·암흑·속박·침묵·혼란의 **사거리는 모두 내 원 가장자리에서 화면에 보이는 길이**가 기준이라, 원이 작아도 커도 화면에서 비슷한 길이로 나가요.
+                    - 반발·충격파·흡수의 **사거리는 내 원 가장자리에서 화면에 보이는 길이**가 기준이라 원이 작아도 커도 화면에서 비슷한 길이로 나가요. 쇠창살·투사체(슬로우·스턴·독·암흑·속박·침묵·혼란)·화염구는 **겨눈 방향으로 내 화면의 끝까지** 나가요.
 
                     > 레벨은 현재 유행도에 **1레벨당 1점**씩만 더해져요(원 크기에는 거의 영향이 없어요). 스킬을 쓸 수 있게 하는 열쇠예요. 각 스킬이 내 화면과 상대 화면에서 어떻게 보이는지는 아래 글마다 움직이는 그림으로 볼 수 있어요.""",
                     "Skills at a glance", """
@@ -631,7 +631,7 @@ final class GuideSeed {
 
                     [[스킬 쇠창살]]
 
-                    - **겨누는 법**: PC는 마우스가 있는 쪽, 모바일은 조이스틱을 누른 방향(없으면 가던 방향)으로 나가요. 사거리는 내 원 가장자리에서 화면 기준 약 300px(설정값)쯤이라 원이 작아도 커도 비슷하게 보이고, 범위는 점선으로 먼저 보여요.
+                    - **겨누는 법**: PC는 마우스가 있는 쪽, 모바일은 조이스틱을 누른 방향(없으면 가던 방향)으로 나가요. 사거리는 투사체와 같아서 겨눈 방향으로 내 화면의 끝까지예요(화면이 큰 사람일수록 멀리 나가요). 범위는 점선으로 먼저 보여요.
                     - **내 화면**: 쇠창살 줄이 뻗어 나가 맞은 원을 붙잡고 끌어당겨요. 끌려온 원과는 바로 부딪혀 평소 규칙대로 가려져요.
                     - **상대 화면**: 빨간 점선과 줄이 날아오는 게 보여요. 맞으면 **키워드 1개를 잃고**, 끌려오는 동안에는 움직이거나 스킬을 쓸 수 없고 다른 원과도 부딪히지 않아요. 옆으로 움직이면 피할 수 있어요.
                     - 끌려온 뒤에는 쓴 사람과 반드시 부딪혀요. 점수가 낮은 쪽이 키워드를 하나 더 잃을 수 있으니, 점수가 높은 상대에게는 조심하세요.""",
@@ -640,7 +640,7 @@ final class GuideSeed {
 
                     [[skill hook]]
 
-                    - **Aiming**: Toward the mouse on PC; on mobile toward the direction you hold on the joystick (or the direction you were heading). The range is about 300 px on screen from your circle's edge (a setting), so it looks about the same whether your circle is small or large, and it is shown first as a dotted line.
+                    - **Aiming**: Toward the mouse on PC; on mobile toward the direction you hold on the joystick (or the direction you were heading). The range is the same as the bolts: up to the edge of your screen in the aimed direction (a bigger screen means a longer reach), and it is shown first as a dotted line.
                     - **Your screen**: The hook line shoots out, catches the circle and pulls it in. The pulled circle collides with you right away and is settled by the normal rules.
                     - **The other player's screen**: You see a red dotted line and the rope flying at you. If hit you **lose one keyword**, and while being pulled you can't move, use skills, or touch other circles. Move sideways to dodge.
                     - After being pulled you always collide with the user. The lower-scoring side can lose one more keyword, so be careful against higher-scoring players."""),
@@ -707,7 +707,7 @@ final class GuideSeed {
 
                     [[스킬 암흑]]
 
-                    - **겨누는 법**: 쇠창살과 같아요. PC는 마우스가 있는 쪽, 모바일은 조이스틱을 누른 방향(없으면 가던 방향)으로 나가요. 투사체는 쇠창살이 뻗는 것만큼 빠르게 날아가고, 사거리는 내 원 가장자리에서 화면 기준 약 {{bolt_reach_px}}px예요.
+                    - **겨누는 법**: 쇠창살과 같아요. PC는 마우스가 있는 쪽, 모바일은 조이스틱을 누른 방향(없으면 가던 방향)으로 나가요. 투사체는 쏘는 순간 내가 움직이는 속도의 {{bolt_speed_multiplier}}배로 날아가고(서 있어도 최대 이동 속도의 {{bolt_speed_multiplier}}배보다 느리지 않아요), 사거리는 겨눈 방향으로 내 화면의 끝까지예요(화면이 큰 사람일수록 멀리 날아가요).
                     - **언제 쓸까요**: 도망치는 상대나 구슬·키워드를 노리는 상대의 시야를 가리고 싶을 때 좋아요.
                     - **내 화면**: 맞으면 상대 원에 어두운 안개와 🕶️, 줄어드는 남은 시간 링이 떠요.
                     - **상대 화면(맞은 사람)**: {{darkness_seconds}}초 동안 내 원 중심에서 반지름 1.5배 안과 내 닉네임만 보이고, 나머지는 어두워지고 미니맵도 사라져요. 투사체는 옆으로 움직이면 피할 수 있어요.
@@ -718,7 +718,7 @@ final class GuideSeed {
 
                     [[skill darkness]]
 
-                    - **Aiming**: Same as Hook. Toward the mouse on PC; on mobile toward the direction you hold on the joystick (or the direction you were heading). The bolt flies as fast as the hook shoots out, and its range is about {{bolt_reach_px}} px on screen from your circle's edge.
+                    - **Aiming**: Same as Hook. Toward the mouse on PC; on mobile toward the direction you hold on the joystick (or the direction you were heading). The bolt flies {{bolt_speed_multiplier}}x as fast as you are moving when you fire (never slower than {{bolt_speed_multiplier}}x your top speed even when standing still), and its range is up to the edge of your screen in the aimed direction (a bigger screen means a longer shot).
                     - **When to use it**: Blind someone running away, or someone after the same orbs and keywords.
                     - **Your screen**: When it hits, the target circle shows dark fog, 🕶️ and a shrinking countdown ring.
                     - **The other player's screen (the one hit)**: For {{darkness_seconds}} seconds you only see within 1.5 radii of your circle's center, plus your own nickname; the rest goes dark and the minimap disappears. Move sideways to dodge the bolt.
@@ -789,7 +789,7 @@ final class GuideSeed {
 
                     [[스킬 불꽃]]
 
-                    - **겨누는 법**: PC는 마우스 근처, 모바일은 조이스틱 방향 근처의 상대를 골라요. 내 원 가장자리에서 화면 기준 약 {{bolt_reach_px}}px 안에 상대가 없으면 쓰이지 않고 쿨타임도 쓰지 않아요.
+                    - **겨누는 법**: PC는 마우스 근처, 모바일은 조이스틱 방향 근처의 상대를 골라요. 내 화면 안에 상대가 없으면 쓰이지 않고 쿨타임도 쓰지 않아요. 화염구는 던지는 순간 내가 움직이는 속도의 {{bolt_speed_multiplier}}배로 날아가요(서 있어도 최대 이동 속도의 {{bolt_speed_multiplier}}배보다 느리지 않아요).
                     - **내 화면**: {{fireball_interval_seconds}}초 간격으로 화염구 {{fireball_count}}발이 상대를 따라가며 날아가요. 한 발이 맞을 때마다 **콤보가 +1**이라 {{fireball_count}}발이 모두 맞으면 +{{fireball_count}}이에요.
                     - **상대 화면(맞은 사람)**: 화염구는 피할 수 없어요. 한 발마다 **무작위 키워드 1개**를 잃어요. 키워드를 잃으면 콤보와 불꽃이 끊겨요.
                     - 날아오는 동안 상대가 세이프존에 들어가거나 무적이 되면 화염구가 꺼져요. **[[아이콘 cleanse]]**로는 이미 잃은 키워드를 되돌릴 수 없어요.""",
@@ -798,7 +798,7 @@ final class GuideSeed {
 
                     [[skill flame]]
 
-                    - **Aiming**: On PC it picks the opponent near the mouse; on mobile near the joystick direction. If no one is within about {{bolt_reach_px}} px on screen from your circle's edge, it isn't used and the cooldown isn't spent.
+                    - **Aiming**: On PC it picks the opponent near the mouse; on mobile near the joystick direction. If no one is on your screen, it isn't used and the cooldown isn't spent. Fireballs fly {{bolt_speed_multiplier}}x as fast as you are moving when you throw them (never slower than {{bolt_speed_multiplier}}x your top speed).
                     - **Your screen**: {{fireball_count}} fireballs fly out {{fireball_interval_seconds}} seconds apart, following the target. Each hit gives you **+1 combo**, so all {{fireball_count}} hitting gives +{{fireball_count}}.
                     - **The other player's screen (the one hit)**: You can't dodge the fireballs. Each one takes **one random keyword**. Losing keywords breaks your combo and flame.
                     - If the target enters a safe zone or becomes invincible while a fireball is in flight, it goes out. **[[icon cleanse]]** can't bring back keywords already lost.""")

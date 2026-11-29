@@ -14,7 +14,7 @@ final class FireballSkill implements PlayerSkill {
     static final double MAX_FLIGHT = 3;
 
     private static final class Shot {
-        final int id; final Room.Member owner, target; final double launchAt; boolean launched; double x, y, flown;
+        final int id; final Room.Member owner, target; final double launchAt; boolean launched; double x, y, flown, speed;
         Shot(int id, Room.Member owner, Room.Member target, double launchAt) { this.id = id; this.owner = owner; this.target = target; this.launchAt = launchAt; }
     }
 
@@ -43,14 +43,14 @@ final class FireballSkill implements PlayerSkill {
             Room.Member o = f.owner, t = f.target;
             if (!room.present(o) || !room.present(t)) { it.remove(); if (f.launched) room.broadcast(SkillFx.fireballEnd(f.id)); continue; }
             if (room.now() < f.launchAt) continue;
-            double speed = room.reachWorld(c.param("hook_reach_px") / Math.max(0.05, c.param("hook_seconds")), o.displayRadius);
             if (!f.launched) {
+                f.speed = room.projectileSpeed(o); // 던지는 순간 쏜 사람이 움직이는 속도의 배수(날아가는 동안 고정)
                 double dx = t.x - o.x, dy = t.y - o.y, d = Math.hypot(dx, dy);
                 f.x = o.x + (d < 1e-6 ? 0 : dx / d) * o.displayRadius; f.y = o.y + (d < 1e-6 ? -1 : dy / d) * o.displayRadius;
                 f.launched = true;
-                room.broadcast(SkillFx.fireball(f.id, o.entityNo, t.entityNo, f.x, f.y, speed));
+                room.broadcast(SkillFx.fireball(f.id, o.entityNo, t.entityNo, f.x, f.y, f.speed));
             }
-            double dx = t.x - f.x, dy = t.y - f.y, d = Math.hypot(dx, dy), step = speed * dt;
+            double dx = t.x - f.x, dy = t.y - f.y, d = Math.hypot(dx, dy), step = f.speed * dt;
             if (d <= step + t.displayRadius * 0.6) {
                 it.remove();
                 boolean ok = room.targetable(o, t);

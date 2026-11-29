@@ -70,6 +70,7 @@ public final class SettingKeys {
     public static final String REPEL_KNOCKBACK = "repel_knockback";
     public static final String HOOK_REACH_PX = "hook_reach_px";
     public static final String BOLT_REACH_PX = "bolt_reach_px";
+    public static final String BOLT_SPEED_MULTIPLIER = "bolt_speed_multiplier";
     public static final String HOOK_SECONDS = "hook_seconds";
     public static final String HOOK_PULL_SECONDS = "hook_pull_seconds";
     public static final String INVINCIBILITY_SECONDS = "invincibility_seconds";
@@ -168,7 +169,7 @@ public final class SettingKeys {
             new Def(ATTACK_EXP, "1", 0, 100, "공격에 성공할 때마다 얻는 EXP(키워드를 빼앗거나 잃게 한 것마다, 봇이 상대여도, 불꽃으로 모두 잃게 해도 한 번)"),
             new Def(KILL_EXP, "5", 0, 1000, "상대를 죽였을 때 얻는 EXP(키워드가 없는 사람·봇을 쓰러뜨렸을 때)"),
             new Def(WORLD_SIZE, "48000", 1000, 50000, "기준 맵 한 변"),
-            new Def(MIN_RADIUS, "30", 4, 100, "최소 반지름(고정값. 점수 0일 때의 원 크기)"),
+            new Def(MIN_RADIUS, "50", 4, 100, "최소 반지름(고정값. 점수 0일 때의 원 크기)"),
             new Def(EAT_MIN_REACH, "64", 0, 300, "구슬 먹는 거리 최소값(원 중심에서 구슬 중심까지. 작은 원도 이만큼 떨어진 구슬은 먹는다)"),
             new Def(OFFLINE_KEEP_SECONDS, "60", 0, 3600, "연결이 끊겨도 원이 아레나에 남아 있는 시간: 끊긴 자리에 그대로 남아 공격받거나 방어하는 등 남아 있는 사람처럼 동작하다가, 이 시간이 지나면 아레나에서 뺀다(0이면 끊기는 순간 뺀다). 그 뒤 접속하면 가운데 세이프존에서 시작한다"),
             new Def(AREA_GROW_SPEED, "300", 0, 10000, "활동 영역이 커지는 속도: 한 변이 1초에 이만큼(px)씩만 커진다(0이면 바로 커짐). 사람·봇이 들어올 때 맵 벽이 갑자기 튀지 않고 부드럽게 움직이게 한다"),
@@ -220,7 +221,8 @@ public final class SettingKeys {
             new Def(REPEL_KNOCKBACK, "1.5", 0, 10, "반발에 맞은 원이 밀려나는 세기(튕김 세기와 같은 단위. 1이면 같은 크기끼리 부딪힐 때만큼)"),
             new Def(HOOK_REACH_PX, "300", 50, 3000, "쇠창살 사거리: 내 원 가장자리에서 화면에 보이는 길이(px)로 얼마나 뻗는지. 원 크기에 따른 줌을 반영해 서버가 월드 길이로 바꾸므로 원이 작아도 커도 화면에서 같은 길이로 보인다(기준 화면 기준, 작은 화면에서는 조금 달라질 수 있다)"),
             new Def(BOLT_REACH_PX, "600", 50, 5000, "독·암흑 투사체 사거리: 내 원 가장자리에서 화면에 보이는 길이(px). 쇠창살 사거리와 같은 방식이라 크기와 상관없이 쇠창살과의 길이 비율이 일정하다"),
-            new Def(HOOK_SECONDS, "0.15", 0.05, 5, "쇠창살이 끝까지 날아가는 데 걸리는 시간(빗나가면 같은 시간에 걸쳐 돌아온다. 상대가 피할 수 있을 만큼은 걸리게)"),
+            new Def(BOLT_SPEED_MULTIPLIER, "4", 0.5, 10, "투사체(독·암흑·슬로우·스턴·화염구) 속도: 쏘는 순간 쏜 사람이 실제로 움직이는 속도(대시·광폭화·감속 반영)의 몇 배인지. 서 있거나 느려도 최대 속도(max_speed)의 이 배수보다 느리지 않다. 갈고리와 무관 사거리는 쓰는 사람 화면의 끝까지다(화면 크기는 클라이언트가 알려 준다)"),
+            new Def(HOOK_SECONDS, "0.2", 0.05, 5, "쇠창살이 끝까지 날아가는 데 걸리는 시간(빗나가면 같은 시간에 걸쳐 돌아온다. 상대가 피할 수 있을 만큼은 걸리게)"),
             new Def(HOOK_PULL_SECONDS, "0.3", 0.05, 5, "쇠창살에 맞은 원이 내게 끌려오는 시간(끌려오는 동안 스킬 사용·이동 불가, 다른 원과의 충돌 무효)"),
             new Def(INVINCIBILITY_SECONDS, "3", 0.5, 60, "무적 스킬이 유지되는 시간(키워드를 잃은 뒤 무적과 같이 다른 원과 충돌하지 않는다)"),
             new Def(SKILL_HEAL_PERCENT, "50", 1, 100, "회복 스킬이 한 번에 채우는 체력(최대 체력의 %). 체력(HP)이 켜져 있을 때만 쓸 수 있고 가득이면 쿨타임을 쓰지 않는다"),
@@ -331,7 +333,7 @@ public final class SettingKeys {
         group("NPC 봇", BOT_PLAYERS, BOT_MIN_PLAYERS, BOT_CAP_RATIO);
         group("스킬", DASH_SPEED_MULTIPLIER, DASH_SECONDS,                                  // 대시
                 REPEL_SPEED_MULTIPLIER, REPEL_REACH_PX, REPEL_KNOCKBACK,
-                HOOK_REACH_PX, BOLT_REACH_PX, HOOK_SECONDS, HOOK_PULL_SECONDS,
+                HOOK_REACH_PX, BOLT_REACH_PX, BOLT_SPEED_MULTIPLIER, HOOK_SECONDS, HOOK_PULL_SECONDS,
                 INVINCIBILITY_SECONDS, SKILL_HEAL_PERCENT, STEALTH_SECONDS,
                 POISON_TICKS, POISON_TICK_SECONDS, POISON_MAX_STACKS,                       // 독
                 DARKNESS_SECONDS, CLEANSE_IMMUNE_SECONDS,                                   // 암흑·정화
@@ -388,7 +390,7 @@ public final class SettingKeys {
         unit("px", ZONE_REACH_PX, HOOK_REACH_PX, BOLT_REACH_PX, REPEL_REACH_PX, WORLD_SIZE, MIN_RADIUS, EAT_MIN_REACH, MAX_RADIUS, SAFE_CENTER_MIN, SAFE_ZONE_MIN);
         unit("px/s", MAX_SPEED, AREA_GROW_SPEED, AREA_SHRINK_SPEED);
         unit("배", VIEW_RANGE_MULTIPLIER, AMPLIFY_MULTIPLIER, HP_FLAME_MULTIPLIER, BIG_RATIO, KNOCKBACK_CAP, BOT_CAP_RATIO, DASH_SPEED_MULTIPLIER, REPEL_SPEED_MULTIPLIER,
-                REPEL_KNOCKBACK);
+                REPEL_KNOCKBACK, BOLT_SPEED_MULTIPLIER);
         unit("%", MERGE_BONUS_BASE_PERCENT, MERGE_BONUS_DECAY_PERCENT, MERGE_BONUS_MIN_PERCENT, MERGE_FAIL_PER_STAR_PERCENT, MERGE_FAIL_MAX_PERCENT, SKILL_HIT_DAMAGE_PERCENT, FORTIFY_PERCENT, BARRIER_HP_PERCENT, BERSERK_DRAIN_PERCENT, BERSERK_MIN_HP_PERCENT, SKILL_HEAL_PERCENT, SLOW_PERCENT, ORB_SPAWN_PERCENT, ORB_ACTIVE_PERCENT, HP_SAFE_REGEN_PERCENT, HP_KILL_HEAL_PERCENT, DEATH_LOSE_PERCENT, FLAME_HIT_LOSE_PERCENT);
         unit("명", ACTIVATE_HOLDERS, ROOM_MAX_PLAYERS, BOT_PLAYERS, BOT_MIN_PLAYERS, RANK_TITLE_MIN_PLAYERS);
         unit("개", ORB_MAX, SAFE_ZONE_MAX, AI_COMMENT_BATCH_SIZE, FIREBALL_COUNT, QUAKE_DROP_KEYWORDS);

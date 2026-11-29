@@ -1121,8 +1121,13 @@ class RoomTest {
     }
 
     /** 독·암흑 테스트: a(800,800)가 +x 쪽 b(1100,800)를 겨눈다. 가운데 세이프존 밖이고 서로 부딪히지 않는 거리다. */
+    /** 투사체 테스트용: 최대 속도 450이라 투사체는 900px/초(최대 속도의 4배) */
+    static final Room.Tuning BOLT_T = new Room.Tuning(12000, 16, 600, 2000, 450, 170, 1.15, 3, 0.4, 0.6, 10, 0, 3, 2.2, 5, 33, 0, 0, 1.5, 100, 0);
+
     private static Room boltRoom(Out out) {
-        Room r = skillRoom(out, SkillConfig.DEFAULT);
+        Room r = new Room(1, BOLT_T, out);
+        r.setZoneTuning(NO_RANDOM_ZONES);
+        r.setSkillConfig(SkillConfig.DEFAULT);
         return r;
     }
 
@@ -1211,6 +1216,7 @@ class RoomTest {
         a.x = 800; a.y = 800; b.x = 1100; b.y = 800;
         r.tick();
         b.protectUntil = 1e9; // 방패·잃은 뒤 무적
+        r.setView(a, 600, 600); // 사거리는 화면 끝까지라 화면을 작게 알려 2초 안에 끝나게 한다
         r.skill(a, "poison", b.x, b.y);
         tickSeconds(r, 2);
         assertThat(r.status().stacks(b, StatusEffects.Kind.POISON)).isZero();
@@ -1415,7 +1421,7 @@ class RoomTest {
 
     @Test
     void hookCatchesFirstCircleOnLineLosesOneKeywordAndPullsItIntoAForcedCollision() {
-        // 4.33: 갈고리가 사거리(가장자리에서 화면 기준 300px) 안의 원을 맞히면 키워드 1개를 잃고 0.3초 동안 끌려와 무조건 부딪힌다(여기서는 점수가 낮아 한 번 더 잃는다)
+        // 4.33: 갈고리가 사거리(내 화면 끝까지, 투사체와 같다) 안의 원을 맞히면 키워드 1개를 잃고 0.3초 동안 끌려와 무조건 부딪힌다(여기서는 점수가 낮아 한 번 더 잃는다)
         Out out = new Out();
         Room r = skillRoom(out, SkillConfig.DEFAULT);
         Room.Member a = r.join(1, "s1", "a", 1, 50, List.of(100L)); // 점수가 높다: 부딪히면 이긴다
@@ -1423,9 +1429,10 @@ class RoomTest {
         a.x = 800; a.y = 800;
         double r0 = a.displayRadius;
         b.x = 800 + r0 * 2.5; b.y = 800;
+        r.setView(a, 700, 400); // 오른쪽 화면 끝은 중심에서 700px
         r.tick();
         r.skill(a, "hook", b.x, b.y);
-        assertThat(out.texts).anyMatch(m -> "skillFx".equals(m.get("type")) && "hook".equals(m.get("id")) && m.get("ms").equals(150L) && (double) m.get("range") == r0 + r.reachWorld(300, r0));
+        assertThat(out.texts).anyMatch(m -> "skillFx".equals(m.get("type")) && "hook".equals(m.get("id")) && m.get("ms").equals(200L) && Math.abs((double) m.get("range") - 700) < 1e-6);
         for (int i = 0; i < 4; i++) r.tick();
         assertThat(out.loses).hasSize(1); // 맞는 순간 키워드 1개
         assertThat(out.loses.get(0)).containsExactly(2L, 1L);
@@ -1446,7 +1453,8 @@ class RoomTest {
         Room.Member off = r.join(3, "s3", "c", 1, 10, List.of(300L));
         a.x = 800; a.y = 800;
         double r0 = a.displayRadius;
-        far.x = 800 + r0 + r.reachWorld(300, r0) + far.displayRadius + 30; far.y = 800; // 사거리 밖
+        r.setView(a, 400, 400);
+        far.x = 800 + 400 + far.displayRadius + 30; far.y = 800; // 화면 끝(사거리) 밖
         off.x = 800 + r0 * 2; off.y = 800 + 200;                    // 선에서 벗어남
         r.tick();
         r.skill(a, "hook", 5000, 800);
@@ -1478,7 +1486,87 @@ class RoomTest {
         a.x = 800; a.y = 800;
         r.tick();
         r.skill(a, "poison", 5000, 800);
-        assertThat(out.texts).anyMatch(m -> "bolt".equals(m.get("id")) && (double) m.get("range") == r.reachWorld(600, a.displayRadius));
+        // 사람의 사거리는 내 화면의 끝까지다: 클라이언트가 알린 보이는 범위(기본 5000)에서 내 반지름을 뺀 값
+        assertThat(out.texts).anyMatch(m -> "bolt".equals(m.get("id")) && Math.abs((double) m.get("range") - (5000 - a.displayRadius)) < 1e-6);
+    }
+
+    @Test
+    void boltRangeReachesTheEdgeOfTheCastersScreenInTheAimedDirection() {
+        Out out = new Out();
+        Room r = boltRoom(out);
+        Room.Member a = joinEq(r, 1, "s1", "a", 1, 0, List.of());
+        a.x = 800; a.y = 800;
+        r.setView(a, 900, 500); // 화면 가로 1800 × 세로 1000
+        r.tick();
+        r.skill(a, "poison", a.x + 1000, a.y);  // 오른쪽: 가로 절반 900까지
+        r.skill(a, "darkness", a.x, a.y + 1000); // 아래쪽: 세로 절반 500까지
+        double side = 900 - a.displayRadius, down = 500 - a.displayRadius;
+        var ranges = out.texts.stream().filter(m -> "bolt".equals(m.get("id"))).map(m -> (double) m.get("range")).toList();
+        assertThat(ranges).hasSize(2);
+        assertThat(ranges.get(0)).isCloseTo(side, org.assertj.core.data.Offset.offset(1e-6));
+        assertThat(ranges.get(1)).isCloseTo(down, org.assertj.core.data.Offset.offset(1e-6));
+        // 대각선은 화면 모서리까지가 아니라 먼저 닿는 가장자리까지: 45도면 세로 절반(500)을 √2배 한 거리
+        assertThat(r.projectileRange(a, Math.sqrt(0.5), Math.sqrt(0.5))).isCloseTo(500 * Math.sqrt(2) - a.displayRadius, org.assertj.core.data.Offset.offset(1e-6));
+    }
+
+    @Test
+    void boltSpeedIsTwiceTheMaxSpeedAndIgnoresTheHook() {
+        Out out = new Out();
+        Room r = boltRoom(out); // 최대 속도 450
+        Room.Member a = joinEq(r, 1, "s1", "a", 1, 0, List.of());
+        assertThat(r.projectileSpeed(a)).isCloseTo(450 * 4, org.assertj.core.data.Offset.offset(1e-6));
+        Room fast = new Room(1, HIGH_SPEED, out);
+        fast.setSkillConfig(SkillConfig.DEFAULT);
+        assertThat(fast.projectileSpeed(fast.join(2, "s2", "b", 1, 0, List.of()))).isCloseTo(4000 * 4, org.assertj.core.data.Offset.offset(1e-6)); // 최대 속도를 올리면 같이 빨라진다
+    }
+
+    @Test
+    void projectileSpeedFollowsTheCastersRealTimeSpeedTwiceOverWithAFloor() {
+        Out out = new Out();
+        Room r = boltRoom(out); // 최대 속도 450
+        Room.Member a = joinEq(r, 1, "s1", "a", 1, 0, List.of());
+        a.vx = 0; a.vy = 0;
+        assertThat(r.projectileSpeed(a)).isCloseTo(450 * 4, org.assertj.core.data.Offset.offset(1e-6));   // 서 있으면 최소(최대 속도의 4배)
+        a.vx = 300; a.vy = 0;
+        assertThat(r.projectileSpeed(a)).isCloseTo(450 * 4, org.assertj.core.data.Offset.offset(1e-6));   // 느리게 걸어도 최소
+        a.vx = 900; a.vy = 0;                                                                              // 대시(최대 속도 2배)로 달리는 중
+        assertThat(r.projectileSpeed(a)).isCloseTo(900 * 4, org.assertj.core.data.Offset.offset(1e-6));
+        a.vx = 1200; a.vy = 1600;                                                                          // 방향과 상관없이 속력(2000)
+        assertThat(r.projectileSpeed(a)).isCloseTo(2000 * 4, org.assertj.core.data.Offset.offset(1e-6));
+        // 쏜 투사체의 속도는 쏘는 순간 값으로 알려진다
+        a.x = 800; a.y = 800; a.vx = 900; a.vy = 0;
+        r.skill(a, "poison", 1500, 800);
+        assertThat(out.texts).anyMatch(m -> "bolt".equals(m.get("id")) && Math.abs((double) m.get("speed") - 3600) < 1e-6);
+    }
+
+    @Test
+    void boltHitsAFastCircleThatCrossesItsPathWithinOneTick() {
+        // 투사체는 틱당 약 800px 날고, 상대는 틱당 200px로 그 길을 가로질러 지나간다. 틱 끝 위치만 보면 놓친다
+        Out out = new Out();
+        Room r = new Room(1, HIGH_SPEED, out);
+        r.setZoneTuning(NO_RANDOM_ZONES);
+        r.setSkillConfig(SkillConfig.DEFAULT);
+        Room.Member a = joinEq(r, 1, "s1", "a", 1, 0, List.of());
+        Room.Member b = joinEq(r, 2, "s2", "b", 1, 0, List.of());
+        a.x = 500; a.y = 800; b.x = 916; b.y = 700;  // b가 투사체 길(y=800)을 위에서 아래로 가로지른다(틱 중간에 만난다)
+        r.tick();
+        r.skill(a, "poison", 1500, 800);             // 오른쪽으로 쏜다
+        b.protectUntil = 0;
+        b.dirY = 1; b.vy = 4000;                     // 한 틱에 아래로 약 200px 달려, 틱 끝에는 투사체 길에서 100px 이상 벗어난다
+        r.tick();
+        assertThat(r.status().stacks(b, StatusEffects.Kind.POISON)).isEqualTo(1);
+    }
+
+    @Test
+    void contactTimeFindsTheFirstTouchBetweenAMovingBoltAndAMovingCircle() {
+        // 정지한 원: 투사체가 (0,0)→(200,0), 원이 (100,0)에 있고 닿는 거리 30이면 70/200
+        assertThat(BoltSkill.contactTime(0, 0, 200, 0, 100, 0, 100, 0, 30)).isCloseTo(0.35, org.assertj.core.data.Offset.offset(1e-9));
+        // 이미 닿아 있으면 0
+        assertThat(BoltSkill.contactTime(0, 0, 200, 0, 20, 0, 20, 0, 30)).isEqualTo(0);
+        // 닿지 않으면 -1
+        assertThat(BoltSkill.contactTime(0, 0, 200, 0, 100, 500, 100, 500, 30)).isEqualTo(-1);
+        // 상대가 길을 가로질러 지나간다: 원이 (100,300)→(100,-300) 으로 움직이면 길(y=0)을 중간쯤에서 지난다
+        assertThat(BoltSkill.contactTime(0, 0, 200, 0, 100, 300, 100, -300, 30)).isGreaterThan(0);
     }
 
     @Test
@@ -1540,6 +1628,68 @@ class RoomTest {
         a.x = 800; a.y = 800; b.x = 800 + a.displayRadius + b.displayRadius - 5; b.y = 800;
         r.tick();
         assertThat(out.ties).hasSize(4);
+    }
+
+    /** 빠른 원 테스트: 최대 속도 4000px/s(틱당 200px). 반지름 합보다 한 틱에 훨씬 많이 움직인다 */
+    static final Room.Tuning HIGH_SPEED = new Room.Tuning(12000, 16, 600, 2000, 4000, 170, 1.15, 3, 0.4, 0.6, 10, 0, 3, 2.2, 5, 33, 0, 0, 1.5, 100, 0);
+
+    @Test
+    void firstContactSolvesTheEarliestTouchOfTwoMovingCircles() {
+        // 마주 보고 300px 떨어진 두 원이 한 틱에 400px씩 가까워진다(반지름 합 32): 닿는 시각은 (300-32)/400
+        assertThat(Room.firstContact(300, 0, -400, 0, 32)).isCloseTo((300 - 32) / 400.0, org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(Room.firstContact(300, 0, -100, 0, 32)).isEqualTo(-1);   // 이번 틱에는 닿지 않는다
+        assertThat(Room.firstContact(20, 0, -400, 0, 32)).isEqualTo(-1);    // 시작할 때 이미 겹쳐 있었다
+        assertThat(Room.firstContact(300, 100, -400, 0, 32)).isEqualTo(-1); // 옆으로 지나친다
+        assertThat(Room.firstContact(300, 0, 0, 0, 32)).isEqualTo(-1);      // 상대 운동이 없다
+    }
+
+    @Test
+    void fastCirclesRunningIntoEachOtherCollideInsteadOfPassingThrough() {
+        // 틱당 200px씩(합쳐 400px) 마주 달리는 작은 두 원: 한 틱에 서로를 통과해 틱 끝에는 떨어져 있어도 부딪힌 것으로 처리한다
+        Out out = new Out();
+        Room r = new Room(1, HIGH_SPEED, out);
+        r.setZoneTuning(NO_RANDOM_ZONES);
+        Room.Member a = r.join(1, "s1", "a", 1, 10, List.of(100L));
+        Room.Member b = r.join(2, "s2", "b", 1, 50, List.of(200L));
+        a.x = 500; a.y = 800; b.x = 800; b.y = 800;
+        a.protectUntil = 0; b.protectUntil = 0;
+        a.dirX = 1; a.vx = 4000; b.dirX = -1; b.vx = -4000;
+        double min = a.displayRadius + b.displayRadius;
+        r.tick();
+        assertThat(out.loses).hasSize(1);                                    // 점수가 낮은 a가 키워드를 잃는다
+        assertThat(out.loses.get(0)[0]).isEqualTo(1L);
+        assertThat(b.x).isGreaterThan(a.x);                                  // 서로 통과하지 않았다(순서가 그대로)
+        assertThat(b.x - a.x).isBetween(min - 1, min + 1);                   // 닿은 자리에서 싸웠다
+    }
+
+    @Test
+    void fastCircleHitsAStandingCircleInsteadOfJumpingOverIt() {
+        Out out = new Out();
+        Room r = new Room(1, HIGH_SPEED, out);
+        r.setZoneTuning(NO_RANDOM_ZONES);
+        Room.Member a = r.join(1, "s1", "a", 1, 10, List.of(100L));
+        Room.Member b = r.join(2, "s2", "b", 1, 50, List.of(200L));
+        a.x = 500; a.y = 800; b.x = 650; b.y = 800; // a가 한 틱에 200px 달리면 b 자리(150px 앞)를 지나쳐 버린다
+        a.protectUntil = 0; b.protectUntil = 0;
+        a.dirX = 1; a.vx = 4000;
+        r.tick();
+        assertThat(out.loses).hasSize(1);
+        assertThat(a.x).isLessThan(b.x);
+    }
+
+    @Test
+    void circlesThatMissEachOtherAreNotCollidedByTheSweep() {
+        Out out = new Out();
+        Room r = new Room(1, HIGH_SPEED, out);
+        r.setZoneTuning(NO_RANDOM_ZONES);
+        Room.Member a = r.join(1, "s1", "a", 1, 10, List.of(100L));
+        Room.Member b = r.join(2, "s2", "b", 1, 50, List.of(200L));
+        a.x = 500; a.y = 800; b.x = 650; b.y = 1250; // 옆으로 400px 비켜 있다
+        a.protectUntil = 0; b.protectUntil = 0;
+        a.dirX = 1; a.vx = 4000;
+        double min = a.displayRadius + b.displayRadius;
+        r.tick();
+        assertThat(out.loses).as("min=" + min + " a=" + a.x + "," + a.y + " b=" + b.x + "," + b.y).isEmpty();
     }
 
     @Test
@@ -1972,11 +2122,11 @@ class RoomTest {
         a.x = 800; a.y = 800; b.x = 1100; b.y = 800;
         r.tick();
         r.skill(a, "stun", b.x, b.y);
-        tickSeconds(r, 0.6);
+        tickSeconds(r, 0.4); // 투사체는 0.2초 안에 닿는다(최대 속도 450의 4배 = 1800px/초)
         assertThat(r.status().stunned(b)).isTrue();
         double x = b.x;
         r.setInput(b, 0, 1);
-        tickSeconds(r, 0.5);
+        tickSeconds(r, 0.4);
         assertThat(b.x).isEqualTo(x);                       // 스턴 중에는 움직이지 않는다
         r.skill(b, "stun", a.x, a.y);
         assertThat(r.boltCount()).isZero();                 // 스킬도 못 쓴다

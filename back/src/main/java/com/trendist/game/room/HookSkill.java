@@ -5,7 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * 갈고리(4.33): 내 원 중심에서 겨눈 방향으로 가장자리에서 화면 기준 hook_reach_px까지 hook_seconds에 걸쳐 뻗는다(논타겟). 처음 닿은 원 하나가
+ * 갈고리(4.33): 내 원 중심에서 겨눈 방향으로 화면 끝까지(투사체 사거리와 같다, 봇은 hook_reach_px) hook_seconds에 걸쳐 뻗는다(논타겟). 처음 닿은 원 하나가
  * 키워드 하나를 잃고(쓴 사람이 빼앗는다, 없으면 끌려오기만 한다) hook_pull_seconds 동안 쓴 사람에게 끌려온다.
  * 끌려오는 동안(Member.hookedBy) 맞은 원은 움직이지도 스킬을 쓰지도 못하고 쓴 사람 말고는 부딪히지 않으며, 끌려와서 쓴 사람과는 무조건 부딪혀
  * 보통 충돌(4.3)로 가려진다. 잃은 뒤 무적은 끌려온 뒤에 시작한다(finish).
@@ -27,9 +27,12 @@ final class HookSkill implements PlayerSkill {
         double dx = ax - m.x, dy = ay - m.y, len = Math.hypot(dx, dy);
         if (!Double.isFinite(len) || len < 1e-6) { dx = m.vx; dy = m.vy; len = Math.hypot(dx, dy); } // 겨누지 않았으면 가던 방향
         if (len < 1e-6) { dx = 0; dy = -1; len = 1; }
-        double seconds = Math.max(0.05, c.param("hook_seconds")), range = m.displayRadius + room.reachWorld(Math.max(1, c.param("hook_reach_px")), m.displayRadius);
-        hooks.add(new Hook(m, dx / len, dy / len, range, room.now(), seconds));
-        room.broadcast(SkillFx.hook(m.entityNo, dx / len, dy / len, range, SkillFx.ms(seconds)));
+        double ux = dx / len, uy = dy / len;
+        // 사거리는 투사체와 같다: 사람은 겨눈 방향으로 내 화면의 끝까지(중심에서 화면 가장자리까지), 화면을 모르는 봇은 hook_reach_px
+        double seconds = Math.max(0.05, c.param("hook_seconds")),
+                range = m.bot ? m.displayRadius + room.reachWorld(Math.max(1, c.param("hook_reach_px")), m.displayRadius) : m.displayRadius + room.projectileRange(m, ux, uy);
+        hooks.add(new Hook(m, ux, uy, range, room.now(), seconds));
+        room.broadcast(SkillFx.hook(m.entityNo, ux, uy, range, SkillFx.ms(seconds)));
         return true;
     }
 
