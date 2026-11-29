@@ -909,6 +909,45 @@ class RoomTest {
     }
 
     @Test
+    void everyEntityInASnapshotHasARosterEntryEvenWhenBotsDieAndRespawn() {
+        // 이름표(roster·rosterDelta)를 클라이언트처럼 합쳐 두고, 스냅샷에 나온 모든 원이 이름표를 이미 받았는지 본다(봇이 죽고 다시 나와도 빨간 봇의 모습이 빠지지 않게)
+        Out out = new Out();
+        Room r = botRoomOf(withBots(7), out);
+        r.setZoneTuning(NO_RANDOM_ZONES);
+        r.join(1, "s1", "사람", 1, 100, List.of());
+        java.util.Map<Integer, Map<String, Object>> client = new java.util.HashMap<>();
+        int ti = 0, si = 0, bad = 0, deaths = 0, maxMissing = 0;
+        java.util.Set<Integer> botsSeen = new java.util.HashSet<>();
+        for (int t = 0; t < 20 * 400; t++) {
+            if (t % 15 == 0) { // 봇끼리 겹치게 해서 싸움(죽음)을 만든다
+                var bots = r.members().stream().filter(m -> m.bot).toList();
+                if (bots.size() >= 2) { var a = bots.get(t / 15 % bots.size()); var b = bots.get((t / 15 + 1) % bots.size()); b.x = a.x + 5; b.y = a.y; b.protectUntil = 0; a.protectUntil = 0; a.score = 500; b.score = 5; b.hp = 0.5; }
+            }
+            r.tick();
+            for (; ti < out.texts.size(); ti++) {
+                var m = out.texts.get(ti);
+                if ("roster".equals(m.get("type"))) { client.clear(); for (Object o : (List<?>) m.get("players")) { @SuppressWarnings("unchecked") var e = (Map<String, Object>) o; client.put((Integer) e.get("e"), e); } }
+                else if ("rosterDelta".equals(m.get("type"))) {
+                    for (Object e : (List<?>) m.get("remove")) client.remove((Integer) e);
+                    for (Object o : (List<?>) m.get("upsert")) { @SuppressWarnings("unchecked") var e = (Map<String, Object>) o; client.put((Integer) e.get("e"), e); }
+                }
+            }
+            for (; si < out.sent.size(); si++) {
+                ByteBuffer b = out.sent.get(si).duplicate();
+                if (b.get(0) != 1) continue;
+                int n = b.getShort(9);
+                for (int i = 0; i < n; i++) {
+                    int e = b.getInt(11 + i * 23);
+                    if (!client.containsKey(e)) { bad++; }
+                    else if (Boolean.TRUE.equals(client.get(e).get("bot"))) botsSeen.add(e);
+                }
+            }
+        }
+        assertThat(bad).isZero();
+        assertThat(botsSeen).as("봇이 죽고 다시 나왔다").hasSizeGreaterThan(7);
+    }
+
+    @Test
     void humanLosesKeywordToBotAndBotLosesKeywordToHuman() {
         Out out = new Out();
         Room r = botRoomOf(withBots(2), out);

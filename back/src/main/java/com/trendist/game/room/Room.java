@@ -1981,7 +1981,7 @@ public class Room {
     private Map<Integer, Map<String, Object>> rosterSent = new HashMap<>();
     private double rosterFullAt;
     /** 바뀐 것만 보내도 놓친 사람이 있을 수 있어(느린 연결에서 버려진 메시지) 이 간격마다 전체 목록을 다시 보낸다 */
-    private static final double ROSTER_FULL_SECONDS = 30;
+    private static final double ROSTER_FULL_SECONDS = 10;
 
     /**
      * 이름표가 바뀌었다(입장·퇴장·사망·레벨·콤보·꾸미기·봇): 바뀐 사람만 모두에게 보낸다(추가·수정은 upsert, 나간 사람은 remove).

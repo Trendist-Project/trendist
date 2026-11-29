@@ -56,24 +56,47 @@ class OutboundQueueTest {
     }
 
     @Test
-    void aSlowConnectionDoesNotBlockTheSenderAndOldMessagesAreDropped() throws Exception {
-        List<String> sent = new CopyOnWriteArrayList<>();
+    void aSlowConnectionDoesNotBlockTheSenderAndOldSnapshotsAreDropped() throws Exception {
+        List<Integer> sent = new CopyOnWriteArrayList<>();
         AtomicBoolean open = new AtomicBoolean(true);
         CountDownLatch release = new CountDownLatch(1);
         WebSocketSession s = mock(WebSocketSession.class);
         when(s.isOpen()).thenAnswer(i -> open.get());
-        doAnswer(i -> { release.await(); sent.add(((TextMessage) i.getArgument(0)).getPayload()); return null; }).when(s).sendMessage(any(WebSocketMessage.class));
+        doAnswer(i -> { release.await(); Object m = i.getArgument(0); if (m instanceof org.springframework.web.socket.BinaryMessage b) sent.add((int) b.getPayload().get(0)); return null; }).when(s).sendMessage(any(WebSocketMessage.class));
         OutboundQueue q = new OutboundQueue(s, writers);
-        String big = "x".repeat(64 * 1024);
         long t0 = System.nanoTime();
-        for (int i = 0; i < 40; i++) q.offer(new TextMessage(i + ":" + big)); // 첫 메시지 쓰기가 막혀 있어도
+        for (int i = 0; i < 40; i++) { // 첫 스냅샷 쓰기가 막혀 있어도
+            byte[] b = new byte[64 * 1024];
+            b[0] = (byte) i;
+            q.offer(new org.springframework.web.socket.BinaryMessage(b));
+        }
         long took = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
         assertThat(took).isLessThan(1000);                                     // 보내는 쪽은 기다리지 않는다
-        assertThat(q.dropped()).isPositive();                                  // 512KB를 넘어 쌓인 오래된 것은 버렸다
+        assertThat(q.dropped()).isPositive();                                  // 512KB를 넘어 쌓인 오래된 스냅샷은 버렸다
         release.countDown();
-        waitUntil(() -> sent.size() >= 2 && sent.get(sent.size() - 1).startsWith("39:"));
-        assertThat(sent.get(sent.size() - 1)).startsWith("39:");               // 가장 최신 것은 남아 있다
+        waitUntil(() -> !sent.isEmpty() && sent.get(sent.size() - 1) == 39);
+        assertThat(sent.get(sent.size() - 1)).isEqualTo(39);                   // 가장 최신 스냅샷은 남아 있다
         assertThat(sent.size()).isLessThan(40);
+    }
+
+    @Test
+    void textMessagesAreNeverDroppedOnlyOldBinarySnapshotsAre() throws Exception {
+        List<Object> sent = new CopyOnWriteArrayList<>();
+        AtomicBoolean open = new AtomicBoolean(true);
+        CountDownLatch release = new CountDownLatch(1);
+        WebSocketSession s = mock(WebSocketSession.class);
+        when(s.isOpen()).thenAnswer(i -> open.get());
+        doAnswer(i -> { release.await(); Object m = i.getArgument(0); sent.add(m instanceof TextMessage t ? t.getPayload() : "bin"); return null; }).when(s).sendMessage(any(WebSocketMessage.class));
+        OutboundQueue q = new OutboundQueue(s, writers);
+        q.offer(new TextMessage("first"));                                     // 쓰기가 막힌 첫 메시지
+        q.offer(new TextMessage("roster-delta"));                              // 이름표 변경분 같은 글은
+        byte[] big = new byte[64 * 1024];
+        for (int i = 0; i < 30; i++) q.offer(new org.springframework.web.socket.BinaryMessage(big)); // 스냅샷이 쌓여 한도를 넘어도
+        q.offer(new TextMessage("orb-eaten"));
+        assertThat(q.dropped()).isPositive();                                  // 오래된 바이너리만 버려지고
+        release.countDown();
+        waitUntil(() -> sent.contains("orb-eaten"));
+        assertThat(sent).contains("first", "roster-delta", "orb-eaten");        // 글은 하나도 빠지지 않는다
     }
 
     @Test

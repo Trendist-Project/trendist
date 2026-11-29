@@ -254,9 +254,12 @@ export class Arena {
     this.setRoster(all, flameAt);
     return all;
   }
+  /** 이름표에서는 빠졌지만 아직 화면에 그려지는 원(죽은 봇·나간 사람)의 마지막 모습: 스냅샷에서 사라질 때까지 그 모습으로 그린다(기본 거북이로 깜빡이지 않게) */
+  private lingering = new Set<number>();
   setRoster(players: RosterEntry[], flameAt?: number) {
     this.roster = new Map(players.map((p) => [p.e, p]));
     if (flameAt) this.flameAt = flameAt;
+    const prevNames = this.names;
     this.names = new Map(players.map((p) => [p.e, {
       nickname: p.nickname, level: p.level, bot: !!p.bot, title: p.title ?? null,
       bg: p.bg ?? TURTLE_BASE, borderColor: p.borderColor ?? null, borderWidth: p.borderWidth ?? null, trail: p.trail ?? null,
@@ -264,6 +267,8 @@ export class Arena {
       combo: p.combo ?? 0,
     }]));
     for (const p of players) if (p.art) artImage(p.art); // 그림을 미리 받아 둔다
+    this.lingering.clear();
+    for (const [e, info] of prevNames) if (!this.names.has(e) && this.entities.has(e)) { this.names.set(e, info); this.lingering.add(e); }
   }
   /**
    * 예측에 쓰는 입력. 서버로 보내는 순간에 같이 불러야 예측과 서버가 같은 입력으로 움직인다(서버 Room.setInput과 같게).
@@ -622,6 +627,7 @@ export class Arena {
       if (e.me) this.reconcileMe(e);
     }
     for (const id of [...this.entities.keys()]) if (!seen.has(id)) this.entities.delete(id);
+    for (const id of this.lingering) if (!seen.has(id)) { this.names.delete(id); this.lingering.delete(id); } // 화면에서 사라졌다: 남겨 둔 모습도 치운다
   }
 
   /**
