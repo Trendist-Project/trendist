@@ -45,6 +45,7 @@ export default {
   autoReportOk: '성공',
   autoReportFail: '실패',
   autoReportGained: '점수',
+  autoReportN: '{n}개',
   autoReportLeft: '짝 없음',
   autoReportLost: '{name} 잃음',
   failedLost: '합성 실패… {name}이(가) 사라졌어요 (-{pts}점)',

@@ -403,15 +403,16 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
     playSfx('plus'); tutorialApi.current?.event('plus');
   }, []);
   // 키워드 합성(4.44): 점수·보유 수를 서버 값으로 맞추고, 소리와 알림을 낸다(보관함 갱신·카드 연출은 SidePanel이 한다)
-  const onMerged = useCallback((r: MergeResult) => {
+  const onMerged = useCallback((r: MergeResult, quiet = false) => { // quiet: 자동 합성의 마지막 결과. 점수·소리만 반영하고 알림 팝업은 띄우지 않는다(결과 창이 대신 보여 준다)
     setPlayer(r.player);
     if (r.failed || !r.keyword) { // 합성 실패: 점수가 낮은 재료가 사라졌다
       playSfx('lose');
-      showToast(t('merge.failedLost', { name: r.lost?.text ?? '', pts: Math.abs(r.gained) }));
+      if (!quiet) showToast(t('merge.failedLost', { name: r.lost?.text ?? '', pts: Math.abs(r.gained) }));
       return;
     }
     if (r.gained > 0) arenaRef.current?.floatText(`+${r.gained}`);
     playSfx(r.bonus ? 'mergeBonus' : 'merge');
+    if (quiet) return;
     // 합성 결과는 구슬 결과와 같은 카드 자리에 별·이름·점수로 보여 준다(빨간 오류 알림 모양이 아니라 보상 카드)
     showReveal({ type: 'orbResult', status: 'GAINED', text: r.keyword.text, gained: r.gained,
       merge: { stars: r.keyword.stars, bonus: r.bonus, bonusText: r.bonusPart?.text } });

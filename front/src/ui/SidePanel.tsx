@@ -20,7 +20,7 @@ type Tab = 'search' | 'mine' | 'players';
 interface Props {
   onPlused(gained: number, player: PlayerSummary): void;
   /** 키워드 합성(4.44)이 끝났다: 점수 갱신·소리·알림은 부른 쪽이 맡고, 보관함 갱신과 카드 연출은 이 패널이 한다 */
-  onMerged(result: MergeResult): void;
+  onMerged(result: MergeResult, quiet?: boolean): void;
   onError(message: string): void;
   refreshKey: number;
   /** 키워드 이름을 누르면 상세 창(4.12)을 연다. merged면 합성 키워드 전용 상세 창(4.44) */
@@ -520,7 +520,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
   // ---- 자동 합성: 지금 보이는 목록(정렬·별 필터 적용)의 키워드를 한 번의 요청으로 보내면 서버가 무작위로 짝지어 한꺼번에 합성하고 결과를 한 번에 돌려준다
   const [auto, setAuto] = useState<{ phase: 'run' } | null>(null); // 확인 단계 없이 버튼을 누르면 바로 시작한다
   const [autoReport, setAutoReport] = useState<AutoMergeResult | null>(null); // 끝나면 결과를 별도 창으로 보여 준다
-  const autoScope = activeStars.length === 0 ? t('side.autoScopeAll') : activeStars.map((s) => `★${s}`).join('·');
+  const autoScope = activeStars.length === 0 ? t('side.autoScopeAll') : [...activeStars].sort((x, y) => x - y).map((s) => `★${s}`).join('·');
   const autoCount = sortedMine.filter((k) => k.state === '활성').length;
 
   const runAuto = async () => {
@@ -537,7 +537,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
       mineEdits.current++;
       const fresh = await api.myKeywords(); // 합성된 것·사라진 것을 서버 값으로 한 번에 맞춘다
       setMine((prev) => reconcileMine(prev, fresh));
-      if (last) onMerged({ ...last, player: r.player }); // 결과 카드·점수는 마지막 합성 하나만 보여 준다(합성마다 띄우면 번거롭다)
+      if (last) onMerged({ ...last, player: r.player }, true); // 점수·소리만 반영한다. 합성 한 건마다 뜨는 알림 팝업은 띄우지 않고 결과 창이 대신 보여 준다
       if (r.results.length === 0) onError(t('merge.autoNone'));
       else setAutoReport(r);
     } catch (e) {
@@ -654,7 +654,11 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
             </div>
             {mergeFrom === null && (auto === null && autoCount >= 2 ? (
               <div className="auto-merge">
-                <button type="button" className="auto-merge-btn" onClick={() => { void runAuto(); }} title={t('merge.autoTitle')}>{t('merge.auto')} <span className="muted">({autoScope} · {t('merge.autoCount', { n: autoCount })})</span></button>
+                <button type="button" className="auto-merge-cta" onClick={() => { void runAuto(); }} title={t('merge.autoTitle')}>
+                  <span className="amc-icon" aria-hidden="true">⚡</span>
+                  <span className="amc-text"><strong>{t('merge.auto')} <span className="amc-scope">({autoScope})</span></strong></span>
+                  <span className="amc-count">{t('merge.autoCount', { n: autoCount })}</span>
+                </button>
               </div>
             ) : null)}
             <ul className={source != null ? 'list merge-active' : 'list'}>
@@ -754,29 +758,55 @@ const MineCard = memo(function MineCard({ k, mins, role, reason, failPct, over, 
   );
 });
 
-/** 자동 합성 결과 창: 성공·실패 수, 얻은 점수, 합쳐진 키워드와 잃은 재료를 한눈에 */
+/** 숫자가 0에서 목표값까지 올라가는 값(결과 창의 점수에 쓴다). 모션을 줄이는 설정이면 바로 목표값 */
+function useCountUp(target: number, ms = 700) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setV(target); return; }
+    let raf = 0; const t0 = performance.now();
+    const step = (now: number) => { const k = Math.min(1, (now - t0) / ms); setV(Math.round(target * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
+
+/** 자동 합성 결과 창: 큰 점수 변화 → 성공·실패 비율 막대 → 성별 개수. 어떤 키워드인지는 보여 주지 않는다 */
 function AutoMergeReport({ r, onClose }: { r: AutoMergeResult; onClose(): void }) {
   const ok = r.results.filter((x) => !x.failed && x.keyword);
   const failed = r.results.length - ok.length;
-  const gained = r.results.reduce((n, x) => n + x.gained, 0);
+  const net = r.results.reduce((n, x) => n + x.gained, 0); // 일괄 처리라 마지막 항목에 합계가 몰려 있다: 합이 결과적으로 늘거나 줄어든 점수
+  const shown = useCountUp(Math.abs(net));
+  const countBy = (stars: number[]) => [...stars.reduce((m, s) => m.set(s, (m.get(s) ?? 0) + 1), new Map<number, number>())].sort((x, y) => y[0] - x[0]);
+  const okRows = countBy(ok.map((x) => x.keyword!.stars));
+  const failRows = countBy(r.results.filter((x) => x.failed || !x.keyword).map((x) => x.lost?.stars ?? 0));
   return (
     <Modal title={t('merge.autoReportTitle')} onClose={onClose} className="auto-report">
-      <div className="auto-report-stats">
-        <span className="auto-report-stat ok"><b>{ok.length}</b>{t('merge.autoReportOk')}</span>
-        <span className="auto-report-stat fail"><b>{failed}</b>{t('merge.autoReportFail')}</span>
-        <span className="auto-report-stat"><b>+{fmtNumber(gained)}</b>{t('merge.autoReportGained')}</span>
-        {r.unpaired > 0 && <span className="auto-report-stat muted"><b>{r.unpaired}</b>{t('merge.autoReportLeft')}</span>}
+      <div className="ar-stats">
+        <div className={net < 0 ? 'ar-hero neg' : 'ar-hero'}>
+          <b className="ar-hero-num">{net < 0 ? '−' : '+'}{fmtNumber(shown)}</b>
+          <span className="ar-hero-label">{t('merge.autoReportGained')}</span>
+        </div>
+        <span className="ar-stat ok"><b>{ok.length}</b>{t('merge.autoReportOk')}</span>
+        <span className="ar-stat fail"><b>{failed}</b>{t('merge.autoReportFail')}</span>
+        {r.unpaired > 0 && <span className="ar-stat left"><b>{r.unpaired}</b>{t('merge.autoReportLeft')}</span>}
       </div>
-      <ul className="auto-report-list">
-        {r.results.map((x, i) => (
-          <li key={i} className={x.failed || !x.keyword ? 'fail' : 'ok'}>
-            {x.failed || !x.keyword
-              ? <span>{t('merge.autoReportLost', { name: x.lost?.text ?? '?' })}</span>
-              : <span>{starLabel(x.keyword.stars)} <b>{x.keyword.text}</b>{x.bonus && x.bonusPart ? <em> ✨ +{x.bonusPart.text}</em> : null}</span>}
-            <span className="muted">{x.failed || !x.keyword ? (x.lost ? `−${fmtNumber(x.lost.trendValue)}` : '') : `+${fmtNumber(x.gained)}`}</span>
-          </li>
-        ))}
-      </ul>
+      {/* 얻은 별(성공)과 잃은 별(실패)은 줄을 나눠서 보여 준다 */}
+      {([['ok', okRows, 'merge.autoReportOk'], ['fail', failRows, 'merge.autoReportFail']] as const).map(([kind, list, label]) => list.length > 0 && (
+        <section key={kind} className={`ar-group ${kind}`}>
+          <h4 className="ar-group-title">{t(label)}</h4>
+          <ul className="ar-tiles">
+            {list.map(([stars, n], i) => { const x = { kind, stars, n };
+              return (
+              <li key={`${x.kind}${x.stars}`} className={`${x.kind} t${Math.min(4, Math.max(0, x.stars - 2))}`} style={{ animationDelay: `${120 + i * 70}ms` }}
+                  aria-label={`${x.stars > 0 ? t('merge.starsAria', { n: x.stars }) : ''} ${t(x.kind === 'ok' ? 'merge.autoReportOk' : 'merge.autoReportFail')} ${t('merge.autoReportN', { n: x.n })}`}>
+                <span className="ar-tile-lv" aria-hidden="true"><i>★</i><b>{x.stars > 0 ? x.stars : '?'}</b></span>
+                <span className="ar-tile-n" aria-hidden="true">×{x.n}</span>
+              </li>
+              ); })}
+          </ul>
+        </section>
+      ))}
       <button type="button" className="auto-merge-btn" onClick={onClose}>{t('dialogs.close')}</button>
     </Modal>
   );

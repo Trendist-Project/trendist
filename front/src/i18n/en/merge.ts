@@ -44,6 +44,7 @@ export default {
   autoReportOk: 'succeeded',
   autoReportFail: 'failed',
   autoReportGained: 'points',
+  autoReportN: '{n}',
   autoReportLeft: 'unpaired',
   autoReportLost: 'Lost {name}',
   failedLost: 'Merge failed… {name} was lost (-{pts} pts)',
