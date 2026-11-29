@@ -1,12 +1,8 @@
 package com.trendist.keyword.service;
 
 import com.trendist.keyword.dto.KeywordDtos;
-import com.trendist.keyword.entity.DataSource;
-import com.trendist.keyword.repository.DataSourceRepository;
-import com.trendist.keyword.support.MergeKey;
 import com.trendist.setting.service.SettingService;
 import com.trendist.setting.support.SettingKeys;
-import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,15 +20,11 @@ public class KeywordGradeService {
     private static final int[] MULTIPLES = {2, 4, 8, 16};
 
     private final SettingService settings;
-    private final DataSourceRepository dataSources;
 
     @Transactional(readOnly = true)
     public KeywordDtos.GradeInfo grades() {
-        BigDecimal maxWeight = BigDecimal.ONE;
-        for (DataSource s : dataSources.findAll()) if (s.getWeight().compareTo(maxWeight) > 0) maxWeight = s.getWeight();
-        long single = Math.round(settings.getDouble(SettingKeys.TREND_MAX_BASE) * maxWeight.doubleValue())
-                + Math.round(MergeKey.MAX_TEXT_LENGTH * settings.getDouble(SettingKeys.KEYWORD_LENGTH_BONUS_PER_CHAR));
-        long base = Math.max(1, single);
+        // 점수에 상한이 없어(4.8 개정: 가진 사람 수 × 보유자당 점수) "일반 키워드 하나의 최고점"을 기준으로 쓸 수 없다: 관리자 설정 기준 점수(기본 70 = 예전 기준과 같음)
+        long base = Math.max(1, Math.round(settings.getDouble(SettingKeys.KEYWORD_GRADE_BASE)));
         long[] mins = new long[MULTIPLES.length + 1];
         mins[0] = base + 1; // 레어: 일반 키워드의 한계를 넘는 점수
         for (int i = 0; i < MULTIPLES.length; i++) mins[i + 1] = base * MULTIPLES[i];

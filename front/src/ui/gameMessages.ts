@@ -174,6 +174,7 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
     case 'emergency': applyEmergency(m.notice); break;
     case 'titleGranted': showTitleAlert(m.titleId, m.name, m.description); break;
     case 'roster': arena.setRoster(m.players, m.flameAt); setOnline(m.players.filter((p) => !p.bot).length); setBots(m.players.filter((p) => p.bot).length); break;
+    case 'rosterDelta': { const all = arena.patchRoster(m.upsert, m.remove, m.flameAt); setOnline(all.filter((p) => !p.bot).length); setBots(all.filter((p) => p.bot).length); break; }
     case 'score': // 점수 메시지가 잇따라 와도 0.05초에 한 번만 화면에 반영한다(맨 처음 것은 바로, 그 사이 온 것은 마지막 값만)
       pushScore(m, setPlayer);
       break;
@@ -204,6 +205,7 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
       break;
     case 'chatError': showToast(m.message); break;
     case 'kicked': conn.stop(); setKicked(m.message); break;
+    case 'roomFull': showToast(t('gamescreen.roomFull')); break; // 연결은 서버가 닫고, 잠시 뒤 저절로 다시 들어온다
     case 'emote': arena.showEmote(m.e, m.code); break;
     case 'combo': {
       // 연속 빼앗기 콤보와 불꽃(4.25). 콤보 수는 화면 위 카드로만 보이고, 원 위로 떠오르는 글자는 띄우지 않는다(점수 글자와 겹치지 않게)

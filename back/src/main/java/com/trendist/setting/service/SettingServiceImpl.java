@@ -81,11 +81,6 @@ public class SettingServiceImpl implements SettingService {
         if ((s.getMinValue() != null && v.compareTo(s.getMinValue()) < 0) || (s.getMaxValue() != null && v.compareTo(s.getMaxValue()) > 0)) {
             throw ApiException.badRequest("SETTING_RANGE", "허용 범위(" + plain(s.getMinValue()) + " ~ " + plain(s.getMaxValue()) + ")를 벗어났어요");
         }
-        // 트렌드 값 식의 기본 비율은 최대 기준값을 넘을 수 없다(13.3)
-        if (SettingKeys.TREND_BASE_RATIO.equals(name) && v.doubleValue() > getDouble(SettingKeys.TREND_MAX_BASE)
-                || SettingKeys.TREND_MAX_BASE.equals(name) && v.doubleValue() < getDouble(SettingKeys.TREND_BASE_RATIO)) {
-            throw ApiException.badRequest("SETTING_RANGE", "기본 비율은 최대 기준값보다 클 수 없어요");
-        }
         String old = s.getValue();
         s.changeValue(plain(v));
         repository.saveAndFlush(s);

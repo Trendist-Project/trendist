@@ -16,4 +16,10 @@ public interface PlayerRepositoryCustom {
      * JDBC로 고치고 그 플레이어들만 캐시에서 뺀다.
      */
     int touchSeen(java.util.Collection<Long> ids, java.time.Instant now);
+
+    /** 댓글 점수를 더한다(0 아래로 내려가지 않는다, 4.12). JDBC로 고치고 그 플레이어만 엔티티 캐시에서 뺀다(JPQL 일괄 UPDATE는 플레이어 캐시 전체를 비운다) */
+    int addCommentScore(Long id, int delta);
+
+    /** 인기도를 더한다(4.34). 고치는 방식은 {@link #addCommentScore}와 같다 */
+    int addPopularity(Long id, long delta);
 }

@@ -33,6 +33,11 @@ public final class HoldingsStore {
     private final Map<Long, List<Long>> partsOf = new ConcurrentHashMap<>();   // 합성 키워드 번호 → 구성 원본 번호
     private final Map<Long, Object> locks = new ConcurrentHashMap<>();
     private final Map<Long, long[]> byId = new ConcurrentHashMap<>(); // 행 번호 → {플레이어 번호, 키워드 번호}
+    /** 만료 시각 순 색인(만료 정리가 전체 행을 훑지 않게). 고쳐진 행의 옛 항목이 남을 수 있어 꺼낼 때 지금 행과 맞춰 본다 */
+    private record Exp(Instant expiresAt, long id) implements Comparable<Exp> {
+        @Override public int compareTo(Exp o) { int c = expiresAt.compareTo(o.expiresAt); return c != 0 ? c : Long.compare(id, o.id); }
+    }
+    private final java.util.concurrent.ConcurrentSkipListSet<Exp> byExpiry = new java.util.concurrent.ConcurrentSkipListSet<>();
     private record Key(long playerId, long keywordId) {}
     private final Set<Key> dirty = ConcurrentHashMap.newKeySet(); // 마지막 저장 뒤에 바뀐 행(추가·갱신·삭제)
     private volatile boolean tracking = true; // 시작할 때 DB에서 읽는 동안에는 바뀐 것으로 치지 않는다
@@ -61,28 +66,51 @@ public final class HoldingsStore {
 
     /** 행을 넣거나 갱신한다. 새 행이면 번호를 정해(id가 0이면 새 번호, 아니면 그 번호) 돌려주고, 이미 있던 행이면 null을 돌려준다 */
     public Holding upsert(long id, long playerId, long keywordId, Instant createdAt, Instant expiresAt) {
-        Map<Long, Holding> mine = byPlayer.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>());
-        Holding old = mine.get(keywordId);
-        long rowId = old != null ? old.id() : (id != 0 ? id : idSeq.incrementAndGet());
         if (id > idSeq.get()) idSeq.accumulateAndGet(id, Math::max);
-        Holding h = new Holding(rowId, keywordId, createdAt, expiresAt);
-        mine.put(keywordId, h);
+        Holding[] result = new Holding[2]; // {옛 행, 새 행}
+        // 플레이어 맵을 만들고 넣는 일을 한 번에 한다(비어서 지워지는 맵에 넣다가 행을 잃지 않게)
+        byPlayer.compute(playerId, (k, mine) -> {
+            if (mine == null) mine = new ConcurrentHashMap<>();
+            Holding old = mine.get(keywordId);
+            long rowId = old != null ? old.id() : (id != 0 ? id : idSeq.incrementAndGet());
+            Holding h = new Holding(rowId, keywordId, createdAt, expiresAt);
+            mine.put(keywordId, h);
+            result[0] = old; result[1] = h;
+            return mine;
+        });
+        Holding old = result[0], h = result[1];
+        if (old != null) byExpiry.remove(new Exp(old.expiresAt(), old.id()));
+        byExpiry.add(new Exp(h.expiresAt(), h.id()));
         if (tracking) dirty.add(new Key(playerId, keywordId));
-        byId.put(rowId, new long[]{playerId, keywordId});
-        holdersOf.computeIfAbsent(keywordId, k -> ConcurrentHashMap.newKeySet()).add(playerId);
+        byId.put(h.id(), new long[]{playerId, keywordId});
+        holdersOf.compute(keywordId, (k, set) -> { if (set == null) set = ConcurrentHashMap.newKeySet(); set.add(playerId); return set; });
         return old == null ? h : null;
     }
 
     /** 행을 지운다. 있었으면 true */
     public boolean remove(long playerId, long keywordId) {
-        Map<Long, Holding> mine = byPlayer.get(playerId);
-        Holding removed = mine == null ? null : mine.remove(keywordId);
-        if (removed == null) return false;
-        byId.remove(removed.id());
+        Holding[] removed = new Holding[1];
+        // 지우고 비면 맵째 뺀다(나간 플레이어·사라진 키워드의 빈 맵이 쌓이지 않게)
+        byPlayer.computeIfPresent(playerId, (k, mine) -> { removed[0] = mine.remove(keywordId); return mine.isEmpty() ? null : mine; });
+        if (removed[0] == null) return false;
+        byId.remove(removed[0].id());
+        byExpiry.remove(new Exp(removed[0].expiresAt(), removed[0].id()));
         if (tracking) dirty.add(new Key(playerId, keywordId));
-        Set<Long> hs = holdersOf.get(keywordId);
-        if (hs != null) hs.remove(playerId);
+        holdersOf.computeIfPresent(keywordId, (k, set) -> { set.remove(playerId); return set.isEmpty() ? null : set; });
         return true;
+    }
+
+    /** 만료 시각이 now 이하인 행 번호(만료가 빠른 것부터 최대 limit개). 전체 행을 훑지 않고 만료 순 색인에서 앞부분만 본다 */
+    public List<Long> expiredIds(Instant now, int limit) {
+        List<Long> out = new ArrayList<>();
+        for (Exp e : byExpiry) {
+            if (e.expiresAt().isAfter(now) || out.size() >= limit) break;
+            long[] loc = byId.get(e.id());
+            Holding h = loc == null ? null : row(loc[0], loc[1]).orElse(null);
+            if (h == null || h.id() != e.id() || !h.expiresAt().equals(e.expiresAt())) { byExpiry.remove(e); continue; } // 이미 지워졌거나 고쳐진 행의 옛 항목
+            out.add(e.id());
+        }
+        return out;
     }
 
     /** 새 행 번호를 하나 정한다(트랜잭션 안에서 저장하기 전에 번호가 필요할 때) */

@@ -39,13 +39,19 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
      * 방의 DB 작업(키워드 빼앗기·잃기, 처치 기록, 구슬 보상 등)이 동시에 쓰는 DB 연결 수 상한. 방의 작업이 연결 풀을 다 쥐면
      * HTTP 요청이 연결을 얻지 못하므로 HTTP 몫을 남기려는 제한이다. 칭호 검사는 커밋 뒤 별도 스레드가 하므로(TitleServiceImpl.on)
      * 작업이 두 번째 연결을 요구하지 않아 교착은 생기지 않는다.
-     * 작업은 하나의 FIFO 큐에 넣고, 이 개수만큼의 전용 스레드가 차례로 꺼내 실행한다(방 틱은 막히지 않는다).
+     * 작업은 우선순위 줄에 넣고(입장·관전·채팅이 먼저, 같은 우선순위는 넣은 순서), 이 개수만큼의 전용 스레드가 차례로 꺼내 실행한다(방 틱은 막히지 않는다).
      * 큐가 길어지면 경고를 남긴다(작업을 버리지는 않는다: 킬·빼앗기 기록은 유실하면 안 된다).
      */
     static final int DB_CONCURRENCY = 4;
     private static final int DB_DEPTH_WARN = 500;
     private static final long DB_DEPTH_WARN_INTERVAL_MS = 10_000;
-    private final BlockingQueue<Runnable> dbQueue = new LinkedBlockingQueue<>();
+    /** 줄의 작업: 우선순위(0 입장·관전·채팅, 1 게임 기록)가 같으면 넣은 순서대로 */
+    private record DbJob(int priority, long seq, Runnable task) implements Comparable<DbJob> {
+        @Override public int compareTo(DbJob o) { return priority != o.priority ? Integer.compare(priority, o.priority) : Long.compare(seq, o.seq); }
+    }
+    private final java.util.concurrent.atomic.AtomicLong dbSeq = new java.util.concurrent.atomic.AtomicLong();
+    /** 입장·채팅이 구슬 결과·킬 기록 뒤에 줄 서서 늦어지지 않게 우선순위 줄을 쓴다 */
+    private final BlockingQueue<DbJob> dbQueue = new PriorityBlockingQueue<>();
     private final Thread[] dbThreads = new Thread[DB_CONCURRENCY];
     private volatile long lastDepthWarnMillis;
 
@@ -63,7 +69,7 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
         while (!Thread.currentThread().isInterrupted()) {
             Runnable task;
             try {
-                task = dbQueue.take();
+                task = dbQueue.take().task();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
@@ -79,10 +85,12 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
     private void db(Runnable task) { db("db", task); }
 
     /** DB 작업을 줄에 넣는다. name은 성능 계측(PerfProbe)에서 작업을 구분하는 이름이다 */
-    private void db(String name, Runnable task) {
+    private void db(String name, Runnable task) { db(name, 1, task); }
+
+    private void db(String name, int priority, Runnable task) {
         long queuedAt = System.nanoTime();
         perf.dbEnqueued();
-        dbQueue.add(() -> {
+        dbQueue.add(new DbJob(priority, dbSeq.incrementAndGet(), () -> {
             long start = System.nanoTime();
             int sql0 = com.trendist.perf.SqlCounter.count();
             com.trendist.perf.SqlCounter.clearKinds();
@@ -91,7 +99,7 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
                 perf.dbFinished();
                 perf.record("db " + name, start - queuedAt, System.nanoTime() - start, com.trendist.perf.SqlCounter.count() - sql0, com.trendist.perf.SqlCounter.takeKinds());
             }
-        });
+        }));
         int depth = dbQueue.size();
         long now = System.currentTimeMillis();
         if (depth >= DB_DEPTH_WARN && now - lastDepthWarnMillis >= DB_DEPTH_WARN_INTERVAL_MS) {
@@ -684,7 +692,10 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
             for (OrbReq r : batch) if (!bulk || !r.prize()) processOrb(playerId, r); // 묶음에 넣지 않은 구슬은 하나씩 바로 처리하고 알린다
         } finally {
             boolean more;
-            synchronized (q) { more = !q.isEmpty(); if (!more) orbDraining.remove(playerId); }
+            synchronized (q) {
+                more = !q.isEmpty();
+                if (!more) { orbDraining.remove(playerId); orbPending.remove(playerId, q); } // 빈 줄은 지운다(플레이어마다 줄이 계속 쌓이지 않게). 이미 이 줄을 받아 넣는 쪽은 스스로 처리를 시작한다
+            }
             if (more) db("requestOrb", () -> drainOrbs(playerId, q));
         }
     }
@@ -719,36 +730,66 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
         return msg;
     }
 
+    // ---- 보내기: 방의 틱 스레드는 연결마다 있는 보낼 줄(OutboundQueue)에 넣기만 하고, 소켓 쓰기는 가상 스레드가 한다(느린 연결이 틱을 막지 않게)
+
+    /** 소켓에 쓰는 스레드(연결마다 쓰는 동안만 하나) */
+    private final ExecutorService writers = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("ws-write-", 0).factory());
+    private static final String ATTR_OUT = "outbound";
+
+    private OutboundQueue out(WebSocketSession s) {
+        return (OutboundQueue) s.getAttributes().computeIfAbsent(ATTR_OUT, k -> new OutboundQueue(s, writers));
+    }
+
+    private OutboundQueue out(Room.Member m) {
+        if (m.bot || m.offline || !(m.session instanceof WebSocketSession s) || !s.isOpen()) return null; // 봇은 연결이 없고, 연결이 끊긴 원(4.32)에는 보낼 곳이 없다
+        return out(s);
+    }
+
     @Override
     public void send(Room.Member m, ByteBuffer binary) {
-        if (m.bot || m.offline) return; // 봇은 연결이 없고, 연결이 끊긴 원(4.32)에는 보낼 곳이 없다
-        WebSocketSession s = (WebSocketSession) m.session;
-        if (!s.isOpen()) return;
+        OutboundQueue q = out(m);
+        if (q == null) return;
         int size = binary.remaining();
-        long t0 = System.nanoTime();
-        try { s.sendMessage(new BinaryMessage(binary)); } catch (Exception e) { /* 느린 연결: 데코레이터가 버린다 */ }
-        perf.record("ws send 스냅샷(binary)", 0, System.nanoTime() - t0, 0); // 성능 계측: 보내는 데 걸린 시간(틱을 막는지 본다)과 크기
+        q.offer(new BinaryMessage(binary));
         perf.value("ws 스냅샷 바이트", size);
     }
 
     @Override
     public void close(Room.Member m) {
         if (m.bot || !(m.session instanceof WebSocketSession s)) return;
-        try { if (s.isOpen()) s.close(CloseStatus.GOING_AWAY.withReason("SILENT")); } catch (Exception ignored) { /* 이미 닫힘 */ }
+        out(s).close(CloseStatus.GOING_AWAY.withReason("SILENT"));
     }
 
     @Override
     public void sendText(Room.Member m, Map<String, Object> message) {
-        if (m.bot || m.offline) return; // 봇은 연결이 없고, 연결이 끊긴 원(4.32)에는 보낼 곳이 없다
-        WebSocketSession s = (WebSocketSession) m.session;
-        if (!s.isOpen()) return;
-        long t0 = System.nanoTime();
-        try { s.sendMessage(new TextMessage(json.writeValueAsString(message))); } catch (Exception e) { /* 연결 종료 */ }
-        perf.record("ws send 문자 " + message.get("type"), 0, System.nanoTime() - t0, 0);
+        OutboundQueue q = out(m);
+        if (q == null) return;
+        q.offer(new TextMessage(json.writeValueAsString(message)));
     }
 
     @Override
-    public void submitWork(Runnable r) { db("submitWork", r); }
+    public void sendJson(Room.Member m, String jsonText, Map<String, Object> fallback) {
+        OutboundQueue q = out(m);
+        if (q != null) q.offer(new TextMessage(jsonText));
+    }
+
+    @Override
+    public String toJson(Object value) { return json.writeValueAsString(value); }
+
+    /** 같은 메시지를 여러 사람에게: 한 번만 JSON으로 만들어 같은 글을 나눠 쓴다(예전에는 받는 사람마다 다시 만들었다) */
+    @Override
+    public void broadcastText(Iterable<Room.Member> targets, Map<String, Object> message) {
+        TextMessage text = null;
+        for (Room.Member m : targets) {
+            OutboundQueue q = out(m);
+            if (q == null) continue;
+            if (text == null) text = new TextMessage(json.writeValueAsString(message));
+            q.offer(text);
+        }
+    }
+
+    @Override
+    public void submitWork(Runnable r) { db("submitWork", 0, r); } // 입장·관전·채팅 저장: 게임 기록보다 먼저
 
     @Override
     public void kick(long countryId, long playerId, String message) {
@@ -759,16 +800,15 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
             if (m == null || m.bot) return;
             sendText(m, Map.of("type", "kicked", "message", message));
             room.leave(m);
-            if (m.session instanceof WebSocketSession s) {
-                // 클라이언트가 다시 연결하지 않게 따로 표시한 이유로 닫는다
-                try { if (s.isOpen()) s.close(new CloseStatus(4001, "KICKED")); } catch (Exception ignored) { /* 이미 닫힘 */ }
-            }
+            // 클라이언트가 다시 연결하지 않게 따로 표시한 이유로 닫는다(강퇴 사유를 먼저 보낸 뒤에)
+            if (m.session instanceof WebSocketSession s) out(s).close(new CloseStatus(4001, "KICKED"));
         });
     }
 
     @PreDestroy
     public void shutdown() {
         tickers.values().forEach(ExecutorService::shutdownNow);
+        writers.shutdownNow();
         tuningRefresher.shutdownNow();
         for (Thread t : dbThreads) if (t != null) t.interrupt();
     }

@@ -17,18 +17,11 @@ public interface PlayerRepository extends JpaRepository<Player, Long>, PlayerRep
     @Query("select p from Player p where p.holdCount > 0 or p.id in :ids")
     List<Player> findForHoldReconcile(@Param("ids") java.util.Collection<Long> ids);
 
-    /** 나라별 활동 인원(탈퇴 제외): 주어진 플레이어 중 나라마다 몇 명인지 [나라 번호, 수] */
-    @Query("select p.country.id, count(p) from Player p join p.user u where p.id in :ids and u.userState.id <> :withdrawnStateId group by p.country.id")
-    List<Object[]> countByCountryExcludingWithdrawn(@Param("ids") java.util.Collection<Long> ids, @Param("withdrawnStateId") Long withdrawnStateId);
 
     /** 1시간 점검 대상: 보유 키워드 수가 있거나 + 행이 남은 플레이어. */
     @Query("select p.id from Player p where p.holdCount > 0 or exists (select 1 from PlayerKeyword pk where pk.player = p)")
     List<Long> findCheckTargets();
 
-    /** 댓글 점수를 더한다. 0 아래로 내려가지 않는다(4.12). */
-    @Modifying(flushAutomatically = true)
-    @Query("update Player p set p.commentScore = case when p.commentScore + :delta < 0 then 0 else p.commentScore + :delta end where p.id = :id")
-    int addCommentScore(@Param("id") Long id, @Param("delta") int delta);
 
     /** 점수 기록 대상(4.15): 그 시간 뒤에 행이 바뀐 플레이어(점수가 바뀌면 updated_at도 바뀐다). */
     @Query("select p from Player p join fetch p.country where p.updatedAt >= :since")
@@ -37,10 +30,6 @@ public interface PlayerRepository extends JpaRepository<Player, Long>, PlayerRep
 
     long countByCountryId(Long countryId);
 
-    /** 인기도를 한 문장으로 바꾼다(점수 기록 대상에 끼지 않게 updated_at은 그대로). */
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Player p set p.popularity = p.popularity + :delta where p.id = :id")
-    int addPopularity(@Param("id") Long id, @Param("delta") long delta);
 
     /** 인기도(엔티티 2차 캐시를 거치지 않고 DB에서 읽는다) */
     @Query("select p.popularity from Player p where p.id = :id")

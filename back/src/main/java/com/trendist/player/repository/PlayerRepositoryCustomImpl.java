@@ -30,4 +30,20 @@ class PlayerRepositoryCustomImpl implements PlayerRepositoryCustom {
         for (Long id : ids) cache.evict(Player.class, id);
         return ids.size();
     }
+
+    @Override
+    public int addCommentScore(Long id, int delta) {
+        em.flush(); // 이 트랜잭션에서 고친 것을 먼저 보낸다(예전 @Modifying(flushAutomatically)와 같게)
+        int n = jdbc.update("update players set comment_score = case when comment_score + ? < 0 then 0 else comment_score + ? end where id = ?", delta, delta, id);
+        em.getEntityManagerFactory().getCache().evict(Player.class, id);
+        return n;
+    }
+
+    @Override
+    public int addPopularity(Long id, long delta) {
+        em.flush();
+        int n = jdbc.update("update players set popularity = popularity + ? where id = ?", delta, id);
+        em.getEntityManagerFactory().getCache().evict(Player.class, id);
+        return n;
+    }
 }

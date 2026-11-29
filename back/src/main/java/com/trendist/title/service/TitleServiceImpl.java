@@ -76,7 +76,8 @@ public class TitleServiceImpl implements TitleService {
     private volatile List<Cond> condCache;
     private volatile long condAt;
     /** 플레이어가 받은 칭호 번호(처음 검사할 때 한 번 읽고, 이 서버가 줄 때만 늘어난다: player_titles를 쓰는 곳은 grantAll뿐이다) */
-    private final Map<Long, Set<Long>> ownedCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final com.github.benmanes.caffeine.cache.Cache<Long, Set<Long>> ownedCache = com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterAccess(java.time.Duration.ofHours(2)).maximumSize(200_000).build(); // 오래 안 본 플레이어는 비운다(다시 필요하면 한 번 읽는다)
 
     private List<Cond> conditions() {
         List<Cond> c = condCache;
@@ -88,7 +89,7 @@ public class TitleServiceImpl implements TitleService {
     }
 
     private Set<Long> owned(long playerId) {
-        return ownedCache.computeIfAbsent(playerId, id -> {
+        return ownedCache.get(playerId, id -> {
             Set<Long> set = java.util.concurrent.ConcurrentHashMap.newKeySet();
             for (PlayerTitle pt : playerTitles.findByPlayerId(id)) set.add(pt.getTitleId());
             return set;

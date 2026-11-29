@@ -409,6 +409,24 @@ class RoomTest {
     }
 
     @Test
+    void orbEatingUsesTheGridInBigRoomsWithTheSameResult() {
+        // 구슬 수 × 원 수가 많으면 격자로 후보만 비교한다: 결과(누가 먹는지)는 모두 비교할 때와 같아야 한다
+        Out out = new Out();
+        Room r = new Room(1, T, out);
+        r.setZoneTuning(NO_RANDOM_ZONES);
+        java.util.List<Room.Member> ms = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            Room.Member m = r.join(i + 1, "s" + i, "p" + i, 1, 0, List.of());
+            m.x = 1000 + (i % 8) * 900; m.y = 1000 + (i / 8) * 900; // 서로 멀리 떨어뜨린다
+            ms.add(m);
+        }
+        for (int i = 0; i < 40; i++) r.placeOrb(ms.get(i).x + 5, ms.get(i).y);           // 원마다 하나씩 덮는 구슬
+        for (int i = 0; i < 120; i++) r.placeOrb(1000 + (i % 8) * 900, 7000 + (i / 8) * 200); // 아무도 덮지 않는 구슬(원들에서 멀리)
+        r.tick();
+        assertThat(out.orbEaters).hasSize(40).containsExactlyInAnyOrderElementsOf(ms.stream().map(m -> m.playerId).toList()); // 원마다 정확히 자기 구슬 하나
+    }
+
+    @Test
     void orbsSpawnUpToMax() {
         Room r = new Room(1, new Room.Tuning(12000, 16, 600, 2000, 240, 170, 1.15, 3, 0.4, 0.6, 10, 5, 0.5, 2.2, 5, 33, 0, 0, 1.5, 100, 0), new Out());
         r.join(1, "s1", "a", 1, 0, List.of());

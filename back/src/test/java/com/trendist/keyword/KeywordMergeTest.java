@@ -103,11 +103,12 @@ class KeywordMergeTest {
 
     @Test
     void lengthBonusAndNoCap() {
-        assertThat(formula.trendValue(true, 50, 1, 100, 0)).isEqualTo(50);
-        assertThat(formula.trendValue(true, 50, 1, 100, 5)).isEqualTo(55);   // 글자당 1점
-        assertThat(formula.trendValue(true, 50, 2, 100, 20)).isEqualTo(120); // 100으로 자르지 않는다
-        assertThat(formula.trendValue(true, 1, 1, 100, 5)).isEqualTo(10);    // 1명짜리 5글자: 5 + 5
-        assertThat(formula.trendValue(false, 50, 1, 100, 20)).isZero();      // 💤는 가점도 없다
+        assertThat(formula.trendValue(true, 50, 1, 0)).isEqualTo(50);
+        assertThat(formula.trendValue(true, 50, 1, 5)).isEqualTo(55);   // 글자당 1점
+        assertThat(formula.trendValue(true, 50, 2, 20)).isEqualTo(120); // 100으로 자르지 않는다(가중치 2 × 50명 + 20자)
+        assertThat(formula.trendValue(true, 1, 1, 5)).isEqualTo(6);     // 1명짜리 5글자: 1 + 5
+        assertThat(formula.trendValue(true, 0, 1, 4)).isEqualTo(4);     // 가진 사람이 없으면 글자 수 가점만
+        assertThat(formula.trendValue(false, 50, 1, 20)).isZero();      // 💤는 가점도 없다
         assertThat(formula.mergedValue(110, 3)).isEqualTo(330);              // 구성 합 × 별 개수
     }
 
@@ -467,14 +468,20 @@ class KeywordMergeTest {
 
     @Test
     void gradeBaseIsTheHighestScoreOfASingleKeyword() throws Exception {
-        // 노멀의 끝 = 최대 기준값 50 × 가중치 1 + 20자 × 글자 가점 1 = 70, 그 위 등급은 배수
+        // 노멀의 끝 = 설정 keyword_grade_base(기본 70: 예전 '일반 키워드 하나의 최고점'과 같은 값), 그 위 등급은 배수
         Me me = player("등급러");
         mvc.perform(get("/api/keywords/grades").header("Authorization", "Bearer " + me.token())).andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.normalMax").value(70))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[0]").value(71))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[1]").value(140))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[4]").value(1120));
-        assertThat(formula.trendValue(true, 50, 1, 100, 20)).isEqualTo(70); // 일반 키워드 한 개의 이론상 최고점
+        settings.update(1, SettingKeys.KEYWORD_GRADE_BASE, "100");
+        try {
+            mvc.perform(get("/api/keywords/grades").header("Authorization", "Bearer " + me.token())).andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[0]").value(101)); // 기준 점수 설정을 따른다
+        } finally {
+            settings.update(1, SettingKeys.KEYWORD_GRADE_BASE, "70");
+        }
     }
 
     @Test

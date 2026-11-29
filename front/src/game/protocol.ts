@@ -163,11 +163,13 @@ export type ServerMessage =
   | { type: 'pullEnd' } // 정화로 갈고리에서 풀렸다
   | { type: 'pull'; ms: number; byE: number } // 내가 갈고리에 맞았다(4.33): 쓴 원 번호(byE)에게 ms 동안 끌려온다. 그동안 이동·스킬 불가
   | { type: 'roster'; players: RosterEntry[]; flameAt?: number }
+  | { type: 'rosterDelta'; upsert: RosterEntry[]; remove: number[]; flameAt?: number } // 이름표 변경분(바뀐 사람만)
   | { type: 'emote'; e: number; code: string } // 이모트(4.26)
   // 연속 빼앗기 콤보(4.25). event: up(+1) / start(flameAt에 닿아 불꽃이 붙음) / reset(잃어서 콤보 끝) / broken(잃어서 불꽃까지 꺼짐, by가 끈 사람)
   | { type: 'combo'; e: number; nickname: string; combo: number; event: 'up' | 'start' | 'reset' | 'broken' | 'expired'; flameAt: number; maxMs?: number; by?: string; byE?: number }
   | { type: 'emergency'; notice: import('../api/types').EmergencyNotice | null } // 긴급 안내가 올라오거나 끝났다(4.29). null이면 걷는다
   | { type: 'kicked'; message: string } // 관리자가 내보냄·계정 금지(13.10). 다시 연결하지 않는다
+  | { type: 'roomFull' } // 방 인원 상한에 찼다: 연결이 닫히고 잠시 뒤 다시 들어온다
   | { type: 'titleGranted'; titleId: number; name: string; description: string } // 새 칭호를 받았다(4.10). titleId는 [장착하기]에 쓴다
   | { type: 'score'; score: number; exp: number; nextExp: number; level: number; holdCount: number } // exp = 지금 레벨에서 모은 EXP, nextExp = 다음 레벨에 필요한 EXP(최고 레벨이면 -1)
   | { type: 'lost'; cause: LossCause; by: string; count: number; score: number; keyword?: string; stolen?: boolean } // 내가 잃음(4.3): count개, 점수 합계 score, keyword는 하나일 때 그 이름·여럿이면 첫 하나(불꽃·죽음은 없음). stolen이면 상대가 가져감. 서버 LossMessages와 짝

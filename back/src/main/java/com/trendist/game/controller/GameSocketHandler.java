@@ -53,6 +53,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper json;
     private final com.trendist.user.service.SanctionService sanctionService;
     private final com.trendist.country.service.CountryService countries;
+    private final com.trendist.setting.service.SettingService settings;
     private final ScheduledExecutorService timeouts = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "ws-auth-timeout"));
 
     @Override
@@ -206,8 +207,15 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 List<String> saved = skillLoadouts.load(player.playerId()); // 장착한 스킬(4.33). 고른 적 없으면 null
                 Room room = rooms.room(player.countryId());
                 WebSocketSession safe = (WebSocketSession) session.getAttributes().get(ATTR_SAFE);
+                int cap = settings.getInt(com.trendist.setting.support.SettingKeys.ROOM_MAX_PLAYERS);
                 room.submit(r -> {
                     if (!session.isOpen()) return;
+                    // 방 인원 상한(0이면 없음): 가득 찼으면 알리고 닫는다. 클라이언트는 잠시 뒤 다시 들어온다. 이미 원이 있는 사람(새로고침·재접속)은 받는다
+                    if (cap > 0 && r.byPlayer(player.playerId()) == null && r.size() >= cap) {
+                        try { safe.sendMessage(new org.springframework.web.socket.TextMessage("{\"type\":\"roomFull\"}")); } catch (Exception ignored) { /* 닫히는 중 */ }
+                        close(session, new CloseStatus(4002, "ROOM_FULL"));
+                        return;
+                    }
                     Room.Member m = r.join(player.playerId(), safe, player.nickname(), player.level(), player.score(), keywordIds,
                             new Room.Appearance(player.title(), player.skin(), player.trail()));
                     session.getAttributes().put(ATTR_ROOM, r);

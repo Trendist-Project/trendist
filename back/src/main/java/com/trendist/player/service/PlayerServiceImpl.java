@@ -55,7 +55,7 @@ public class PlayerServiceImpl implements PlayerService {
         Long countryId = u.getCountry() != null ? u.getCountry().getId()
                 : countries.requireOpen(CountryService.DEFAULT_COUNTRY).getId();
         // (사용자, 나라) → 플레이어 번호는 바뀌지 않는다(플레이어 행을 지우지 않는다): 번호를 기억해 두고 엔티티는 2차 캐시로 읽는다
-        Long known = playerIdOf.get(userId + ":" + countryId);
+        Long known = playerIdOf.getIfPresent(userId + ":" + countryId);
         if (known != null) {
             Optional<Player> p = players.findById(known);
             if (p.isPresent()) return p;
@@ -66,7 +66,7 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     /** (사용자 번호:나라 번호) → 플레이어 번호 */
-    private final java.util.Map<String, Long> playerIdOf = new java.util.concurrent.ConcurrentHashMap<>();
+    private final com.github.benmanes.caffeine.cache.Cache<String, Long> playerIdOf = com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumSize(500_000).build();
 
     @Override
     @Transactional
@@ -277,7 +277,7 @@ public class PlayerServiceImpl implements PlayerService {
         }
     }
 
-    private static final int RECOMPUTE_CHUNK = 100;
+    private static final int RECOMPUTE_CHUNK = 20; // 묶음이 크면 그동안 그 플레이어들의 게임 작업이 잠금을 기다린다(작게 나눠 짧게 잡는다)
 
     private void lockedRecompute(long playerId, boolean fixHoldCount) {
         players.findByIdForUpdate(playerId).ifPresent(p -> {

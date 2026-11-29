@@ -296,7 +296,8 @@ final class GuideSeed {
             java.util.Map.entry("skills/스턴", 5), java.util.Map.entry("skills/화염구", 5), java.util.Map.entry("score-and-size/체력(HP)과 피해량, 불꽃 계산", 3),
             java.util.Map.entry("boss/장로 거북이 (보스)", 2), java.util.Map.entry("skills/혼란", 2), java.util.Map.entry("skills/침묵", 2),
             java.util.Map.entry("skills/속박", 2), java.util.Map.entry("skills/스킬 장착하기", 2), java.util.Map.entry("account/탈퇴하면 어떻게 되나요? 복구할 수 있나요?", 2),
-            java.util.Map.entry("faq/자꾸 키워드를 빼앗겨요.", 2), java.util.Map.entry("score-and-size/연속 빼앗기와 불꽃", 2), java.util.Map.entry("getting-started/움직이기", 2), java.util.Map.entry("arena/🎡 돌림판", 2));
+            java.util.Map.entry("faq/자꾸 키워드를 빼앗겨요.", 2), java.util.Map.entry("score-and-size/연속 빼앗기와 불꽃", 2), java.util.Map.entry("getting-started/움직이기", 2), java.util.Map.entry("arena/🎡 돌림판", 2),
+            java.util.Map.entry("score-and-size/유행도는 어떻게 계산하나요?", 2)); // 2판: 키워드 점수식에서 활동 인원을 뺐다(4.8 개정)
 
     static int version(String categoryCode, String title) { return VERSIONS.getOrDefault(categoryCode + "/" + title, 1); }
 
@@ -1036,10 +1037,13 @@ final class GuideSeed {
 
                     ## 키워드 하나의 점수
 
-                    - 키워드 점수는 **3~50점**이에요. 그 키워드를 **가진 사람의 비율**이 높을수록 올라가요. 대략 가진 사람이 1%면 5점, 10%면 19점, 25%면 34점, 50% 이상이면 최고 50점이에요.
-                    - 인기 많은 키워드 하나가 흔한 키워드 여럿보다 값져요. 모두가 같은 키워드로 몰려도 50점이 최고라서 이득이 더 커지진 않아요.
+                    **키워드 점수 = 가진 사람 수 × {{keyword_points_per_holder}}점 + 글자 수 × {{keyword_length_bonus_per_char}}점**이에요(글자 수는 띄어쓰기를 뺀 수).
+
+                    - 예) 10명이 가진 5글자 키워드 → 가진 사람 **{{10*keyword_points_per_holder}}점** + 글자 수 **{{5*keyword_length_bonus_per_char}}점**
+                    - 가진 사람이 많을수록 계속 올라가요. **상한이 없어요.** 나 혼자 가졌어도 사람이 모이면 함께 올라가요.
                     - 점수가 있는 건 **🔥활성 키워드**뿐이에요. 💤비활성·⛔금지 키워드는 0점이에요.
                     - 그 키워드를 가진 사람 수가 바뀌면 점수도 바로 따라 바뀌어요.
+                    - ★ 합성 키워드는 **구성 키워드 점수의 합 × 별 개수**예요.
 
                     ## 레벨과 경험치
 
@@ -1056,10 +1060,13 @@ final class GuideSeed {
 
                     ## The score of one keyword
 
-                    - A keyword's score is **3 to 50 points**. It rises as the **share of players who hold it** rises. Roughly: 5 points when 1% hold it, 19 at 10%, 34 at 25%, and the maximum of 50 at 50% or more.
-                    - One popular keyword is worth more than several common ones. Even if everyone crowds onto the same keyword, 50 is the cap, so there is no extra gain.
+                    **Keyword score = holders × {{keyword_points_per_holder}} + letters × {{keyword_length_bonus_per_char}}** (letters without spaces).
+
+                    - Example: a 5-letter keyword held by 10 players → **{{10*keyword_points_per_holder}}** points from holders + **{{5*keyword_length_bonus_per_char}}** points from letters
+                    - The more players hold it, the higher it goes. **There is no cap.** Even a keyword only you hold grows as others join.
                     - Only **🔥 active keywords** have a score. 💤 Inactive and ⛔ banned keywords are worth 0.
                     - When the number of holders changes, the score follows right away.
+                    - A ★ merged keyword is worth **the sum of its parts' scores × its number of stars**.
 
                     ## Level and EXP
 

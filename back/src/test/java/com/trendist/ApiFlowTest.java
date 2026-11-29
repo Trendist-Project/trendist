@@ -92,14 +92,19 @@ class ApiFlowTest {
 
     @Test
     void trendFormulaMatchesDocumentTable() {
-        // 4.8: 가진 비율 = 가진 사람 / max(활동 인원, 최소 인원 20), 50%에서 최고점. 정수로 반올림한다
-        assertThat(formula.trendValue(true, 0, 1, 0)).isEqualTo(3);     // 가진 사람이 없으면 기본 비율
-        assertThat(formula.trendValue(true, 1, 1, 5)).isEqualTo(12);    // 5명뿐이어도 최소 인원 20으로 계산(1/20)
-        assertThat(formula.trendValue(true, 5, 1, 20)).isEqualTo(34);   // 25%
-        assertThat(formula.trendValue(true, 25, 1, 100)).isEqualTo(34); // 인원이 늘어도 같은 비율이면 같은 점수
-        assertThat(formula.trendValue(true, 50, 1, 100)).isEqualTo(50); // 50%에서 최고점
-        assertThat(formula.trendValue(true, 80, 1, 100)).isEqualTo(50); // 그 이상은 같다
-        assertThat(formula.trendValue(false, 50, 1, 100)).isZero();
+        // 4.8(개정): 가진 사람 수 × 보유자당 점수(기본 1) × 소스 가중치. 활동 인원은 쓰지 않고, 상한도 없다. 정수로 반올림한다
+        assertThat(formula.trendValue(true, 0, 1)).isZero();        // 가진 사람이 없으면 0(글자 수 가점만 남는다)
+        assertThat(formula.trendValue(true, 1, 1)).isEqualTo(1);
+        assertThat(formula.trendValue(true, 25, 1)).isEqualTo(25);
+        assertThat(formula.trendValue(true, 500, 1)).isEqualTo(500); // 인원이 많아도 자르지 않는다
+        assertThat(formula.trendValue(true, 5, 1.5)).isEqualTo(8);   // 소스 가중치를 곱한다(7.5 → 8)
+        assertThat(formula.trendValue(false, 50, 1)).isZero();       // 💤는 0
+        settingService.update(1, com.trendist.setting.support.SettingKeys.KEYWORD_POINTS_PER_HOLDER, "3");
+        try {
+            assertThat(formula.trendValue(true, 10, 1)).isEqualTo(30); // 보유자당 점수 설정을 따른다
+        } finally {
+            settingService.update(1, com.trendist.setting.support.SettingKeys.KEYWORD_POINTS_PER_HOLDER, "1");
+        }
     }
 
     @Test
@@ -860,7 +865,7 @@ class ApiFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FOUND"))
                 .andExpect(jsonPath("$.keyword.state").value("활성"))
-                .andExpect(jsonPath("$.keyword.trendValue").value(7)); // 기본 3 + 글자 수 가점 4(양쯔깐루 4글자, 4.44)
+                .andExpect(jsonPath("$.keyword.trendValue").value(4)); // 가진 사람 0명 × 1 + 글자 수 가점 4(양쯔깐루 4글자, 4.8 개정·4.44)
         mvc.perform(post("/api/keywords/plus").header("Authorization", "Bearer " + t)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"양쯔깐루\"}"))
                 .andExpect(status().isOk())
@@ -871,10 +876,10 @@ class ApiFlowTest {
         mvc.perform(post("/api/keywords/plus").header("Authorization", "Bearer " + t)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"양쯔 깐루\"}"))
                 .andExpect(status().isConflict());
-        // 점수 = 외부 키워드 1명 trend_value 12 + 글자 수 가점 4(활동 인원이 최소 인원 20보다 적어 1/20로 계산), 정수. EXP는 점수에 넣지 않는다(exp_score_cap 기본 0)
+        // 점수 = 가진 사람 1명 × 보유자당 1점 + 글자 수 가점 4, 정수. EXP는 점수에 넣지 않는다(exp_score_cap 기본 0)
         MvcResult me = mvc.perform(get("/api/me").header("Authorization", "Bearer " + t)).andExpect(status().isOk()).andReturn();
         Object score = JsonPath.read(me.getResponse().getContentAsString(), "$.player.currentScore");
-        assertThat(score).isEqualTo(18); // 키워드 12 + 글자 수 가점 4 + 레벨 2(1:1, 4.8, 4.44)
+        assertThat(score).isEqualTo(7); // 키워드 1 + 글자 수 가점 4 + 레벨 2(1:1, 4.8, 4.44)
         mvc.perform(get("/api/me/keywords").header("Authorization", "Bearer " + t))
                 .andExpect(jsonPath("$[0].text").value("양쯔 깐루")); // 처음 입력한 표기를 유지한다(4.18)
         // 랭킹은 방에 접속한 사람만 집계한다(4.14). 이 사용자는 REST로만 플레이해서 방에 없다

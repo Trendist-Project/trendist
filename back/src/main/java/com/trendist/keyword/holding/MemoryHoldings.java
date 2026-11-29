@@ -87,12 +87,7 @@ public class MemoryHoldings implements Holdings {
     }
 
     private Journal journal(boolean create) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive() || !TransactionSynchronizationManager.isActualTransactionActive()) return null;
-        for (TransactionSynchronization s : TransactionSynchronizationManager.getSynchronizations()) if (s instanceof Journal j) return j;
-        if (!create) return null;
-        Journal j = new Journal();
-        TransactionSynchronizationManager.registerSynchronization(j);
-        return j;
+        return com.trendist.common.tx.TxJournals.get(this, create, Journal::new); // 트랜잭션 자원으로 바로 찾는다(등록 목록을 훑지 않는다)
     }
 
     // ---------------------------------------------------------------- 저널을 겹쳐 본 읽기·쓰기
@@ -286,20 +281,6 @@ public class MemoryHoldings implements Holdings {
         return n;
     }
 
-    @Override
-    public List<Object[]> countHoldingPlayersByCountry(Instant now, Long withdrawnStateId) {
-        List<Long> holders = new ArrayList<>();
-        for (long pid : playersWithRows()) if (rowsOf(pid).values().stream().anyMatch(h -> !h.expired(now))) holders.add(pid);
-        Map<Long, Long> byCountry = new HashMap<>();
-        for (int i = 0; i < holders.size(); i += 500) {
-            for (Object[] r : players.countByCountryExcludingWithdrawn(holders.subList(i, Math.min(holders.size(), i + 500)), withdrawnStateId))
-                byCountry.merge(((Number) r[0]).longValue(), ((Number) r[1]).longValue(), Long::sum);
-        }
-        List<Object[]> out = new ArrayList<>();
-        byCountry.forEach((c, n) -> out.add(new Object[]{c, n}));
-        return out;
-    }
-
     // ---- 만료·금지 정리
 
     /** 모든 플레이어의 (플레이어 번호, 행) */
@@ -311,10 +292,8 @@ public class MemoryHoldings implements Holdings {
 
     @Override
     public List<Long> findExpiredIds(Instant now, Pageable pageable) {
-        List<Holding> expired = new ArrayList<>();
-        for (long pid : playersWithRows()) for (Holding h : rowsOf(pid).values()) if (h.expired(now)) expired.add(h);
-        expired.sort(Comparator.comparing(Holding::expiresAt));
-        return expired.stream().limit(pageable.isUnpaged() ? Long.MAX_VALUE : pageable.getPageSize()).map(Holding::id).toList();
+        // 만료 순 색인에서 앞부분만 본다(예전에는 1분마다 전체 행을 훑고 정렬했다). 만료 정리 잡은 트랜잭션 밖에서 부르므로 저널은 볼 것이 없다
+        return store.expiredIds(now, pageable.isUnpaged() ? Integer.MAX_VALUE : pageable.getPageSize());
     }
 
     @Override

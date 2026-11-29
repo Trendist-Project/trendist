@@ -93,7 +93,9 @@ class RoomSpectatorTest {
         r.join(2, "s2", "나", 1, 0, List.of());     // 들어오면 이름표가 다시 간다
         assertThat(out.textsOf(sp, "chat")).hasSize(1);
         assertThat(out.textsOf(sp, "emote")).hasSize(1);
-        assertThat(out.textsOf(sp, "roster")).hasSize(2); // 처음 받은 것 + 새 사람
+        assertThat(out.textsOf(sp, "roster")).hasSize(1); // 처음 받은 전체 목록
+        assertThat(out.textsOf(sp, "rosterDelta")).hasSize(1); // 새 사람은 바뀐 것만(upsert) 간다
+        assertThat(out.textsOf(sp, "rosterDelta").get(0).get("upsert").toString()).contains("nickname=나");
     }
 
     @Test

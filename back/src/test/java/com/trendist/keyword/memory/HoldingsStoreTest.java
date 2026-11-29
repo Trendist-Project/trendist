@@ -72,4 +72,22 @@ class HoldingsStoreTest {
         s.upsert(1, 11, IN_1H, IN_24H);
         assertThat(s.active(1, IN_1H)).extracting(HoldingsStore.Holding::keywordId).containsExactly(11L, 10L);
     }
+
+    @Test
+    void expiredIdsComeFromTheExpiryIndexOldestFirstAndSkipRenewedOrRemovedRows() {
+        var s = new HoldingsStore();
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        s.upsert(1, 10, now.minusSeconds(100), now.minusSeconds(30)); // 만료(30초 전)
+        s.upsert(1, 11, now.minusSeconds(100), now.minusSeconds(60)); // 만료(60초 전) → 가장 먼저
+        s.upsert(2, 10, now.minusSeconds(100), now.plusSeconds(60));  // 아직
+        s.upsert(2, 12, now.minusSeconds(100), now.minusSeconds(10)); // 만료였다가
+        s.upsert(2, 12, now, now.plusSeconds(3600));                  // 다시 얻어 갱신(옛 색인 항목은 무시된다)
+        s.upsert(3, 13, now.minusSeconds(100), now.minusSeconds(5));
+        s.remove(3, 13);                                              // 지운 행도 나오지 않는다
+        List<Long> ids = s.expiredIds(now, 10);
+        assertThat(ids).containsExactly(s.row(1, 11).orElseThrow().id(), s.row(1, 10).orElseThrow().id());
+        assertThat(s.expiredIds(now, 1)).hasSize(1);                  // 개수 제한
+        assertThat(s.playerIds()).doesNotContain(3L);                 // 빈 플레이어 맵은 지워진다
+        assertThat(s.holdersIncludingExpired(13)).isEmpty();
+    }
 }

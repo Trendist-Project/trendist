@@ -14,7 +14,6 @@ import com.trendist.keyword.entity.PlayerKeyword;
 import com.trendist.keyword.repository.KeywordMergePartRepository;
 import com.trendist.keyword.repository.KeywordRepository;
 import com.trendist.keyword.source.ExternalTrendSource;
-import com.trendist.keyword.support.ActivePopulation;
 import com.trendist.keyword.support.BannedWordFilter;
 import com.trendist.keyword.support.KeywordNormalizer;
 import com.trendist.keyword.support.MergeKey;
@@ -61,7 +60,6 @@ public class KeywordServiceImpl implements KeywordService {
     private final PlayerRepository players;
     private final PlayerService playerService;
     private final TrendFormula formula;
-    private final ActivePopulation population;
     private final SettingService settings;
     private final CodeTables codes;
     private final List<ExternalTrendSource> sources;
@@ -1041,7 +1039,7 @@ public class KeywordServiceImpl implements KeywordService {
 
     @Override
     public int refreshTrendValues() {
-        population.refresh();
+        // 점수식에 활동 인원이 없으므로(4.8 개정) 가진 사람 수는 바뀔 때마다 그 자리에서 반영된다. 이 1분 작업은 설정(보유자당 점수·글자 가점·소스 가중치)이 바뀐 경우만 따라잡는다
         Long activeId = codes.keywordStateId(CodeTables.KW_ACTIVE);
         int changed = 0;
         List<Keyword> all = keywords.findAllByStateWithSource(activeId);
@@ -1061,8 +1059,7 @@ public class KeywordServiceImpl implements KeywordService {
             for (Keyword k : all) {
                 if (k.isMerged() != (pass == 1)) continue;
                 long v = k.isMerged() ? mergedFromBatch(k, mergedParts, partById)
-                        : formula.trendValue(true, k.getHolderCount(), k.getDataSource().getWeight().doubleValue(),
-                                population.get(k.getCountry().getId()), normalizedLength(k));
+                        : formula.trendValue(true, k.getHolderCount(), k.getDataSource().getWeight().doubleValue(), normalizedLength(k));
                 if (v == k.getTrendValue()) continue;
                 try {
                     // 그 사이 +·삭제로 바뀌었을 수 있으니 그 키워드만 잠깐 잠그고 다시 계산한다. 점수는 메모리 카운터가 원천이라 트랜잭션·DB 잠금 없이
@@ -1497,13 +1494,27 @@ public class KeywordServiceImpl implements KeywordService {
         for (Keyword k : parts) covered.add(k.getId());
         int used = MergeKey.length(text);
         List<Long> out = new ArrayList<>();
-        for (Object[] r : keywords.findMergeBonusPool(p.getCountry().getId(), codes.keywordStateId(CodeTables.KW_ACTIVE))) {
+        for (Object[] r : bonusPool(p.getCountry().getId())) {
             long id = ((Number) r[0]).longValue();
             if (covered.contains(id)) continue;
             if (used + MergeKey.length((String) r[1]) > MergeKey.MAX_TEXT_LENGTH) continue;
             out.add(id);
         }
         return out;
+    }
+
+    /** 나라별 합성 보너스 후보 [번호, 이름](🔥 일반 키워드 전체): 합성할 때마다 나라 전체를 읽지 않도록 30초 동안 기억한다. 고를 때 상태를 다시 확인한다 */
+    private final Map<Long, BonusPool> bonusPools = new ConcurrentHashMap<>();
+    private record BonusPool(long atNanos, List<Object[]> rows) {}
+    private static final long BONUS_POOL_TTL_NANOS = 30_000_000_000L;
+
+    private List<Object[]> bonusPool(long countryId) {
+        BonusPool b = bonusPools.get(countryId);
+        long now = System.nanoTime();
+        if (b != null && now - b.atNanos() < BONUS_POOL_TTL_NANOS) return b.rows();
+        List<Object[]> rows = List.copyOf(keywords.findMergeBonusPool(countryId, codes.keywordStateId(CodeTables.KW_ACTIVE)));
+        bonusPools.put(countryId, new BonusPool(now, rows));
+        return rows;
     }
 
     /** 후보 중 균등 무작위 하나(금지어가 생기는 후보는 건너뛴다). 없으면 null이라 보너스 없이 끝난다. */
@@ -1531,7 +1542,7 @@ public class KeywordServiceImpl implements KeywordService {
         if (batch.pool == null) {
             batch.covered = heldCoveredIds(p.getId(), now);
             List<Long> ids = new ArrayList<>();
-            for (Object[] r : keywords.findMergeBonusPool(p.getCountry().getId(), codes.keywordStateId(CodeTables.KW_ACTIVE))) {
+            for (Object[] r : bonusPool(p.getCountry().getId())) {
                 long id = ((Number) r[0]).longValue();
                 if (!batch.covered.contains(id)) ids.add(id);
             }
@@ -1846,8 +1857,7 @@ public class KeywordServiceImpl implements KeywordService {
 
     private long updateTrend(Keyword k) {
         long v = k.isMerged() ? mergedTrend(k)
-                : formula.trendValue(isState(k, CodeTables.KW_ACTIVE), k.getHolderCount(), k.getDataSource().getWeight().doubleValue(),
-                        population.get(k.getCountry().getId()), normalizedLength(k));
+                : formula.trendValue(isState(k, CodeTables.KW_ACTIVE), k.getHolderCount(), k.getDataSource().getWeight().doubleValue(), normalizedLength(k));
         k.setTrendValue(v);
         return v;
     }

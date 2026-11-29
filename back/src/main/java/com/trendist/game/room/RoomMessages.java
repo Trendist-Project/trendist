@@ -55,4 +55,6 @@ final class RoomMessages {
 
     /** 방의 명단(이름표·꾸미기)과 불꽃 기준 콤보 */
     static Map<String, Object> roster(List<?> players, int flameAt) { return Map.of("type", "roster", "players", players, "flameAt", flameAt); }
+    /** 이름표 변경분(4.25 불꽃 기준 포함): upsert는 새로 들어왔거나 바뀐 항목, remove는 나간 엔티티 번호 */
+    static Map<String, Object> rosterDelta(List<?> upsert, List<Integer> remove, int flameAt) { return Map.of("type", "rosterDelta", "upsert", upsert, "remove", remove, "flameAt", flameAt); }
 }

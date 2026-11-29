@@ -244,7 +244,18 @@ export class Arena {
   }
   /** 입력·목표를 비운다. 연결이 끊기면 서버도 더 이상 움직이지 않으므로 예측도 멈춘다. */
   clearControl() { this.input = { dx: 0, dy: 0 }; this.target = null; }
+  /** 지금 이름표 목록(바뀐 것만 오는 rosterDelta를 합치는 데 쓴다) */
+  private roster = new Map<number, RosterEntry>();
+  /** 이름표 변경분: 새로 들어왔거나 바뀐 사람(upsert)과 나간 사람(remove)만 합친다. 합친 전체 목록을 돌려준다 */
+  patchRoster(upsert: RosterEntry[], remove: number[], flameAt?: number): RosterEntry[] {
+    for (const e of remove) this.roster.delete(e);
+    for (const p of upsert) this.roster.set(p.e, p);
+    const all = [...this.roster.values()];
+    this.setRoster(all, flameAt);
+    return all;
+  }
   setRoster(players: RosterEntry[], flameAt?: number) {
+    this.roster = new Map(players.map((p) => [p.e, p]));
     if (flameAt) this.flameAt = flameAt;
     this.names = new Map(players.map((p) => [p.e, {
       nickname: p.nickname, level: p.level, bot: !!p.bot, title: p.title ?? null,

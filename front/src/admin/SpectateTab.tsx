@@ -42,6 +42,7 @@ export function SpectateTab() {
           case 'spectating': setSpectators(m.spectators); setFull(false); break;
           case 'tuning': arena.setTuning(m); break;
           case 'roster': arena.setRoster(m.players, m.flameAt); break;
+          case 'rosterDelta': arena.patchRoster(m.upsert, m.remove, m.flameAt); break;
           case 'orbs': arena.setOrbs(m.orbs); break;
           case 'orbSpawn': arena.addOrb(m.id, m.x, m.y, m.prize); break;
           case 'orbEaten': arena.eatOrb(m.id, m.e); break;

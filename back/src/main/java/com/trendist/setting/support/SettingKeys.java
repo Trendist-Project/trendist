@@ -8,15 +8,14 @@ public final class SettingKeys {
 
     public record Def(String name, String value, double min, double max, String description) {}
 
-    public static final String TREND_FULL_SHARE = "trend_full_share";
-    public static final String TREND_MIN_POPULATION = "trend_min_population";
-    public static final String TREND_LOG_SOFTNESS = "trend_log_softness";
-    public static final String TREND_BASE_RATIO = "trend_base_ratio";
-    public static final String TREND_MAX_BASE = "trend_max_base";
     public static final String EXTERNAL_CONFIRM_HEAT = "external_confirm_heat";
     public static final String EXP_SCORE_CAP = "exp_score_cap";
     public static final String PLUS_TTL_HOURS = "plus_ttl_hours";
     public static final String ACTIVATE_HOLDERS = "activate_holders";
+    /** 키워드 점수(4.8): 🔥 키워드를 가진 사람 한 명당 더하는 점수 */
+    public static final String KEYWORD_POINTS_PER_HOLDER = "keyword_points_per_holder";
+    /** 카드 등급(4.42)의 기준 점수: 노멀의 끝(이 점수를 넘으면 레어, 2·4·8·16배가 에픽·유니크·레전드리·신화) */
+    public static final String KEYWORD_GRADE_BASE = "keyword_grade_base";
     public static final String KEYWORD_LENGTH_BONUS_PER_CHAR = "keyword_length_bonus_per_char";
     public static final String MERGE_ENABLED = "merge_enabled";
     public static final String MERGE_EXPIRE_HOURS = "merge_expire_hours";
@@ -48,6 +47,8 @@ public final class SettingKeys {
     public static final String ORB_MAX = "orb_max";
     public static final String ORB_SPAWN_SECONDS = "orb_spawn_seconds";
     public static final String ORB_DENSITY = "orb_density";
+    /** 한 방(나라)에 들어올 수 있는 사람 수. 0이면 제한 없음 */
+    public static final String ROOM_MAX_PLAYERS = "room_max_players";
     public static final String BOT_PLAYERS = "bot_players";
     public static final String BOT_MIN_PLAYERS = "bot_min_players";
     public static final String BOT_CAP_RATIO = "bot_cap_ratio";
@@ -151,16 +152,13 @@ public final class SettingKeys {
 
     public static final List<Def> DEFAULTS = List.of(
             // 트렌드 값(4.8): 가진 비율 s = 가진 사람 / max(활동 인원, 최소 인원). s가 최고점 비율이면 최대 기준값
-            new Def(TREND_FULL_SHARE, "0.5", 0.01, 1, "최고점 비율: 활동 인원 중 이 비율이 가지면 최대 기준값(그 이상은 같음)"),
-            new Def(TREND_MIN_POPULATION, "20", 1, 10000, "최소 인원: 활동 인원(키워드를 가진 플레이어)이 이보다 적으면 이 수로 계산"),
-            new Def(TREND_LOG_SOFTNESS, "0.3", 0.0001, 100000, "로그 완만도: 작을수록 처음 몇 명에서 크게 오르고, 클수록 비율에 비례"),
-            new Def(TREND_BASE_RATIO, "3", 0, 100, "기본 비율: 가진 사람이 없는 🔥 키워드의 점수"),
-            new Def(TREND_MAX_BASE, "50", 1, 50, "최대 기준값(× 최대 가중치 2 ≤ 100)"),
             new Def(EXTERNAL_CONFIRM_HEAT, "10", 0, 100, "외부 확인 관심도"),
             new Def(EXP_SCORE_CAP, "0", 0, 1000, "EXP 점수 반영 상한(기본 0 = 레벨·EXP는 원 크기와 싸움 판정에 관여하지 않고 점수는 키워드로만 정해진다)"),
             new Def(PLUS_TTL_HOURS, "24", 1, 168, "+ 삭제 시간"),
             new Def(ACTIVATE_HOLDERS, "3", 1, 1000, "🔥활성 전환 인원"),
             // 키워드 합성(4.44): 글자 수 가점과 합성 규칙. 점수에는 상한이 없다
+            new Def(KEYWORD_POINTS_PER_HOLDER, "1", 0, 1000, "보유자당 점수: 🔥 키워드를 가진 사람 한 명당 키워드 점수에 더하는 점수(× 소스 가중치)"),
+            new Def(KEYWORD_GRADE_BASE, "70", 1, 1000000, "카드 등급 기준 점수: 이 점수를 넘으면 레어, 2·4·8·16배부터 에픽·유니크·레전드리·신화"),
             new Def(KEYWORD_LENGTH_BONUS_PER_CHAR, "1", 0, 100, "키워드 글자 수 가점: 공백을 뺀 글자 하나당 🔥 키워드 점수에 더하는 점수(0이면 끔)"),
             new Def(MERGE_ENABLED, "1", 0, 1, "키워드 합성 켜기(1) / 끄기(0)"),
             new Def(MERGE_EXPIRE_HOURS, "24", 1, 720, "합성 키워드 유지 시간(합성한 시점부터, 몇 성이든 같다)"),
@@ -196,6 +194,7 @@ public final class SettingKeys {
             new Def(ORB_SPAWN_SECONDS, "5", 0.5, 600, "? 구슬이 생기는 간격"),
             new Def(ORB_SPAWN_PERCENT, "5", 1, 100, "? 구슬이 간격마다 목표 개수의 몇 %씩 생기는지(최소 1개). 5%면 빈 아레나가 약 20번의 간격에 다 찬다"),
             // NPC 봇(4.21): 사람 + 봇이 이 수가 되도록 채운다. 봇은 키워드 없이 방 메모리의 점수만 가진다
+            new Def(ROOM_MAX_PLAYERS, "0", 0, 100000, "방 인원 상한: 한 방(나라)에 동시에 들어올 수 있는 사람 수(봇 제외). 가득 차면 잠시 뒤 다시 들어온다. 0이면 제한 없음"),
             new Def(BOT_PLAYERS, "10", 0, 200, "방 인원(사람 + 봇)이 이 수보다 적으면 봇으로 채운다"),
             // 사람이 많아도 봇이 하나도 없으면 봇 이기기(보상·칭호)를 할 수 없으므로 최소 인원을 둔다. 봇을 아예 없애려면 두 값 모두 0
             new Def(BOT_MIN_PLAYERS, "1", 0, 200, "봇 최소 인원: 사람이 있으면 방 인원과 관계없이 봇을 이 수 이상 둔다(0이면 사람이 많을 때 봇 없음)"),
@@ -321,16 +320,15 @@ public final class SettingKeys {
     }
     static {
         // 각 그룹 안의 나열 순서가 관리자 화면에 보이는 순서다(settings.sort_order). 비슷한 설정끼리 붙여 적는다
-        group("트렌드·키워드", TREND_FULL_SHARE, TREND_MIN_POPULATION, TREND_LOG_SOFTNESS, TREND_BASE_RATIO, TREND_MAX_BASE, // 트렌드 값 식
+        group("트렌드·키워드", KEYWORD_POINTS_PER_HOLDER, KEYWORD_LENGTH_BONUS_PER_CHAR, KEYWORD_GRADE_BASE,           // 키워드 점수 식·카드 등급
                 ACTIVATE_HOLDERS, PLUS_TTL_HOURS,                                                                           // 키워드 상태·수명
-                EXTERNAL_CONFIRM_HEAT, EXTERNAL_HOLD_HOURS,                                                                 // 외부 소스
-                KEYWORD_LENGTH_BONUS_PER_CHAR);                                                                             // 글자 수 가점
+                EXTERNAL_CONFIRM_HEAT, EXTERNAL_HOLD_HOURS);                                                                // 외부 소스
         group("합성", MERGE_ENABLED, MERGE_EXPIRE_HOURS, MERGE_BONUS_BASE_PERCENT, MERGE_BONUS_DECAY_PERCENT, MERGE_BONUS_MIN_PERCENT, MERGE_FAIL_PER_STAR_PERCENT, MERGE_FAIL_MAX_PERCENT);
         group("성장·경험치·칭호", EXP_PER_PLUS, ATTACK_EXP, KILL_EXP, EXP_SCORE_CAP, RANK_TITLE_MIN_PLAYERS);
         group("맵·크기", WORLD_SIZE, AREA_GROW_SPEED, AREA_SHRINK_SPEED,           // 활동 영역
                 MIN_RADIUS, MAX_RADIUS, EAT_MIN_REACH, SCORE_CAP, ZOOM_FACTOR, VIEW_RANGE_MULTIPLIER);                // 원 크기
         group("이동·충돌", MAX_SPEED, BIG_RATIO, KNOCKBACK_CAP, KNOCKBACK_SECONDS, KNOCKBACK_DISTANCE);
-        group("보호·접속", LOSE_PROTECT_SECONDS, OFFLINE_KEEP_SECONDS);
+        group("보호·접속", LOSE_PROTECT_SECONDS, OFFLINE_KEEP_SECONDS, ROOM_MAX_PLAYERS);
         group("세이프존", SAFE_CENTER_RATIO, SAFE_CENTER_MIN, SAFE_ZONE_RATIO, SAFE_ZONE_MIN, SAFE_ZONE_DENSITY, SAFE_ZONE_MAX, SAFE_ZONE_SECONDS);
         group("? 구슬", ORB_DENSITY, ORB_MAX, ORB_SPAWN_SECONDS, ORB_SPAWN_PERCENT, ORB_ACTIVE_PERCENT);
         group("NPC 봇", BOT_PLAYERS, BOT_MIN_PLAYERS, BOT_CAP_RATIO);
@@ -395,12 +393,12 @@ public final class SettingKeys {
         unit("배", VIEW_RANGE_MULTIPLIER, AMPLIFY_MULTIPLIER, HP_FLAME_MULTIPLIER, BIG_RATIO, KNOCKBACK_CAP, BOT_CAP_RATIO, DASH_SPEED_MULTIPLIER, REPEL_SPEED_MULTIPLIER,
                 REPEL_KNOCKBACK);
         unit("%", MERGE_BONUS_BASE_PERCENT, MERGE_BONUS_DECAY_PERCENT, MERGE_BONUS_MIN_PERCENT, MERGE_FAIL_PER_STAR_PERCENT, MERGE_FAIL_MAX_PERCENT, SKILL_HIT_DAMAGE_PERCENT, FORTIFY_PERCENT, BARRIER_HP_PERCENT, BERSERK_DRAIN_PERCENT, BERSERK_MIN_HP_PERCENT, SKILL_HEAL_PERCENT, SLOW_PERCENT, ORB_SPAWN_PERCENT, ORB_ACTIVE_PERCENT, HP_SAFE_REGEN_PERCENT, HP_KILL_HEAL_PERCENT, DEATH_LOSE_PERCENT, FLAME_HIT_LOSE_PERCENT);
-        unit("명", TREND_MIN_POPULATION, ACTIVATE_HOLDERS, BOT_PLAYERS, BOT_MIN_PLAYERS, RANK_TITLE_MIN_PLAYERS);
+        unit("명", ACTIVATE_HOLDERS, ROOM_MAX_PLAYERS, BOT_PLAYERS, BOT_MIN_PLAYERS, RANK_TITLE_MIN_PLAYERS);
         unit("개", ORB_MAX, SAFE_ZONE_MAX, AI_COMMENT_BATCH_SIZE, FIREBALL_COUNT, QUAKE_DROP_KEYWORDS);
         unit("겹", POISON_MAX_STACKS, SLOW_MAX_STACKS);
         unit("개/1000×1000px", ORB_DENSITY);
         unit("개/10000×10000px", SAFE_ZONE_DENSITY);
-        unit("점", KEYWORD_LENGTH_BONUS_PER_CHAR, TREND_BASE_RATIO, TREND_MAX_BASE, EXP_SCORE_CAP, SCORE_CAP);
+        unit("점", KEYWORD_LENGTH_BONUS_PER_CHAR, KEYWORD_POINTS_PER_HOLDER, KEYWORD_GRADE_BASE, EXP_SCORE_CAP, SCORE_CAP);
         unit("EXP", EXP_PER_PLUS, ATTACK_EXP, KILL_EXP);
         unit("레벨", CUSTOMIZE_UNLOCK_LEVEL);
         unit("콤보", COMBO_FLAME_AT);

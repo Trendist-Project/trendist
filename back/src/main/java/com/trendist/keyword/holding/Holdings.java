@@ -35,8 +35,6 @@ public interface Holdings {
     long countUnexpired(Long playerId, Instant now);
     List<Long> findHolderPlayerIds(Long keywordId, Instant now);
     long countPlusedSince(Long keywordId, Instant since);
-    /** 나라별로 키워드를 가진 플레이어 수 [나라 번호, 수] */
-    List<Object[]> countHoldingPlayersByCountry(Instant now, Long withdrawnStateId);
 
     // ---- 만료·금지 정리
     List<Long> findExpiredIds(Instant now, Pageable pageable);

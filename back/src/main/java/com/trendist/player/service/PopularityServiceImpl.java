@@ -50,7 +50,7 @@ public class PopularityServiceImpl implements PopularityService {
             throw done();
         }
         players.addPopularity(target.getId(), value);
-        return new PlayerDtos.PopularityResult(target.getId(), players.popularityOf(target.getId()), value); // 일괄 UPDATE 뒤라 엔티티 캐시가 아니라 DB 값을 읽는다
+        return new PlayerDtos.PopularityResult(target.getId(), players.popularityOf(target.getId()), value); // 방금 JDBC로 더했으므로 엔티티가 아니라 DB 값을 읽는다
     }
 
     @Override

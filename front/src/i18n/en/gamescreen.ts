@@ -42,6 +42,7 @@ export default {
   respawning: 'Joining…',
   shareAfterConnect: 'Please share again once you are connected',
   kickedTitle: 'You were disconnected',
+  roomFull: 'The room is full. Joining again shortly',
   toStart: 'Back to start',
   arenaAria: 'Arena. Move with the arrow keys or WASD, or right-click to go there. Left-click an orb to follow it',
   onlineAria: '{online} online',

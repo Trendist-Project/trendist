@@ -76,12 +76,7 @@ public final class PlayerCounters {
     private final Set<Long> dirty = ConcurrentHashMap.newKeySet();
 
     private Journal journal(boolean create) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive() || !TransactionSynchronizationManager.isActualTransactionActive()) return null;
-        for (TransactionSynchronization s : TransactionSynchronizationManager.getSynchronizations()) if (s instanceof Journal j) return j;
-        if (!create) return null;
-        Journal j = new Journal();
-        TransactionSynchronizationManager.registerSynchronization(j);
-        return j;
+        return com.trendist.common.tx.TxJournals.get(this, create, Journal::new); // 트랜잭션 자원으로 바로 찾는다(등록 목록을 훑지 않는다)
     }
 
     private State base(Player p) {

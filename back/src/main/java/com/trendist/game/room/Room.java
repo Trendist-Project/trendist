@@ -81,6 +81,12 @@ public class Room {
         default void monsterEnded(Room room, Monster.Result result) {}
         void send(Member m, ByteBuffer binary);
         void sendText(Member m, Map<String, Object> message);
+        /** 같은 메시지를 여러 사람에게(받는 쪽은 한 번만 직렬화해서 나눠 쓴다) */
+        default void broadcastText(Iterable<Member> targets, Map<String, Object> message) { for (Member m : targets) sendText(m, message); }
+        /** 미리 만든 JSON 글을 보낸다(같은 조각을 여러 메시지에 나눠 쓸 때). 지원하지 않으면 fallback 맵을 보낸다 */
+        default void sendJson(Member m, String json, Map<String, Object> fallback) { sendText(m, fallback); }
+        /** 값을 JSON 글로(지원하지 않으면 null) */
+        default String toJson(Object value) { return null; }
         /** 오래 응답이 없는 접속을 끊는다(방에서는 이미 뺐다). */
         default void close(Member m) {}
     }
@@ -410,6 +416,7 @@ public class Room {
         members.put(m.entityNo, m);
         byPlayer.put(playerId, m);
         size = humanCount();
+        outbox.sendText(m, rosterMessage()); // 새로 들어온 사람은 전체 목록을 받고, 나머지는 바뀐 것(이 사람)만 받는다
         broadcastRoster();
         outbox.sendText(m, orbListMessage());
         outbox.sendText(m, zonesMessage());
@@ -440,6 +447,7 @@ public class Room {
         // 새로고침하거나 화면을 떠났다 다시 들어오면 콤보는 처음부터다(4.25): 불꽃도 꺼지고 모두의 화면에서 지운다
         combos.reset(old);
         size = humanCount();
+        outbox.sendText(old, rosterMessage()); // 다시 연결한 사람은 전체 목록을 다시 받는다
         broadcastRoster();
         outbox.sendText(old, orbListMessage());
         outbox.sendText(old, zonesMessage());
@@ -485,16 +493,13 @@ public class Room {
         Map<String, Object> msg = RoomMessages.chat(id, from.entityNo, from.nickname, text, atMillis);
         chatHistory.addLast(msg);
         while (chatHistory.size() > CHAT_HISTORY) chatHistory.pollFirst();
-        for (Member m : members.values()) outbox.sendText(m, msg);
-        for (Member sp : spectators) outbox.sendText(sp, msg);
+        broadcast(msg);
     }
 
     /** 이모트(4.26): 방 전체에 보내 그 원 위에 잠깐 띄운다. 코드는 받는 쪽에서 이미 검사했다. */
     public void emote(Member from, String code) {
         if (members.get(from.entityNo) != from) return;
-        Map<String, Object> msg = RoomMessages.emote(from.entityNo, code);
-        for (Member m : members.values()) outbox.sendText(m, msg);
-        for (Member sp : spectators) outbox.sendText(sp, msg);
+        broadcast(RoomMessages.emote(from.entityNo, code));
     }
 
     /**
@@ -727,6 +732,7 @@ public class Room {
         updateArea(dt);
         double half = currentHalf();
         if (tick % 20 == 0) { dropSilent(); expireOffline(); maintainBots(tu); combos.expire(); }
+        if (clockSeconds - rosterFullAt >= ROSTER_FULL_SECONDS && !members.isEmpty()) resyncRoster(); // 바뀐 것만 보내다 놓친 이름표를 주기적으로 다시 맞춘다
         thinkBots(tu, half);
         // 이동 단계가 시작되기 직전 위치를 기록한다: 입장·리스폰·직접 위치 변경은 이 앞에서 일어나므로 구슬 먹기 선분에 들어가지 않는다
         for (Member m : members.values()) { m.prevX = m.x; m.prevY = m.y; }
@@ -1035,17 +1041,48 @@ public class Room {
     }
 
     /** 원이 구슬 중심을 덮으면(이번 틱 이동 경로 포함) 먹는다. 구슬은 바로 사라지고, 모두에게 누가 먹었는지 알려 먹는 연출을 보여 준다. */
+    /** 구슬 먹기 후보를 찾는 격자 한 칸의 크기(px) */
+    private static final double EAT_CELL = 400;
+    /** 구슬 수 × 원 수가 이보다 작으면 격자를 만들지 않고 모두 비교한다(작은 방은 그쪽이 싸다) */
+    private static final int EAT_GRID_MIN_PAIRS = 4000;
+
+    /**
+     * 이번 틱에 구슬을 먹을 수 있는 원의 후보 격자: 원마다 이동 경로(지연 보상 포함)와 먹는 거리를 덮는 사각형이 걸치는 칸에 넣는다.
+     * 칸 안의 순서는 members 순서 그대로라, 후보 중 처음으로 덮는 원이 먹는 규칙이 모두 비교할 때와 같다. 원이 적으면 null(모두 비교).
+     */
+    private Map<Long, List<Member>> eatGrid() {
+        if ((long) (orbs.size() + prizeOrbs.size()) * members.size() < EAT_GRID_MIN_PAIRS) return null;
+        Map<Long, List<Member>> grid = new HashMap<>();
+        for (Member m : members.values()) {
+            double lag = Math.min(m.lagSec, LAG_COMP_MAX_SEC);
+            double ex = m.x + m.vx * lag, ey = m.y + m.vy * lag;
+            double reach = Math.max(m.displayRadius + ORB_RADIUS, tuning.minEatReach());
+            int x0 = (int) Math.floor((Math.min(ex, m.prevX) - reach) / EAT_CELL), x1 = (int) Math.floor((Math.max(ex, m.prevX) + reach) / EAT_CELL);
+            int y0 = (int) Math.floor((Math.min(ey, m.prevY) - reach) / EAT_CELL), y1 = (int) Math.floor((Math.max(ey, m.prevY) + reach) / EAT_CELL);
+            for (int cx = x0; cx <= x1; cx++) for (int cy = y0; cy <= y1; cy++) grid.computeIfAbsent(cellKey(cx, cy), k -> new ArrayList<>(4)).add(m);
+        }
+        return grid;
+    }
+
+    private static long cellKey(int cx, int cy) { return ((long) cx << 32) ^ (cy & 0xffffffffL); }
+
+    /** 이 구슬을 덮는 원(members 순서로 처음 것). 격자가 있으면 그 칸의 후보만 본다 */
+    private Member eaterOf(Map<Long, List<Member>> grid, double ox, double oy) {
+        Iterable<Member> candidates = grid == null ? members.values()
+                : grid.getOrDefault(cellKey((int) Math.floor(ox / EAT_CELL), (int) Math.floor(oy / EAT_CELL)), List.of());
+        for (Member m : candidates) if (sweepCovers(m, ox, oy)) return m;
+        return null;
+    }
+
     private void eatOrbs() {
-        eatPrizeOrbs();
+        Map<Long, List<Member>> grid = eatGrid();
+        eatPrizeOrbs(grid);
         if (orbs.isEmpty()) return;
         Iterator<Map.Entry<Integer, double[]>> it = orbs.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, double[]> o = it.next();
             double[] p = o.getValue();
-            Member eater = null;
-            for (Member m : members.values()) {
-                if (sweepCovers(m, p[0], p[1])) { eater = m; break; }
-            }
+            Member eater = eaterOf(grid, p[0], p[1]);
             if (eater == null) continue;
             it.remove();
             broadcast(RoomMessages.orbEaten(o.getKey(), eater.entityNo));
@@ -1055,7 +1092,7 @@ public class Room {
     }
 
     /** ! 구슬: ? 구슬과 같이 덮으면 먹고, 먹으면 항상 키워드를 얻는다. 시간이 지나도 안 먹히면 사라진다(4.20). */
-    private void eatPrizeOrbs() {
+    private void eatPrizeOrbs(Map<Long, List<Member>> grid) {
         if (prizeOrbs.isEmpty()) return;
         Iterator<Map.Entry<Integer, double[]>> it = prizeOrbs.entrySet().iterator();
         while (it.hasNext()) {
@@ -1066,10 +1103,7 @@ public class Room {
                 broadcast(RoomMessages.orbEaten(o.getKey(), 0));
                 continue;
             }
-            Member eater = null;
-            for (Member m : members.values()) {
-                if (sweepCovers(m, p[0], p[1])) { eater = m; break; }
-            }
+            Member eater = eaterOf(grid, p[0], p[1]);
             if (eater == null) continue;
             it.remove();
             broadcast(RoomMessages.orbEaten(o.getKey(), eater.entityNo));
@@ -1187,8 +1221,10 @@ public class Room {
     }
 
     void broadcast(Map<String, Object> msg) {
-        for (Member m : members.values()) outbox.sendText(m, msg);
-        for (Member sp : spectators) outbox.sendText(sp, msg);
+        List<Member> targets = new ArrayList<>(members.size() + spectators.size());
+        targets.addAll(members.values());
+        targets.addAll(spectators);
+        outbox.broadcastText(targets, msg); // 한 번만 JSON으로 만든다
     }
 
     private void collide(Tuning tu) {
@@ -1844,8 +1880,11 @@ public class Room {
             cells.computeIfAbsent(cellKey(Math.floor(m.x / SNAP_CELL), Math.floor(m.y / SNAP_CELL)), k -> new ArrayList<>()).add(i);
         }
         byte[] all = withHeader(recs, n, half);
-        for (Member m : order) {
-            if (m.bot || m.offline) continue;
+        // 살아 있는 사람과 죽어서 구경 중인 사람은 자기 화면(죽은 자리) 범위만, 관리자 관전자는 전체를 받는다
+        List<Member> viewers = new ArrayList<>(n + spectators.size());
+        for (Member m : order) if (!m.bot && !m.offline) viewers.add(m);
+        for (Member sp : spectators) { if (sp.dead) viewers.add(sp); else outbox.send(sp, ByteBuffer.wrap(all)); }
+        for (Member m : viewers) {
             double ex = m.viewHalfW * (1 + VIEW_MARGIN_RATIO) + VIEW_MARGIN_PX, ey = m.viewHalfH * (1 + VIEW_MARGIN_RATIO) + VIEW_MARGIN_PX;
             List<Integer> pick = new ArrayList<>();
             int cx0 = (int) Math.floor((m.x - ex - maxR) / SNAP_CELL), cx1 = (int) Math.floor((m.x + ex + maxR) / SNAP_CELL);
@@ -1864,7 +1903,6 @@ public class Room {
             for (int idx : pick) { System.arraycopy(recs, idx * REC, mine, p, REC); p += REC; }
             outbox.send(m, ByteBuffer.wrap(withHeader(mine, pick.size(), half)));
         }
-        for (Member sp : spectators) outbox.send(sp, ByteBuffer.wrap(all)); // 관전자·죽어서 구경 중인 사람은 전체
     }
 
     private static long cellKey(double cx, double cy) { return ((long) cx << 32) ^ ((long) cy & 0xffffffffL); }
@@ -1907,37 +1945,68 @@ public class Room {
             entryOf.put(l.playerId(), e);
             if (i < 10) top.add(e);
         }
+        String topJson = outbox.toJson(top); // TOP 10은 모두에게 같으므로 한 번만 글로 만들고, 사람마다 다른 me만 따로 만든다
         for (Member m : members.values()) {
             if (m.bot) continue;
             Map<String, Object> msg = new HashMap<>();
             msg.put("type", "leaderboard"); msg.put("top", top); msg.put("me", entryOf.get(m.playerId)); // me는 접속 중이 아니면 null
-            outbox.sendText(m, msg);
+            if (topJson == null) { outbox.sendText(m, msg); continue; }
+            outbox.sendJson(m, "{\"type\":\"leaderboard\",\"top\":" + topJson + ",\"me\":" + outbox.toJson(entryOf.get(m.playerId)) + "}", msg);
         }
         Map<String, Object> forSpectators = new HashMap<>();
         forSpectators.put("type", "leaderboard"); forSpectators.put("top", top); forSpectators.put("me", null);
         for (Member sp : spectators) outbox.sendText(sp, forSpectators);
     }
 
+    private Map<String, Object> rosterEntry(Member m) {
+        // 칭호·테두리·효과는 없을 수 있어서(null) Map.of 대신 HashMap을 쓴다
+        Map<String, Object> e = new HashMap<>();
+        e.put("e", m.entityNo); e.put("nickname", m.nickname); e.put("level", m.level); e.put("bot", m.bot);
+        Skin k = m.skin;
+        e.put("title", m.title); e.put("bg", k.background()); e.put("borderColor", k.borderColor()); e.put("borderWidth", k.borderWidth());
+        e.put("trail", m.trail); e.put("art", k.art()); e.put("borderEffect", k.borderEffect());
+        e.put("nameColor", k.nameColor()); e.put("nameStyle", k.nameStyle());
+        e.put("combo", m.combo);
+        return e;
+    }
+
+    /** 전체 이름표 목록(새로 들어온 사람·관전자, 그리고 주기적인 다시 맞춤) */
     private Map<String, Object> rosterMessage() {
         List<Map<String, Object>> list = new ArrayList<>();
-        for (Member m : members.values()) {
-            // 칭호·테두리·효과는 없을 수 있어서(null) Map.of 대신 HashMap을 쓴다
-            Map<String, Object> e = new HashMap<>();
-            e.put("e", m.entityNo); e.put("nickname", m.nickname); e.put("level", m.level); e.put("bot", m.bot);
-            Skin k = m.skin;
-            e.put("title", m.title); e.put("bg", k.background()); e.put("borderColor", k.borderColor()); e.put("borderWidth", k.borderWidth());
-            e.put("trail", m.trail); e.put("art", k.art()); e.put("borderEffect", k.borderEffect());
-            e.put("nameColor", k.nameColor()); e.put("nameStyle", k.nameStyle());
-            e.put("combo", m.combo);
-            list.add(e);
-        }
+        for (Member m : members.values()) list.add(rosterEntry(m));
         return RoomMessages.roster(list, comboTuning.flameAt()); // 불꽃을 그릴 콤보 기준(4.25)
     }
 
+    /** 마지막으로 모두에게 알린 이름표(엔티티 번호 → 항목). 바뀐 것만 보내는 데 쓴다 */
+    private Map<Integer, Map<String, Object>> rosterSent = new HashMap<>();
+    private double rosterFullAt;
+    /** 바뀐 것만 보내도 놓친 사람이 있을 수 있어(느린 연결에서 버려진 메시지) 이 간격마다 전체 목록을 다시 보낸다 */
+    private static final double ROSTER_FULL_SECONDS = 30;
+
+    /**
+     * 이름표가 바뀌었다(입장·퇴장·사망·레벨·콤보·꾸미기·봇): 바뀐 사람만 모두에게 보낸다(추가·수정은 upsert, 나간 사람은 remove).
+     * 예전에는 매번 전체 목록(사람 수 × 항목)을 모두에게 보내 사람 수의 제곱으로 커졌다.
+     */
     private void broadcastRoster() {
-        Map<String, Object> msg = rosterMessage();
-        for (Member m : members.values()) outbox.sendText(m, msg);
-        for (Member sp : spectators) outbox.sendText(sp, msg);
+        Map<Integer, Map<String, Object>> now = new HashMap<>();
+        for (Member m : members.values()) now.put(m.entityNo, rosterEntry(m));
+        List<Map<String, Object>> upsert = new ArrayList<>();
+        for (Map.Entry<Integer, Map<String, Object>> e : now.entrySet()) if (!e.getValue().equals(rosterSent.get(e.getKey()))) upsert.add(e.getValue());
+        List<Integer> remove = new ArrayList<>();
+        for (Integer e : rosterSent.keySet()) if (!now.containsKey(e)) remove.add(e);
+        rosterSent = now;
+        if (upsert.isEmpty() && remove.isEmpty()) return;
+        broadcast(RoomMessages.rosterDelta(upsert, remove, comboTuning.flameAt()));
+    }
+
+    /** 전체 이름표를 모두에게 다시 보낸다(주기적인 다시 맞춤) */
+    private void resyncRoster() {
+        Map<String, Object> full = rosterMessage();
+        Map<Integer, Map<String, Object>> now = new HashMap<>();
+        for (Member m : members.values()) now.put(m.entityNo, rosterEntry(m));
+        rosterSent = now;
+        rosterFullAt = clockSeconds;
+        broadcast(full);
     }
 
     /**

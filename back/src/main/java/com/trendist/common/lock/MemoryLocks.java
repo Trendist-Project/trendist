@@ -2,9 +2,7 @@ package com.trendist.common.lock;
 
 import com.trendist.common.exception.ApiException;
 import java.util.Collection;
-import java.util.Map;
 import java.util.TreeSet;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -17,10 +15,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 public abstract class MemoryLocks {
     private static final long WAIT_MS = 10_000;
-    private final Map<Long, ReentrantLock> locks = new ConcurrentHashMap<>();
+    /** 번호 → 잠금. 아무도 쥐지 않은 잠금은 GC가 치울 수 있게 약한 참조로 둔다(번호마다 잠금이 계속 쌓이지 않게). 쥔 동안은 트랜잭션이 붙들고 있어 사라지지 않는다 */
+    private final com.github.benmanes.caffeine.cache.Cache<Long, ReentrantLock> locks = com.github.benmanes.caffeine.cache.Caffeine.newBuilder().weakValues().build();
 
     private ReentrantLock acquire(long id) {
-        ReentrantLock lock = locks.computeIfAbsent(id, k -> new ReentrantLock());
+        ReentrantLock lock = locks.get(id, k -> new ReentrantLock());
         try {
             if (!lock.tryLock(WAIT_MS, TimeUnit.MILLISECONDS)) throw ApiException.conflict("RETRY", "잠시 후 다시 시도해 주세요");
         } catch (InterruptedException e) {
@@ -36,9 +35,18 @@ public abstract class MemoryLocks {
             throw new IllegalStateException(getClass().getSimpleName() + " needs an active transaction");
         }
         ReentrantLock lock = acquire(id);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override public void afterCompletion(int status) { lock.unlock(); }
-        });
+        // 트랜잭션마다 잡은 잠금을 한 목록에 모아, 끝날 때 동기화 하나가 전부 푼다(잠금마다 동기화를 등록하지 않는다)
+        Held held = com.trendist.common.tx.TxJournals.get(this, true, Held::new);
+        held.locks.add(lock);
+    }
+
+    /** 한 트랜잭션이 잡은 잠금(같은 잠금을 여러 번 잡으면 그 횟수만큼 들어 있다) */
+    private static final class Held implements TransactionSynchronization {
+        final java.util.List<ReentrantLock> locks = new java.util.ArrayList<>();
+        @Override public void afterCompletion(int status) {
+            for (int i = locks.size() - 1; i >= 0; i--) locks.get(i).unlock(); // 잡은 순서의 반대로 푼다
+            locks.clear();
+        }
     }
 
     /** 여러 개를 번호 순으로 이 트랜잭션이 끝날 때까지 잠근다 */

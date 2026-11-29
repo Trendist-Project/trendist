@@ -42,6 +42,7 @@ export default {
   respawning: '들어가는 중…',
   shareAfterConnect: '연결된 뒤에 다시 공유해 주세요',
   kickedTitle: '접속이 끊겼어요',
+  roomFull: '방이 가득 찼어요. 잠시 뒤 다시 들어가요',
   toStart: '처음 화면으로',
   arenaAria: '아레나. 방향키나 WASD로 이동하고 우클릭하면 그곳으로 이동해요. 원을 좌클릭하면 따라가요',
   onlineAria: '현재 접속 {online}명',
