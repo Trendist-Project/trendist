@@ -79,7 +79,11 @@ class AiCommentTest {
         ai.generatePending();
         assertThat(commentOf(id)).isEqualTo("테스트 유행어를 뜻하는 말이에요.");
         ai.generatePending(); // 이미 있으면 다시 만들지 않는다
-        org.mockito.Mockito.verify(gemini, org.mockito.Mockito.times(1)).describeAll(anyList(), anyMap(), anyBoolean(), eq("ko"));
+        // 다른 시험이 같은 DB에 만든 키워드가 묶음 크기보다 많으면 요청이 여러 번 갈 수 있다: 이 키워드를 요청한 횟수만 센다
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<String>> asked = org.mockito.ArgumentCaptor.forClass(List.class);
+        org.mockito.Mockito.verify(gemini, org.mockito.Mockito.atLeastOnce()).describeAll(asked.capture(), anyMap(), anyBoolean(), eq("ko"));
+        assertThat(asked.getAllValues().stream().filter(l -> l.contains("에이아이설명1")).count()).isEqualTo(1);
 
         String t = guestWithNick("설명보기");
         mvc.perform(get("/api/keywords/" + id).header("Authorization", "Bearer " + t))

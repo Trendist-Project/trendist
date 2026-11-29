@@ -32,7 +32,8 @@ public class SettingServiceImpl implements SettingService {
     public SettingServiceImpl(SettingRepository repository, com.trendist.audit.service.ConfigChangeRecorder changes) {
         this.repository = repository;
         this.changes = changes;
-        this.cache = Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(1)).build(k -> loadAll());
+        // 1분이 지나면 기존 값을 쓰면서 뒤에서 다시 읽는다(만료 뒤 첫 호출이 DB를 기다리지 않게: 게임 작업·틱이 설정을 자주 읽는다). 관리자가 바꾸면 invalidate로 바로 비운다
+        this.cache = Caffeine.newBuilder().refreshAfterWrite(Duration.ofMinutes(1)).build(k -> loadAll());
     }
 
     private Map<String, String> loadAll() {

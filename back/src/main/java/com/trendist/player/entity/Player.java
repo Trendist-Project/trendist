@@ -2,6 +2,7 @@ package com.trendist.player.entity;
 
 import com.trendist.common.entity.BaseTimeEntity;
 import com.trendist.country.entity.Country;
+import com.trendist.player.memory.PlayerCounters;
 import com.trendist.user.entity.User;
 import jakarta.persistence.*;
 import java.time.Instant;
@@ -15,6 +16,9 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
+@jakarta.persistence.Cacheable
+@org.hibernate.annotations.Cache(usage = org.hibernate.annotations.CacheConcurrencyStrategy.READ_WRITE) // 엔티티 2차 캐시: 게임 작업마다 플레이어 행을 다시 읽지 않는다(수치는 메모리 PlayerCounters가 원천)
+@org.hibernate.annotations.DynamicUpdate // 바뀐 칸만 UPDATE한다: 메모리가 원천인 수치(PlayerCounters)를 옛 필드 값으로 덮어쓰지 않게
 @Table(name = "players",
         uniqueConstraints = @UniqueConstraint(name = "uk_players", columnNames = {"user_id", "country_id"}),
         indexes = @Index(name = "idx_players_ranking", columnList = "country_id, current_score"))
@@ -71,34 +75,102 @@ public class Player extends BaseTimeEntity {
         this.currentScore = level.getLevel(); // 처음부터 레벨 값이 유행도에 1:1로 더해진다(4.8). 키워드가 없어도 1레벨이면 1이다
     }
 
-    /** 레벨 숫자(1~100) */
-    public long getLevel() { return level.getLevel(); }
-    /** 레벨표 행 */
-    public Level getLevelRow() { return level; }
+    // ---------------------------------------------------------------- 메모리가 원천인 수치(PlayerCounters)
+    // 메모리 저장소가 있고(PlayerCounters.INSTANCE) 이미 저장된 플레이어면 아래 값은 메모리가 원천이다(DB는 1분마다 저장). 없으면 지금까지처럼 필드를 쓴다.
+    // 메모리를 쓸 때는 필드를 고치지 않아 이 값만 바뀐 트랜잭션은 players UPDATE를 만들지 않는다
 
-    public void addExp(long amount) { this.exp += amount; }
+    private PlayerCounters mem() { var s = PlayerCounters.INSTANCE; return s != null && id != null ? s : null; }
+    private long field(int f) {
+        return switch (f) {
+            case PlayerCounters.EXP -> exp; case PlayerCounters.SCORE -> currentScore; case PlayerCounters.HOLD -> holdCount;
+            case PlayerCounters.ADD -> addCount; case PlayerCounters.ACTIVE_DAYS -> activeDays; case PlayerCounters.STEAL -> stealCount;
+            case PlayerCounters.BOT_WIN -> botWinCount; case PlayerCounters.ORB -> orbCount; case PlayerCounters.LOSE -> loseCount;
+            case PlayerCounters.KILL -> killCount; case PlayerCounters.DEATH -> deathCount; case PlayerCounters.TIE -> tieCount;
+            case PlayerCounters.BOSS_KILL -> bossKillCount; case PlayerCounters.MAX_COMBO -> maxCombo; case PlayerCounters.FLAME_OUT -> flameOutCount;
+            case PlayerCounters.SEARCH -> searchCount;
+            default -> throw new IllegalArgumentException("field " + f);
+        };
+    }
+    private void setField(int f, long v) {
+        switch (f) {
+            case PlayerCounters.EXP -> exp = v; case PlayerCounters.SCORE -> currentScore = v; case PlayerCounters.HOLD -> holdCount = v;
+            case PlayerCounters.ADD -> addCount = v; case PlayerCounters.ACTIVE_DAYS -> activeDays = v; case PlayerCounters.STEAL -> stealCount = v;
+            case PlayerCounters.BOT_WIN -> botWinCount = v; case PlayerCounters.ORB -> orbCount = v; case PlayerCounters.LOSE -> loseCount = v;
+            case PlayerCounters.KILL -> killCount = v; case PlayerCounters.DEATH -> deathCount = v; case PlayerCounters.TIE -> tieCount = v;
+            case PlayerCounters.BOSS_KILL -> bossKillCount = v; case PlayerCounters.MAX_COMBO -> maxCombo = v; case PlayerCounters.FLAME_OUT -> flameOutCount = v;
+            case PlayerCounters.SEARCH -> searchCount = v;
+            default -> throw new IllegalArgumentException("field " + f);
+        }
+    }
+    private long read(int f) { var m = mem(); return m != null ? m.get(this, f) : field(f); }
+    private void write(int f, long v) { var m = mem(); if (m != null) m.set(this, f, v); else setField(f, v); }
+    private void plus(int f, long d) { var m = mem(); if (m != null) m.add(this, f, d); else setField(f, field(f) + d); }
+
+    /** DB에서 읽은(필드의) 값들: 메모리 저장소가 처음 만질 때 채우는 데만 쓴다 */
+    public long[] rawCounters() { long[] v = new long[PlayerCounters.SIZE]; for (int f = 0; f < v.length; f++) v[f] = field(f); return v; }
+    public Level rawLevel() { return level; }
+    public Instant rawLastPlayedAt() { return lastPlayedAt; }
+
+    /** 레벨 숫자(1~100) */
+    public long getLevel() { return getLevelRow().getLevel(); }
+    /** 레벨표 행 */
+    public Level getLevelRow() { var m = mem(); return m != null ? m.level(this) : level; }
+
+    public long getExp() { return read(PlayerCounters.EXP); }
+    public long getCurrentScore() { return read(PlayerCounters.SCORE); }
+    public long getHoldCount() { return read(PlayerCounters.HOLD); }
+    public long getAddCount() { return read(PlayerCounters.ADD); }
+    public long getActiveDays() { return read(PlayerCounters.ACTIVE_DAYS); }
+    public long getStealCount() { return read(PlayerCounters.STEAL); }
+    public long getBotWinCount() { return read(PlayerCounters.BOT_WIN); }
+    public long getOrbCount() { return read(PlayerCounters.ORB); }
+    public long getLoseCount() { return read(PlayerCounters.LOSE); }
+    public long getKillCount() { return read(PlayerCounters.KILL); }
+    public long getDeathCount() { return read(PlayerCounters.DEATH); }
+    public long getTieCount() { return read(PlayerCounters.TIE); }
+    public long getBossKillCount() { return read(PlayerCounters.BOSS_KILL); }
+    public long getMaxCombo() { return read(PlayerCounters.MAX_COMBO); }
+    public long getFlameOutCount() { return read(PlayerCounters.FLAME_OUT); }
+    public long getSearchCount() { return read(PlayerCounters.SEARCH); }
+    public Instant getLastPlayedAt() { var m = mem(); return m != null ? m.lastPlayedAt(this) : lastPlayedAt; }
+
+    public void addExp(long amount) { write(PlayerCounters.EXP, getExp() + amount); }
     /** 지금 레벨에서 모은 EXP로 바꾼다(레벨이 오르며 남은 EXP, LevelService.advance) */
-    public void setExp(long exp) { this.exp = exp; }
-    public void setLevel(Level level) { this.level = level; }
-    public void setCurrentScore(long score) { this.currentScore = score; }
-    public void incAdd() { this.addCount++; }
-    public void incHold() { this.holdCount++; }
-    public void decHold() { this.holdCount = Math.max(0, holdCount - 1); }
-    public void setHoldCount(long holdCount) { this.holdCount = Math.max(0, holdCount); }
+    public void setExp(long exp) { write(PlayerCounters.EXP, exp); }
+    public void setLevel(Level level) { var m = mem(); if (m != null) m.setLevel(this, level); else this.level = level; }
+    public void setCurrentScore(long score) { write(PlayerCounters.SCORE, score); }
+    public void incAdd() { plus(PlayerCounters.ADD, 1); }
+    public void incHold() { write(PlayerCounters.HOLD, getHoldCount() + 1); }
+    public void decHold() { write(PlayerCounters.HOLD, Math.max(0, getHoldCount() - 1)); }
+    public void setHoldCount(long holdCount) { write(PlayerCounters.HOLD, Math.max(0, holdCount)); }
     /** 플레이했다(만들기·키워드 얻기). 직전 플레이와 그 나라 시간대로 다른 날이면 활동한 날 +1(4.10) */
     public void touchPlayed(Instant now, ZoneId zone) {
-        if (lastPlayedAt == null || !LocalDate.ofInstant(lastPlayedAt, zone).equals(LocalDate.ofInstant(now, zone))) activeDays++;
-        this.lastPlayedAt = now;
+        Instant last = getLastPlayedAt();
+        if (last == null || !LocalDate.ofInstant(last, zone).equals(LocalDate.ofInstant(now, zone))) write(PlayerCounters.ACTIVE_DAYS, getActiveDays() + 1);
+        var m = mem();
+        if (m != null) m.setLastPlayedAt(this, now); else this.lastPlayedAt = now;
     }
-    public void incSteal() { this.stealCount++; }
-    public void incBotWin() { this.botWinCount++; }
-    public void incOrb() { this.orbCount++; }
-    public void incLose() { this.loseCount++; }
-    public void incKill() { this.killCount++; }
+    public void incSteal() { plus(PlayerCounters.STEAL, 1); }
+    public void incBotWin() { plus(PlayerCounters.BOT_WIN, 1); }
+    public void incOrb() { plus(PlayerCounters.ORB, 1); }
+    public void incLose() { plus(PlayerCounters.LOSE, 1); }
+    public void incKill() { plus(PlayerCounters.KILL, 1); }
     /** 메모리에 모은 킬·빼앗기 수를 한꺼번에 더한다(player/memory 플러시, 정확히 한 번만 호출) */
-    public void addKills(long n) { this.killCount += n; }
-    public void addSteals(long n) { this.stealCount += n; }
-    public void incBossKill() { this.bossKillCount++; }
+    public void addKills(long n) { plus(PlayerCounters.KILL, n); }
+    public void addSteals(long n) { plus(PlayerCounters.STEAL, n); }
+    public void incBossKill() { plus(PlayerCounters.BOSS_KILL, 1); }
+    public void incDeath() { plus(PlayerCounters.DEATH, 1); }
+    public void incTie() { plus(PlayerCounters.TIE, 1); }
+    public void incFlameOut() { plus(PlayerCounters.FLAME_OUT, 1); }
+    public void incSearch() { plus(PlayerCounters.SEARCH, 1); }
+    /** 최고 콤보를 올린다(더 클 때만). 올랐으면 true */
+    public boolean raiseMaxCombo(long combo) {
+        var m = mem();
+        if (m != null) return m.raise(this, PlayerCounters.MAX_COMBO, combo);
+        if (maxCombo >= combo) return false;
+        maxCombo = combo;
+        return true;
+    }
     /** 활성 칭호(4.10). null이면 숨김. 가진 칭호인지는 서비스가 확인한다. */
     public void changeTitle(Long titleId) { this.titleId = titleId; }
 

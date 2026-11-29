@@ -37,9 +37,11 @@ public class CodeTables {
 
     public Long keywordStateId(String name) { return keywordState(name).getId(); }
 
-    /** 가중치는 관리자가 바꿀 수 있으므로 소스는 캐시하지 않고 매번 읽는다. */
+    /** 가중치는 관리자가 바꿀 수 있으므로 엔티티는 기억하지 않는다: 이름 → 번호만 기억하고 엔티티는 번호로 읽는다(엔티티 2차 캐시라 DB를 치지 않고, 바뀐 가중치도 캐시에 반영돼 있다) */
     public DataSource dataSource(String name) {
-        return dataSources.findByName(name).orElseThrow(() -> new IllegalStateException("data source missing: " + name));
+        Long id = (Long) cache.computeIfAbsent("ds:" + name,
+                k -> dataSources.findByName(name).orElseThrow(() -> new IllegalStateException("data source missing: " + name)).getId());
+        return dataSources.findById(id).orElseGet(() -> { cache.remove("ds:" + name); return dataSources.findByName(name).orElseThrow(() -> new IllegalStateException("data source missing: " + name)); });
     }
 
     public void clear() { cache.clear(); }

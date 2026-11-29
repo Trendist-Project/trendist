@@ -3,11 +3,10 @@ package com.trendist.player.memory;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * 킬·빼앗기 기록을 메모리에 모아 두는 버퍼(`trendist.memory-player-counters=true`일 때만 쓴다).
+ * 킬·빼앗기 기록을 메모리에 모아 두는 버퍼(항상 쓴다).
  * 플레이어마다 {킬 수, 빼앗기 수, 더할 EXP}를 쌓고, {@link PlayerCounterFlusher}가 1분마다 꺼내 DB에 한 번에 반영한다.
  * 플레이어별 갱신은 {@link ConcurrentHashMap#compute}로 원자적으로 하므로 방들 사이에 전역 락이 생기지 않는다.
  * 서버가 강제 종료되면 마지막 1분 치가 사라진다(키워드 카운터와 같은 정책).
@@ -16,13 +15,10 @@ import org.springframework.stereotype.Component;
 public class PlayerCounterBuffer {
     private static final int KILLS = 0, STEALS = 1, EXP = 2;
 
-    @Value("${trendist.memory-player-counters:false}")
-    private boolean enabled;
-
     /** 플레이어 번호 → {킬 수, 빼앗기 수, EXP}. 값 배열은 compute 안에서만 고친다 */
     private final Map<Long, long[]> pending = new ConcurrentHashMap<>();
 
-    public boolean enabled() { return enabled; }
+    public boolean enabled() { return true; } // 항상 메모리에 모았다가 1분마다 반영한다(DB 직접 쓰기 선택지는 없앴다)
 
     public void addKill(long playerId, long exp) {
         pending.compute(playerId, (k, v) -> {

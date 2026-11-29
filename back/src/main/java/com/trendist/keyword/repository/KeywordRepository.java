@@ -1,34 +1,29 @@
 package com.trendist.keyword.repository;
 
 import com.trendist.keyword.entity.Keyword;
-import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface KeywordRepository extends JpaRepository<Keyword, Long> {
+public interface KeywordRepository extends JpaRepository<Keyword, Long>, KeywordRepositoryCustom {
     Optional<Keyword> findByCountryIdAndNormalized(Long countryId, String normalized);
 
     /** 이미 있는 합성 키워드를 정체성 값(normalized)으로 한꺼번에 찾는다(자동 합성) */
     List<Keyword> findByCountryIdAndNormalizedIn(Long countryId, java.util.Collection<String> normalized);
 
+    /** 그 나라의 합성 키워드 [번호, 정체성 값(normalized)] 전부: 합성 키워드 정체성 색인(MergeCatalog)을 처음 한 번 채운다 */
+    @Query("select k.id, k.normalized from Keyword k where k.country.id = :countryId and k.merged = true")
+    List<Object[]> findMergedIdentities(@Param("countryId") Long countryId);
+
     /** 시작할 때 가진 사람 수를 보관함에서 다시 센 값과 맞춰 볼 키워드: DB에 가진 사람이 있다고 적힌 것, 또는 보관함에 든 것 */
     @Query("select k from Keyword k where k.holderCount > 0 or k.id in :ids")
     List<Keyword> findForHolderReconcile(@Param("ids") java.util.Collection<Long> ids);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select k from Keyword k where k.id = :id")
-    Optional<Keyword> findByIdForUpdate(@Param("id") Long id);
-
     /** 여러 키워드를 번호 순으로 한 번에 잠그며 읽는다(잠금 순서가 일정해 교착하지 않는다) */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select k from Keyword k where k.id in :ids order by k.id")
-    List<Keyword> findAllByIdForUpdate(@Param("ids") java.util.Collection<Long> ids);
 
     /** AI 설명을 아직 못 받은 키워드(처음 🔥가 된 적 있고, 금지 아님, 설명 행이 없거나 설명이 비고 시도 횟수가 한도 미만). 최근에 🔥가 된 것부터 */
     @Query("""
@@ -125,10 +120,6 @@ public interface KeywordRepository extends JpaRepository<Keyword, Long> {
     @Query("select k from Keyword k join fetch k.country where k.merged = false and (k.holderCount > 0 or k.updatedAt >= :since or k.id in :searched)")
     List<Keyword> findLogTargets(@Param("since") Instant since, @Param("searched") java.util.Collection<Long> searched);
 
-    @Modifying
-    @Query("update Keyword k set k.searchCount = k.searchCount + :n where k.id = :id")
-    int addSearchCount(@Param("id") Long id, @Param("n") long n);
-
     /** 관리자 대시보드(13.11): 가진 사람이 많은 키워드(그 상태만), 가진 사람·트렌드 값 순. */
     @Query("select k from Keyword k where k.merged = false and k.country.id = :countryId and k.keywordState.id = :stateId order by k.holderCount desc, k.trendValue desc, k.id desc")
     List<Keyword> topHeld(@Param("countryId") Long countryId, @Param("stateId") Long stateId, org.springframework.data.domain.Pageable pageable);
@@ -149,11 +140,6 @@ public interface KeywordRepository extends JpaRepository<Keyword, Long> {
     /** 공개 페이지가 캐시를 쓰더라도 금지 여부는 매 요청마다 새로 확인한다(4.28). 키워드 상태 번호만 읽는다. */
     @Query("select k.keywordState.id from Keyword k where k.id = :id")
     Optional<Long> findStateId(@Param("id") Long id);
-
-    /** 공개 페이지 방문 수 더하기(메모리 카운터가 1분마다 모아서). */
-    @Modifying
-    @Query("update Keyword k set k.viewCount = k.viewCount + :n where k.id = :id")
-    int addViewCount(@Param("id") Long id, @Param("n") long n);
 
     /** 금지어 목록(금지 키워드의 정규화 키, 포함 검사용 4.6) */
     @Query("select k.normalized from Keyword k where k.country.code = :countryCode and k.keywordState.id = :stateId")

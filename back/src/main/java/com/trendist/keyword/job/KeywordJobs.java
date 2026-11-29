@@ -53,13 +53,14 @@ public class KeywordJobs {
         int expireSql0 = com.trendist.perf.SqlCounter.count();
         int expired = 0;
         List<Long> ids;
+        int round;
         do {
             ids = holdings.findExpiredIds(Instant.now(clock), PageRequest.of(0, 500));
-            for (Long id : ids) {
-                try { if (keywordService.expireOne(id)) expired++; } catch (RuntimeException e) { log.warn("expire {} failed", id, e); }
-            }
-        } while (ids.size() == 500);
-        perf.record("job 만료 처리(expireOne 반복)", 0, System.nanoTime() - expireStart, com.trendist.perf.SqlCounter.count() - expireSql0);
+            round = 0;
+            try { round = keywordService.expireMany(ids); } catch (RuntimeException e) { log.warn("expire failed", e); }
+            expired += round;
+        } while (ids.size() == 500 && round > 0); // 한 바퀴에 하나도 못 지웠으면(같은 행이 계속 실패) 다음 1분에 다시 한다
+        perf.record("job 만료 처리(플레이어별 묶음)", 0, System.nanoTime() - expireStart, com.trendist.perf.SqlCounter.count() - expireSql0);
         perf.value("job 만료된 키워드 수", expired);
 
         // 활동 인원이 바뀌거나 관리자가 식의 설정을 바꾸면 트렌드 값이 달라진다. 바뀐 키워드는 아래에서 보유자 점수를 다시 합산한다
@@ -68,9 +69,7 @@ public class KeywordJobs {
         for (Long keywordId : keywordService.drainDirtyKeywords()) playerIds.addAll(keywordService.holderPlayerIds(keywordId));
         long recomputeStart = System.nanoTime();
         int recomputeSql0 = com.trendist.perf.SqlCounter.count();
-        for (Long pid : playerIds) {
-            try { playerService.recomputeLocked(pid, false); } catch (RuntimeException e) { log.warn("recompute {} failed", pid, e); }
-        }
+        playerService.recomputeLockedAll(playerIds, false);
         perf.record("job 보유자 점수 재합산", 0, System.nanoTime() - recomputeStart, com.trendist.perf.SqlCounter.count() - recomputeSql0);
         perf.value("job 재합산한 플레이어 수", playerIds.size());
         if (expired > 0 || !playerIds.isEmpty()) log.info("minute job: expired={}, recomputed={}", expired, playerIds.size());
@@ -84,12 +83,9 @@ public class KeywordJobs {
     public void hourly() {
         Instant hourStart = Instant.now(clock).truncatedTo(ChronoUnit.HOURS).minus(1, ChronoUnit.HOURS);
         Map<Long, Long> counts = searchCounter.drain();
-        tx.executeWithoutResult(s -> counts.entrySet().stream().sorted(Map.Entry.comparingByKey())
-                .forEach(e -> keywords.addSearchCount(e.getKey(), e.getValue())));
+        tx.executeWithoutResult(s -> keywords.addCounts("search_count", counts)); // 키워드마다 UPDATE를 하나씩 보내지 않고 한 번에(그 키워드만 캐시에서 뺀다)
         try { activity.recordHour(hourStart, counts); } catch (RuntimeException e) { log.warn("activity log {} failed", hourStart, e); }
-        for (Long pid : players.findCheckTargets()) {
-            try { playerService.recomputeLocked(pid, true); } catch (RuntimeException e) { log.warn("check {} failed", pid, e); }
-        }
+        playerService.recomputeLockedAll(players.findCheckTargets(), true);
         try { scoreHistory.recordHour(hourStart); } catch (RuntimeException e) { log.warn("score log {} failed", hourStart, e); }
     }
 }

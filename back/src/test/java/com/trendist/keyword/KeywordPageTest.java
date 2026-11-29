@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class KeywordPageTest {
     private static final String CHROME = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1";
 
+    @Autowired jakarta.persistence.EntityManagerFactory emf; // DB를 직접 고친 뒤 키워드 엔티티 캐시를 비운다(2차 캐시가 켜져 있다)
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired KeywordViewCounter counter;
@@ -48,6 +49,7 @@ class KeywordPageTest {
     void everyKeywordGetsAPageUnderItsServer() throws Exception {
         plus("페이지왕", "소소한 페이지키워드");
         jdbc.update("update keywords set keyword_state_id = (select id from keyword_states where name = '활성') where normalized = '소소한페이지키워드'");
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
         // 서버(kr)가 앞, 키워드는 공백이 빠진 정규화 키로 연다
         String page = html("/kr/keywords/{k}", "소소한페이지키워드");
         assertThat(page).contains("<h1>소소한 페이지키워드</h1>").contains("index,follow").contains("조회수")
@@ -74,6 +76,7 @@ class KeywordPageTest {
         plus("금지당함", "금지될키워드");
         mvc.perform(get("/kr/keywords/{k}", "금지될키워드")).andExpect(status().isOk()); // 페이지 캐시를 먼저 데운다
         jdbc.update("update keywords set keyword_state_id = (select id from keyword_states where name = '금지') where normalized = '금지될키워드'");
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
         mvc.perform(get("/kr/keywords/{k}", "금지될키워드")).andExpect(status().isNotFound());
     }
 
@@ -108,8 +111,10 @@ class KeywordPageTest {
     void sitemapXmlListsMainAndEveryKeywordAndSkipsBanned() throws Exception {
         plus("맵왕", "사이트맵키워드");
         jdbc.update("update keywords set keyword_state_id = (select id from keyword_states where name = '활성') where normalized = '사이트맵키워드'");
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
         plus("맵왕2", "사이트맵금지");
         jdbc.update("update keywords set keyword_state_id = (select id from keyword_states where name = '금지') where normalized = '사이트맵금지'");
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
 
         String xml = mvc.perform(get("/sitemap.xml")).andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", org.hamcrest.Matchers.containsString("xml")))
@@ -127,6 +132,7 @@ class KeywordPageTest {
     void inactiveKeywordIsNoindexAndLeftOutOfSitemap() throws Exception {
         plus("비활왕", "비활성색인키워드");
         jdbc.update("update keywords set keyword_state_id = (select id from keyword_states where name = '비활성') where normalized = '비활성색인키워드'");
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
 
         assertThat(html("/kr/keywords/{k}", "비활성색인키워드")).contains("<meta name=\"robots\" content=\"noindex,follow\">");
         String xml = mvc.perform(get("/sitemap.xml")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -142,6 +148,7 @@ class KeywordPageTest {
         mvc.perform(post("/api/keywords/plus").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"globalseoprobe\"}")).andExpect(status().isOk());
         jdbc.update("update keywords set keyword_state_id = (select id from keyword_states where name = '활성') where normalized = 'globalseoprobe'");
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
 
         assertThat(html("/global/keywords/{k}", "globalseoprobe")).contains("<meta name=\"robots\" content=\"noindex,follow\">");
         String xml = mvc.perform(get("/sitemap.xml")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);

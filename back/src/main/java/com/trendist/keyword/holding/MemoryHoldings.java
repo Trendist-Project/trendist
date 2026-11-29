@@ -26,7 +26,6 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Pageable;
@@ -37,7 +36,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * {@link Holdings}의 메모리 구현(`trendist.memory-holdings=true`일 때만, docs/plans/memory-holdings.md). 보관함 행은 서버 메모리({@link HoldingsStore})가 원천이고,
+ * {@link Holdings}의 구현(항상 메모리 원천, docs/plans/memory-holdings.md). 보관함 행은 서버 메모리({@link HoldingsStore})가 원천이고,
  * DB의 player_keywords는 시작할 때 읽고 정상 종료할 때 저장한다(그 사이에는 쓰지 않는다).
  *
  * 서비스는 트랜잭션이 실패하면 DB가 되돌려지는 것에 기대고 있어서, 메모리도 같게 한다: 트랜잭션 안의 쓰기는 그 트랜잭션의 {@link Journal}에만 쌓이고(같은 트랜잭션의 읽기는 이것을 겹쳐 본다),
@@ -45,7 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 키워드의 상태·점수는 아직 DB 엔티티가 원천이라(다음 단계) 행을 돌려줄 때 키워드를 한 번에 읽어 붙인다.
  */
 @Component
-@ConditionalOnProperty(name = "trendist.memory-holdings", havingValue = "true")
+@org.springframework.context.annotation.DependsOn("playerCounterSync") // 메모리 플레이어 수치가 먼저 켜지고, 종료할 때는 이것이 먼저 끝난 뒤 저장된다
 @RequiredArgsConstructor
 public class MemoryHoldings implements Holdings {
     private static final Logger log = LoggerFactory.getLogger(MemoryHoldings.class);
@@ -55,9 +54,11 @@ public class MemoryHoldings implements Holdings {
     private final HoldingsStore store;
     private final KeywordRepository keywords;
     private final KeywordMergePartRepository mergeParts;
+    private final com.trendist.keyword.memory.MergeCatalog mergeCatalog;
     private final PlayerRepository players;
     private final PlayerKeywordRepository rowsRepo;
     private final TransactionTemplate tx;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     @PersistenceContext private EntityManager em;
 
     // ---------------------------------------------------------------- 트랜잭션 저널
@@ -161,7 +162,7 @@ public class MemoryHoldings implements Holdings {
     private Map<Long, Keyword> loadKeywords(Collection<Long> ids) {
         Map<Long, Keyword> out = new HashMap<>();
         if (ids.isEmpty()) return out;
-        for (Keyword k : keywords.findAllById(new HashSet<>(ids))) out.put(k.getId(), k);
+        for (Keyword k : keywords.findAllCached(ids)) out.put(k.getId(), k); // 2차 캐시에 있는 것은 DB를 치지 않는다
         return out;
     }
 
@@ -173,8 +174,7 @@ public class MemoryHoldings implements Holdings {
 
     /** 합성 키워드의 구성 원본(처음 한 번만 읽고 저장소에 기억한다: 합성 키워드의 구성은 바뀌지 않는다) */
     private List<Long> parts(long mergedKeywordId) {
-        if (!store.hasParts(mergedKeywordId)) store.registerMerged(mergedKeywordId, mergeParts.findPartIds(mergedKeywordId));
-        return store.parts(mergedKeywordId);
+        return mergeCatalog.partIds(mergedKeywordId);
     }
 
     private static boolean isBanned(Keyword k, Long bannedStateId) { return k.getKeywordState().getId().equals(bannedStateId); }
@@ -367,12 +367,15 @@ public class MemoryHoldings implements Holdings {
     @Override
     public List<Long> findMergedRowIdsWithPart(Long partId, Instant now) {
         List<long[]> refs = allRowRefs();
-        Map<Long, Keyword> byId = loadKeywords(refs.stream().map(r -> r[1]).toList());
+        // 구성을 이미 기억한 합성 키워드는 메모리만 본다. 모르는 키워드만 읽어(2차 캐시) 합성이면 구성을 기억한다
+        Set<Long> unknown = new HashSet<>();
+        for (long[] r : refs) if (!store.hasParts(r[1])) unknown.add(r[1]);
+        if (!unknown.isEmpty()) for (Keyword k : loadKeywords(unknown).values()) if (k.isMerged()) parts(k.getId());
         List<Long> out = new ArrayList<>();
         for (long[] r : refs) {
-            Keyword k = byId.get(r[1]);
+            if (!store.hasParts(r[1]) || !store.parts(r[1]).contains(partId)) continue;
             Holding h = find(r[0], r[1]);
-            if (k != null && h != null && !h.expired(now) && k.isMerged() && parts(k.getId()).contains(partId)) out.add(r[2]);
+            if (h != null && !h.expired(now)) out.add(r[2]);
         }
         return out;
     }
@@ -454,19 +457,31 @@ public class MemoryHoldings implements Holdings {
         if (changes.isEmpty()) return;
         try {
             Instant now = Instant.now();
+            java.time.LocalDateTime nowUtc = java.time.LocalDateTime.ofInstant(now, java.time.ZoneOffset.UTC); // UTC 벽시계 값(hibernate.jdbc.time_zone=UTC)
+            // 행마다 엔티티로 읽고 쓰던 것을 묶음 문장으로: 이미 있는 행 번호를 한 번에 읽고, 지우기·고치기·넣기를 각각 한 번에 보낸다
             tx.executeWithoutResult(st -> {
-                Map<Long, List<HoldingsStore.Change>> byPlayer = new LinkedHashMap<>();
-                for (HoldingsStore.Change c : changes) byPlayer.computeIfAbsent(c.playerId(), k -> new ArrayList<>()).add(c);
-                for (Map.Entry<Long, List<HoldingsStore.Change>> e : byPlayer.entrySet()) {
-                    long pid = e.getKey();
-                    Map<Long, PlayerKeyword> existing = new HashMap<>();
-                    for (PlayerKeyword pk : rowsRepo.findByPlayerIdAndKeywordIdIn(pid, e.getValue().stream().map(HoldingsStore.Change::keywordId).toList())) existing.put(pk.getKeyword().getId(), pk);
-                    for (HoldingsStore.Change c : e.getValue()) {
-                        PlayerKeyword db = existing.get(c.keywordId());
+                for (int i = 0; i < changes.size(); i += FLUSH_CHUNK) {
+                    List<HoldingsStore.Change> part = changes.subList(i, Math.min(changes.size(), i + FLUSH_CHUNK));
+                    Set<Long> pids = new HashSet<>(), kids = new HashSet<>();
+                    for (HoldingsStore.Change c : part) { pids.add(c.playerId()); kids.add(c.keywordId()); }
+                    Map<String, Long> existing = new HashMap<>();
+                    for (Object[] r : rowsRepo.findIdsByPlayersAndKeywords(pids, kids)) existing.put(r[1] + ":" + r[2], ((Number) r[0]).longValue());
+                    List<Long> deletes = new ArrayList<>();
+                    List<Object[]> updates = new ArrayList<>(), inserts = new ArrayList<>();
+                    for (HoldingsStore.Change c : part) {
+                        Long dbId = existing.get(c.playerId() + ":" + c.keywordId());
                         boolean keep = c.holding() != null && c.holding().expiresAt().isAfter(now); // 없어졌거나 이미 만료된 행은 DB에서도 지운다
-                        if (!keep) { if (db != null) rowsRepo.delete(db); }
-                        else if (db != null) db.renew(c.holding().createdAt(), c.holding().expiresAt());
-                        else rowsRepo.save(new PlayerKeyword(em.getReference(Player.class, pid), em.getReference(Keyword.class, c.keywordId()), c.holding().createdAt(), c.holding().expiresAt()));
+                        if (!keep) { if (dbId != null) deletes.add(dbId); }
+                        else if (dbId != null) updates.add(new Object[]{utc(c.holding().createdAt()), utc(c.holding().expiresAt()), nowUtc, dbId});
+                        else inserts.add(new Object[]{c.playerId(), c.keywordId(), utc(c.holding().createdAt()), utc(c.holding().expiresAt()), nowUtc});
+                    }
+                    if (!deletes.isEmpty()) jdbc.update("delete from player_keywords where id in (" + String.join(",", java.util.Collections.nCopies(deletes.size(), "?")) + ")", deletes.toArray());
+                    if (!updates.isEmpty()) jdbc.batchUpdate("update player_keywords set created_at = ?, expires_at = ?, updated_at = ? where id = ?", updates);
+                    if (!inserts.isEmpty()) {
+                        StringBuilder sql = new StringBuilder("insert into player_keywords (player_id, keyword_id, created_at, expires_at, updated_at) values ");
+                        List<Object> args = new ArrayList<>(inserts.size() * 5);
+                        for (int k = 0; k < inserts.size(); k++) { sql.append(k == 0 ? "(?,?,?,?,?)" : ",(?,?,?,?,?)"); args.addAll(java.util.Arrays.asList(inserts.get(k))); }
+                        jdbc.update(sql.toString(), args.toArray());
                     }
                 }
             });
@@ -476,6 +491,10 @@ public class MemoryHoldings implements Holdings {
             store.markDirty(changes);
         }
     }
+
+    private static final int FLUSH_CHUNK = 500;
+
+    private static java.time.LocalDateTime utc(Instant t) { return java.time.LocalDateTime.ofInstant(t, java.time.ZoneOffset.UTC); }
 
     /** 정상 종료할 때 바뀐 행을 마지막으로 저장한다 */
     @PreDestroy

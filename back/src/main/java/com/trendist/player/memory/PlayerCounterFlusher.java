@@ -14,6 +14,7 @@ import com.trendist.player.service.PlayerService;
  * 플레이어 한 명당 트랜잭션 하나(행 잠금 하나, 점수 재합산 하나)로 처리한다. 실패한 플레이어는 버퍼에 되돌려 다음 주기에 다시 한다.
  */
 @Component
+@org.springframework.context.annotation.DependsOn("playerCounterSync") // 메모리 플레이어 수치가 먼저 켜지고, 종료할 때는 이것이 먼저 끝난 뒤 저장된다
 @RequiredArgsConstructor
 public class PlayerCounterFlusher {
     private static final Logger log = LoggerFactory.getLogger(PlayerCounterFlusher.class);

@@ -31,6 +31,8 @@ import org.springframework.test.web.servlet.MvcResult;
 class ShareCardTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired com.trendist.player.repository.PlayerRepository playerRepo;
+    @Autowired org.springframework.transaction.support.TransactionTemplate txTemplate;
     @Autowired ShareCardRenderer renderer;
     @Autowired com.trendist.keyword.service.SitemapService sitemapService;
 
@@ -85,7 +87,9 @@ class ShareCardTest {
         String token = player("그때모습");
         String first = create(token);
         // 공유한 뒤 점수가 바뀌면 새 주소가 생기고, 먼저 만든 주소의 카드는 그때 값 그대로다
-        jdbc.update("update players set current_score = 777 where nickname = '그때모습'");
+        // 점수는 메모리가 원천이다: 엔티티로 바꾼다
+        Long pid = jdbc.queryForObject("select id from players where nickname = '그때모습'", Long.class);
+        txTemplate.executeWithoutResult(s -> playerRepo.findByIdForUpdate(pid).orElseThrow().setCurrentScore(777));
         String second = create(token);
         assertThat(second).isNotEqualTo(first);
         String oldPage = mvc.perform(get("/share/" + first)).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);

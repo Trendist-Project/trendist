@@ -48,6 +48,9 @@ public interface KeywordService {
     /** 만료된 + 하나를 지우고 인원·트렌드 값·점수를 고친다. 지웠으면 true. */
     boolean expireOne(long playerKeywordId);
 
+    /** 만료된 보관함 행들을 지운다(플레이어별로 묶어 트랜잭션 하나씩). 지운 수 */
+    int expireMany(List<Long> playerKeywordIds);
+
     /** 충돌로 잃은 키워드: 이름과 잃는 순간의 키워드 점수(💤면 0). 이름은 이긴 쪽에만, 점수는 양쪽에 보여 준다(4.3). */
     record LostKeyword(long keywordId, String text, long score) {}
     /** 봇이 가질 수 있는 🔥 키워드 한 줄(번호, 이름, 지금 유행도, 4.21) */

@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 
 /**
  * 보관함(플레이어가 가진 키워드와 만료 시각)에 대한 모든 접근. 서비스는 DB(JPA)를 직접 부르지 않고 이 창구를 거친다.
- * 지금 구현은 DB를 쓰는 {@link JpaHoldings}이고, 계획(docs/plans/memory-holdings.md)에 따라 서버 메모리를 원천으로 하는 구현으로 바꿀 수 있다.
+ * 구현은 서버 메모리를 원천으로 하는 {@link MemoryHoldings} 하나다(docs/plans/memory-holdings.md).
  * 반환하는 행({@link PlayerKeyword})은 읽고 고쳐서 {@link #flush()}로 반영하는 방식으로 쓴다.
  */
 public interface Holdings {

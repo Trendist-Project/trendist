@@ -21,10 +21,13 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+          batch_size: 100   # 같은 문장의 UPDATE·INSERT를 묶어 보낸다(매시 기록·동기화처럼 여러 행을 한 번에 고치는 작업)
+        order_updates: true
+        order_inserts: true
         # 엔티티 2차 캐시(키워드·키워드 상태·데이터 소스·레벨·나라): 읽기 위주 데이터를 메모리에서 읽어 번호로 읽는 조회(select ... where id=?)를 없앤다.
-        # 켜는 법: 환경변수 TRENDIST_ENTITY_CACHE=true (기본 꺼짐). 바뀌면 Hibernate가 해당 항목을 무효화한다
+        # 항상 켠다(로컬·운영 같음). 바뀌면 Hibernate가 해당 항목을 무효화한다
         cache:
-          use_second_level_cache: ${TRENDIST_ENTITY_CACHE:false}
+          use_second_level_cache: true
           region:
             factory_class: jcache
         javax:

@@ -56,6 +56,8 @@ public class KeywordServiceImpl implements KeywordService {
     private final KeywordMergePartRepository mergeParts;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc; // 자동 합성의 구성 원본 행을 한 번에 넣는 데 쓴다
     private final com.trendist.keyword.memory.HoldingsStore holdingsStore; // 합성 키워드의 구성 원본을 한 번 읽으면 기억해 두는 곳(구성은 바뀌지 않는다)
+    private final com.trendist.keyword.memory.MergeCatalog mergeCatalog;
+    private final com.trendist.keyword.memory.KeywordLocks keywordLocks; // 키워드별 메모리 잠금(1분 점수 다시 계산이 게임 작업과 겹치지 않게) // 합성 키워드의 구성 원본 번호(메모리, 처음 보는 것만 DB)
     private final PlayerRepository players;
     private final PlayerService playerService;
     private final TrendFormula formula;
@@ -84,7 +86,7 @@ public class KeywordServiceImpl implements KeywordService {
         String text = KeywordNormalizer.display(q);
         String normalized = KeywordNormalizer.validate(text);
         // 검색할 때마다 플레이어의 검색수 +1(찾았는지·금지인지와 관계없이). 형식에 맞지 않아 거절된 입력은 세지 않는다
-        players.incSearchCount(p.getId());
+        p.incSearch(); // 메모리 수치(DB는 1분마다 저장)
         activity.add(p.getCountry().getId(), com.trendist.stats.support.ActivityCounter.Kind.SEARCH); // 사이트 통계(13.9)
         events.publishEvent(new GameEvents.TitleCheck(p.getId())); // 검색 칭호(4.10)
         Country country = p.getCountry();
@@ -693,6 +695,38 @@ public class KeywordServiceImpl implements KeywordService {
 
     /** 만료된 + 하나를 지우고 인원·트렌드 값·점수를 고친다. 지웠으면 true. */
     @Override
+    public int expireMany(List<Long> playerKeywordIds) {
+        // 만료된 행을 플레이어별로 묶어 플레이어마다 트랜잭션 하나로 지우고 점수는 한 번만 다시 계산한다(예전에는 행마다 트랜잭션·잠금·재계산)
+        Map<Long, List<Long>> byPlayer = new LinkedHashMap<>();
+        for (Long id : playerKeywordIds) holdings.findById(id).ifPresent(pk -> byPlayer.computeIfAbsent(pk.getPlayer().getId(), x -> new ArrayList<>()).add(id));
+        int expired = 0;
+        for (Map.Entry<Long, List<Long>> e : byPlayer.entrySet()) {
+            try {
+                Integer n = tx.execute(st -> {
+                    Instant now = Instant.now(clock);
+                    Player p = players.findByIdForUpdate(e.getKey()).orElse(null);
+                    if (p == null) return 0;
+                    int done = 0;
+                    for (Long rowId : e.getValue()) {
+                        PlayerKeyword pk = holdings.findById(rowId).orElse(null);
+                        if (pk == null) continue;
+                        Long keywordId = pk.getKeyword().getId();
+                        if (holdings.deleteIfExpired(rowId, now) == 0) continue; // 방금 재사용된 행
+                        removeHolding(p, keywordId, now, null, false);
+                        done++;
+                    }
+                    if (done > 0) playerService.recompute(p);
+                    return done;
+                });
+                if (n != null) expired += n;
+            } catch (RuntimeException ex) {
+                log.warn("expire rows of player {} failed", e.getKey(), ex);
+            }
+        }
+        return expired;
+    }
+
+    @Override
     @Transactional
     public boolean expireOne(long playerKeywordId) {
         Instant now = Instant.now(clock);
@@ -733,7 +767,7 @@ public class KeywordServiceImpl implements KeywordService {
             Keyword k = pk.getKeyword();
             if (k.isMerged()) {
                 score += k.getTrendValue(); // 합성 점수
-                for (Keyword part : keywords.findAllById(partIdsOf(k.getId()))) {
+                for (Keyword part : keywords.findAllCached(partIdsOf(k.getId()))) {
                     count++;
                     if (isState(part, CodeTables.KW_ACTIVE)) activeCount++;
                 }
@@ -1018,10 +1052,9 @@ public class KeywordServiceImpl implements KeywordService {
             if (pass == 1) { // 합성 키워드의 구성 원본은 한 번에 읽는다(합성 키워드마다 조회하면 합성이 많을수록 SQL이 폭증한다). 일반 키워드를 고친 뒤라 최신 값이다
                 List<Long> mergedIds = all.stream().filter(Keyword::isMerged).map(Keyword::getId).toList();
                 if (!mergedIds.isEmpty()) {
-                    mergedParts = new HashMap<>();
-                    for (KeywordMergePart mp : mergeParts.findByKeywordIds(mergedIds)) mergedParts.computeIfAbsent(mp.getKeywordId(), x -> new ArrayList<>()).add(mp.getPartKeywordId());
+                    mergedParts = mergeCatalog.partIds(mergedIds); // 기억해 둔 구성은 DB를 치지 않는다
                     Map<Long, Keyword> byId = new HashMap<>();
-                    keywords.findAllById(mergedParts.values().stream().flatMap(List::stream).distinct().toList()).forEach(pk -> byId.put(pk.getId(), pk));
+                    keywords.findAllCached(mergedParts.values().stream().flatMap(List::stream).distinct().toList()).forEach(pk -> byId.put(pk.getId(), pk));
                     partById = byId;
                 }
             }
@@ -1032,14 +1065,16 @@ public class KeywordServiceImpl implements KeywordService {
                                 population.get(k.getCountry().getId()), normalizedLength(k));
                 if (v == k.getTrendValue()) continue;
                 try {
-                    // 그 사이 +·삭제로 바뀌었을 수 있으니 행을 잠그고 다시 계산한다. 키워드 행만 잠그므로 플레이어 → 키워드 잠금 순서와 부딪히지 않는다
-                    Boolean r = tx.execute(st -> keywords.findByIdForUpdate(k.getId()).map(locked -> {
-                        long old = locked.getTrendValue();
-                        long nw = updateTrend(locked);
-                        publishTrendChange(locked, old, nw, null);
-                        return old != nw;
-                    }).orElse(false));
-                    if (Boolean.TRUE.equals(r)) changed++;
+                    // 그 사이 +·삭제로 바뀌었을 수 있으니 그 키워드만 잠깐 잠그고 다시 계산한다. 점수는 메모리 카운터가 원천이라 트랜잭션·DB 잠금 없이
+                    // 메모리에만 쓰고(트랜잭션 밖이라 바로 반영), DB에는 카운터 동기화가 1분마다 한 번에 저장한다. 예전에는 키워드마다 트랜잭션과 행 잠금을 잡았다
+                    boolean[] moved = {false};
+                    keywordLocks.withLock(k.getId(), () -> {
+                        long old = k.getTrendValue();
+                        long nw = updateTrend(k);
+                        publishTrendChange(k, old, nw, null);
+                        moved[0] = old != nw;
+                    });
+                    if (moved[0]) changed++;
                 } catch (RuntimeException e) {
                     log.warn("trend refresh {} failed", k.getId(), e);
                 }
@@ -1112,7 +1147,7 @@ public class KeywordServiceImpl implements KeywordService {
     }
 
     private List<Keyword> partsOf(Keyword k) {
-        return k.isMerged() ? keywords.findAllById(partIdsOf(k.getId())) : List.of(k);
+        return k.isMerged() ? keywords.findAllCached(partIdsOf(k.getId())) : List.of(k);
     }
 
     /** 합성 키워드의 구성 원본 엔티티(영속성 컨텍스트에 있으면 조회하지 않는다) */
@@ -1172,13 +1207,11 @@ public class KeywordServiceImpl implements KeywordService {
         Map<Long, List<Long>> partIdsOf = new HashMap<>();
         Set<Long> allPartIds = new HashSet<>();
         if (!mergedIds.isEmpty()) {
-            for (KeywordMergePart mp : mergeParts.findByKeywordIds(mergedIds)) {
-                partIdsOf.computeIfAbsent(mp.getKeywordId(), x -> new ArrayList<>()).add(mp.getPartKeywordId());
-                allPartIds.add(mp.getPartKeywordId());
-            }
+            partIdsOf.putAll(mergeCatalog.partIds(mergedIds));
+            partIdsOf.values().forEach(allPartIds::addAll);
         }
         Map<Long, Keyword> partById = new HashMap<>();
-        if (!allPartIds.isEmpty()) keywords.findAllById(allPartIds).forEach(k -> partById.put(k.getId(), k));
+        if (!allPartIds.isEmpty()) keywords.findAllCached(allPartIds).forEach(k -> partById.put(k.getId(), k));
         java.util.function.Function<Keyword, List<Keyword>> partsOf = k -> k.isMerged()
                 ? partIdsOf.getOrDefault(k.getId(), List.of()).stream().map(partById::get).filter(Objects::nonNull).toList() : List.of(k);
         List<Keyword> fromParts = partsOf.apply(from);
@@ -1208,23 +1241,36 @@ public class KeywordServiceImpl implements KeywordService {
         // 합성 재료의 구성 원본은 한 번에 읽어 둔다(잠금은 결정이 끝난 뒤 한꺼번에)
         TreeSet<Long> partIds = new TreeSet<>();
         for (Long id : order) { Keyword k = held.get(id).getKeyword(); if (k.isMerged()) partIds.addAll(partIdsOf(k.getId())); }
-        if (!partIds.isEmpty()) keywords.findAllById(partIds);
-        // 짝짓기: 순서대로 아직 안 쓴 키워드마다, 뒤에서 합칠 수 있는 첫 키워드와 짝을 짓는다(합칠 수 없으면 건너뛴다)
+        if (!partIds.isEmpty()) keywords.findAllCached(partIds);
+        // 짝짓기: 글자 수가 20을 넘지 않는 짝을 가장 많이 만든다. 재료마다 글자 수·구성 번호를 한 번만 계산해 두고, 글자 수 순으로 세워
+        // 가장 긴 재료부터 가장 짧은 재료와 맞춘다(두 포인터: 합이 20 이하인 짝의 수가 최대가 된다). 같은 글자 수 안에서는 위에서 섞은 순서가 그대로 무작위성이 된다.
+        // 규칙 검사에서 예외를 던져 흐름을 바꾸지 않는다: 싼 검사(글자 수 합·구성 겹침)를 먼저 하고, 금지 조합처럼 드문 경우만 checkMergeable로 가린다.
+        List<MergeCand> cands = new ArrayList<>(order.size());
+        for (Long id : order) {
+            Keyword k = held.get(id).getKeyword();
+            if (isBanned(k) || (!k.isMerged() && !isState(k, CodeTables.KW_ACTIVE))) continue; // 어떤 짝과도 합칠 수 없다
+            List<Keyword> ps = k.isMerged() ? partKeywordsOf(k) : List.of(k);
+            int len = 0;
+            Set<Long> partIdSet = new HashSet<>();
+            for (Keyword part : ps) { len += MergeKey.length(part.getText()); partIdSet.add(part.getId()); }
+            cands.add(new MergeCand(id, k, ps, len, partIdSet));
+        }
+        cands.sort(Comparator.comparingInt(MergeCand::len)); // 안정 정렬: 같은 글자 수끼리는 섞인 순서 유지
         Set<Long> used = new HashSet<>();
         List<MergePlan> plans = new ArrayList<>();
-        for (int i = 0; i < order.size(); i++) {
-            Long aId = order.get(i);
-            if (used.contains(aId)) continue;
-            Keyword ka = held.get(aId).getKeyword();
-            List<Keyword> partsA = ka.isMerged() ? partKeywordsOf(ka) : List.of(ka);
-            for (int j = i + 1; j < order.size(); j++) {
-                Long bId = order.get(j);
-                if (used.contains(bId)) continue;
-                Keyword kb = held.get(bId).getKeyword();
+        int lo = 0;
+        for (int hi = cands.size() - 1; hi > lo; hi--) {
+            MergeCand a = cands.get(hi);
+            if (used.contains(a.id())) continue;
+            while (lo < hi && used.contains(cands.get(lo).id())) lo++;
+            for (int j = lo; j < hi; j++) {
+                MergeCand b = cands.get(j);
+                if (a.len() + b.len() > MergeKey.MAX_TEXT_LENGTH) break; // 글자 수 순이라 더 뒤는 모두 넘는다
+                if (used.contains(b.id()) || !a.disjoint(b)) continue;
                 List<Keyword> sorted;
-                try { sorted = checkMergeable(p, ka, partsA, kb, kb.isMerged() ? partKeywordsOf(kb) : List.of(kb)); } catch (ApiException e) { continue; }
-                plans.add(new MergePlan(held.get(aId), held.get(bId), sorted, MergeKey.text(sorted)));
-                used.add(aId); used.add(bId);
+                try { sorted = checkMergeable(p, a.kw(), a.parts(), b.kw(), b.parts()); } catch (ApiException e) { continue; } // 금지 조합처럼 드문 경우
+                plans.add(new MergePlan(held.get(a.id()), held.get(b.id()), sorted, MergeKey.text(sorted)));
+                used.add(a.id()); used.add(b.id());
                 break;
             }
         }
@@ -1240,7 +1286,16 @@ public class KeywordServiceImpl implements KeywordService {
         Map<String, List<Keyword>> keyOf = new LinkedHashMap<>();
         for (MergePlan plan : plans) if (!plan.failed()) { List<Keyword> fp = plan.finalParts(); keyOf.put(MergeKey.identity(fp), fp); }
         if (!keyOf.isEmpty()) {
-            for (Keyword k : keywords.findByCountryIdAndNormalizedIn(country.getId(), keyOf.keySet())) batch.existing.put(k.getNormalized(), k);
+            // 이미 있는 조합은 메모리 색인으로 찾고 엔티티는 2차 캐시로 읽는다(DB에서 정체성 값으로 찾지 않는다)
+            Map<Long, String> knownIds = new HashMap<>();
+            for (String identity : keyOf.keySet()) { Long id = mergeCatalog.mergedId(country.getId(), identity); if (id != null) knownIds.put(id, identity); }
+            for (Keyword k : keywords.findAllCached(knownIds.keySet())) batch.existing.put(k.getNormalized(), k);
+            // 색인에 없는 것만 DB에서 한 번에 확인한다(다른 프로세스가 만든 것). 대부분은 정말 새 조합이다
+            List<String> unknown = keyOf.keySet().stream().filter(x -> !batch.existing.containsKey(x)).toList();
+            if (!unknown.isEmpty()) for (Keyword k : keywords.findByCountryIdAndNormalizedIn(country.getId(), unknown)) {
+                batch.existing.put(k.getNormalized(), k);
+                mergeCatalog.registerIdentity(country.getId(), k.getNormalized(), k.getId());
+            }
             Map<String, List<Keyword>> missing = new LinkedHashMap<>();
             for (var e : keyOf.entrySet()) if (!batch.existing.containsKey(e.getKey())) missing.put(e.getKey(), e.getValue());
             if (!missing.isEmpty()) {
@@ -1248,6 +1303,7 @@ public class KeywordServiceImpl implements KeywordService {
                 List<long[]> partRows = new ArrayList<>();
                 for (Keyword k : keywords.findByCountryIdAndNormalizedIn(country.getId(), missing.keySet())) {
                     batch.existing.put(k.getNormalized(), k);
+                    mergeCatalog.registerIdentity(country.getId(), k.getNormalized(), k.getId());
                     List<Keyword> fp = missing.get(k.getNormalized());
                     for (Keyword part : fp) partRows.add(new long[]{k.getId(), part.getId()});
                     holdingsStore.registerMerged(k.getId(), fp.stream().map(Keyword::getId).sorted().toList());
@@ -1270,6 +1326,15 @@ public class KeywordServiceImpl implements KeywordService {
             finals.add(new KeywordDtos.MergeResult(r.keyword(), r.bonus(), r.bonusPart(), i == results.size() - 1 ? totalGained : r.gained(), summary, r.failed(), r.lost()));
         }
         return new KeywordDtos.AutoMergeResult(finals, held.size() - used.size(), summary);
+    }
+
+    /** 자동 합성 짝짓기용 재료: 글자 수(구성 원본 이름의 글자 수 합)와 구성 번호를 한 번만 계산해 둔다 */
+    private record MergeCand(Long id, Keyword kw, List<Keyword> parts, int len, Set<Long> partIds) {
+        boolean disjoint(MergeCand o) {
+            Set<Long> small = partIds.size() <= o.partIds.size() ? partIds : o.partIds, big = small == partIds ? o.partIds : partIds;
+            for (Long x : small) if (big.contains(x)) return false;
+            return true;
+        }
     }
 
     /** 새 합성 키워드들을 한 문장으로 넣는다(하나씩 넣으면 합성 수만큼 SQL이 늘어난다). 번호는 넣은 뒤 normalized로 다시 읽어 얻는다 */
@@ -1449,7 +1514,7 @@ public class KeywordServiceImpl implements KeywordService {
         String countryCode = p.getCountry().getCode();
         // 후보는 앞에서 MAX_BONUS_TRIES개를 한 번에 읽는다(하나씩 읽으면 보너스 합성이 SQL을 수십 개 더 쓴다)
         Map<Long, Keyword> candidates = new HashMap<>();
-        for (Keyword k : keywords.findAllById(ids.subList(0, Math.min(MAX_BONUS_TRIES, ids.size())))) candidates.put(k.getId(), k);
+        for (Keyword k : keywords.findAllCached(ids.subList(0, Math.min(MAX_BONUS_TRIES, ids.size())))) candidates.put(k.getId(), k);
         for (int i = 0; i < Math.min(MAX_BONUS_TRIES, ids.size()); i++) {
             Keyword c = candidates.get(ids.get(i));
             if (c == null || c.isMerged() || !isState(c, CodeTables.KW_ACTIVE)) continue;
@@ -1471,7 +1536,7 @@ public class KeywordServiceImpl implements KeywordService {
                 if (!batch.covered.contains(id)) ids.add(id);
             }
             Collections.shuffle(ids, ThreadLocalRandom.current());
-            batch.pool = ids.isEmpty() ? List.of() : new ArrayList<>(keywords.findAllById(ids.subList(0, Math.min(ids.size(), 1500))));
+            batch.pool = ids.isEmpty() ? List.of() : new ArrayList<>(keywords.findAllCached(ids.subList(0, Math.min(ids.size(), 1500))));
             Collections.shuffle(batch.pool, ThreadLocalRandom.current());
         }
         List<Keyword> pool = batch.pool;
@@ -1503,8 +1568,14 @@ public class KeywordServiceImpl implements KeywordService {
             if (m == null) throw new IllegalStateException("merged keyword not prepared: " + key);
             return m;
         }
-        Optional<Keyword> found = keywords.findByCountryIdAndNormalized(country.getId(), key);
-        if (found.isPresent()) return found.get();
+        Long known = mergeCatalog.mergedId(country.getId(), key); // 메모리 색인: 이미 있는 조합이면 DB에서 찾지 않는다(엔티티는 2차 캐시)
+        if (known != null) {
+            Optional<Keyword> found = keywords.findById(known);
+            if (found.isPresent()) return found.get();
+        }
+        // 색인에 없을 때만 DB를 한 번 확인한다(다른 서버 프로세스·테스트 컨텍스트가 만든 것). 있으면 색인에 더한다
+        Optional<Keyword> inDb = keywords.findByCountryIdAndNormalized(country.getId(), key);
+        if (inDb.isPresent()) { mergeCatalog.registerIdentity(country.getId(), key, inDb.get().getId()); return inDb.get(); }
         Keyword m = Keyword.merged(country, codes.dataSource(DataSource.INTERNAL), codes.keywordState(CodeTables.KW_ACTIVE),
                 MergeKey.text(sortedParts), key, sortedParts.size(), now);
         try {
@@ -1512,9 +1583,10 @@ public class KeywordServiceImpl implements KeywordService {
         } catch (DataIntegrityViolationException e) {
             throw ApiException.conflict("RETRY", "잠시 후 다시 시도해 주세요"); // 같은 합성을 동시에 만들었다
         }
-        for (Keyword part : sortedParts) mergeParts.save(new KeywordMergePart(m.getId(), part.getId()));
-        mergeParts.flush();
+        long mergedId = m.getId();
+        insertMergeParts(sortedParts.stream().map(part -> new long[]{mergedId, part.getId()}).toList()); // 한 문장으로(save는 복합 키라 행마다 먼저 SELECT했다)
         holdingsStore.registerMerged(m.getId(), sortedParts.stream().map(Keyword::getId).sorted().toList()); // 만든 구성을 바로 기억해 둔다
+        mergeCatalog.registerIdentity(country.getId(), key, m.getId());
         m.setTrendValue(mergedValueOf(sortedParts));
         return m;
     }
@@ -1554,8 +1626,7 @@ public class KeywordServiceImpl implements KeywordService {
 
     /** 합성 키워드의 구성 원본 번호(번호 순). 처음 한 번만 DB에서 읽고 이후는 메모리: 합성 키워드의 구성은 만들어진 뒤 바뀌지 않는다 */
     private List<Long> partIdsOf(long mergedKeywordId) {
-        if (!holdingsStore.hasParts(mergedKeywordId)) holdingsStore.registerMerged(mergedKeywordId, mergeParts.findPartIds(mergedKeywordId));
-        return holdingsStore.parts(mergedKeywordId);
+        return mergeCatalog.partIds(mergedKeywordId);
     }
 
     private KeywordDtos.MergedPart partDto(Keyword k) {
@@ -1572,14 +1643,16 @@ public class KeywordServiceImpl implements KeywordService {
     private Map<Long, List<KeywordDtos.MergedPart>> mergedPartsOf(Collection<Long> mergedIds) {
         Map<Long, List<KeywordDtos.MergedPart>> out = new HashMap<>();
         if (mergedIds.isEmpty()) return out;
-        List<KeywordMergePart> links = mergeParts.findByKeywordIds(mergedIds);
+        Map<Long, List<Long>> links = mergeCatalog.partIds(mergedIds);
         Map<Long, Keyword> byId = new HashMap<>();
-        for (Keyword k : keywords.findAllById(links.stream().map(KeywordMergePart::getPartKeywordId).distinct().toList())) byId.put(k.getId(), k);
+        for (Keyword k : keywords.findAllCached(links.values().stream().flatMap(List::stream).distinct().toList())) byId.put(k.getId(), k);
         Map<Long, List<Keyword>> grouped = new HashMap<>();
-        for (KeywordMergePart l : links) {
-            Keyword part = byId.get(l.getPartKeywordId());
-            if (part != null) grouped.computeIfAbsent(l.getKeywordId(), x -> new ArrayList<>()).add(part);
-        }
+        links.forEach((mergedId, partIds) -> {
+            for (Long partId : partIds) {
+                Keyword part = byId.get(partId);
+                if (part != null) grouped.computeIfAbsent(mergedId, x -> new ArrayList<>()).add(part);
+            }
+        });
         grouped.forEach((id, list) -> out.put(id, partsDto(MergeKey.sorted(list))));
         return out;
     }
@@ -1806,7 +1879,7 @@ public class KeywordServiceImpl implements KeywordService {
     private long mergedTrend(Keyword m) {
         long sum = 0;
         int stars = 0;
-        for (Keyword part : keywords.findAllById(partIdsOf(m.getId()))) { sum += part.getTrendValue(); stars++; }
+        for (Keyword part : keywords.findAllCached(partIdsOf(m.getId()))) { sum += part.getTrendValue(); stars++; }
         return formula.mergedValue(sum, stars);
     }
 

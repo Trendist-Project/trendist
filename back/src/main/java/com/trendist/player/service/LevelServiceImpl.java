@@ -17,7 +17,9 @@ public class LevelServiceImpl implements LevelService {
     private final LoadingCache<String, List<Level>> cache;
 
     public LevelServiceImpl(LevelRepository repo) {
-        this.cache = Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(1)).build(k -> List.copyOf(repo.findAllByOrderByLevelAsc()));
+        // 1분이 지나면 기존 값을 그대로 쓰면서 뒤에서 다시 읽는다(refreshAfterWrite). 예전 expireAfterWrite는 만료된 뒤 첫 호출이 DB를 기다려,
+        // 게임 틱 스레드(봇 레벨·점수 알림)가 1분마다 한 번씩 SELECT를 기다릴 수 있었다
+        this.cache = Caffeine.newBuilder().refreshAfterWrite(Duration.ofMinutes(1)).build(k -> List.copyOf(repo.findAllByOrderByLevelAsc()));
     }
 
     @Override

@@ -10,17 +10,15 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * 메모리의 키워드 카운터({@link KeywordCounters})를 켜고(`trendist.memory-counters=true`) DB와 맞춘다: 바뀐 것만 1분마다, 정상 종료할 때 한 번 더 저장한다.
+ * 메모리의 키워드 카운터({@link KeywordCounters})를 항상 켜고 DB와 맞춘다: 바뀐 것만 1분마다, 정상 종료할 때 한 번 더 저장한다.
  * 저장은 한 문장에 최대 100개씩 묶어서 보낸다. 실패하면 바뀐 표시를 되돌려 다음에 다시 시도한다.
  */
 @Component
-@ConditionalOnProperty(name = "trendist.memory-counters", havingValue = "true")
 @RequiredArgsConstructor
 public class KeywordCounterSync {
     private static final Logger log = LoggerFactory.getLogger(KeywordCounterSync.class);
@@ -28,9 +26,15 @@ public class KeywordCounterSync {
 
     private final JdbcTemplate jdbc;
 
+    /** 이 저장소를 쓰는 애플리케이션 컨텍스트 수(운영은 1. 자동 테스트는 컨텍스트 여러 개가 한 JVM·한 DB를 같이 쓰므로 마지막 컨텍스트가 닫힐 때만 비운다) */
+    private static final java.util.concurrent.atomic.AtomicInteger USERS = new java.util.concurrent.atomic.AtomicInteger();
+
     @PostConstruct
     void enable() {
-        KeywordCounters.INSTANCE = new KeywordCounters();
+        synchronized (KeywordCounters.class) {
+            if (KeywordCounters.INSTANCE == null) KeywordCounters.INSTANCE = new KeywordCounters();
+            USERS.incrementAndGet();
+        }
         log.info("memory counters: enabled (DB sync every 60s and on shutdown)");
     }
 
@@ -69,6 +73,8 @@ public class KeywordCounterSync {
     void flushOnShutdown() {
         log.info("memory counters: shutdown flush");
         flush();
-        KeywordCounters.INSTANCE = null;
+        synchronized (KeywordCounters.class) {
+            if (USERS.decrementAndGet() <= 0) KeywordCounters.INSTANCE = null;
+        }
     }
 }

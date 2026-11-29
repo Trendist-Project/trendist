@@ -46,6 +46,9 @@ public interface PlayerService {
     /** 다른 트랜잭션에서 한 플레이어를 잠그고 다시 합산한다(재합산 잡, 전체 점검). */
     void recomputeLocked(long playerId, boolean fixHoldCount);
 
+    /** 여러 플레이어를 다시 합산한다(재합산 잡, 전체 점검): 번호 순으로 묶어 묶음마다 트랜잭션 하나. 실패한 묶음은 한 명씩 다시 한다 */
+    void recomputeLockedAll(java.util.Collection<Long> playerIds, boolean fixHoldCount);
+
     /** 죽였다(4.31): 죽인 횟수 +1 하고 칭호를 확인한다. 방(틱) 밖의 작업 스레드에서 부른다. */
     void recordKill(long playerId);
 

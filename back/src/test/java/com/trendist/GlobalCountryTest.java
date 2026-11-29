@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 class GlobalCountryTest {
+    @Autowired jakarta.persistence.EntityManagerFactory emf; // DB를 직접 고친 뒤 키워드 엔티티 캐시를 비운다(2차 캐시가 켜져 있다)
     @Autowired MockMvc mvc;
     @Autowired KeywordService keywordService;
     @Autowired KeywordRepository keywords;
@@ -87,6 +88,7 @@ class GlobalCountryTest {
         keywordService.applyExternalTitles("KR", DataSource.GOOGLE, List.of("지지케이알주제"));
         jdbc.update("update keywords set external_until = ? where normalized in ('zzglobaltopic','지지케이알주제')",
                 java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)));
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
         // KR 목록 기준으로 정리해도 GLOBAL 키워드는 그대로 둔다
         assertThat(keywordService.expireExternal("KR", DataSource.GOOGLE, Set.of())).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from keywords k join data_sources d on d.id=k.data_source_id where k.normalized='zzglobaltopic' and d.name='google'", Long.class)).isEqualTo(1);

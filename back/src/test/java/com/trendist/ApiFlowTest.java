@@ -44,6 +44,8 @@ import org.springframework.test.web.servlet.MvcResult;
 @AutoConfigureMockMvc
 class ApiFlowTest {
     @Autowired MockMvc mvc;
+    @Autowired com.trendist.player.memory.PlayerCounterSync counterSync;
+    @Autowired com.trendist.player.memory.PlayerCounterFlusher counterFlusher; // 킬·빼앗기는 메모리에 모았다가 반영된다: 확인 전에 바로 반영시킨다
     @Autowired com.trendist.player.service.LevelService levelService;
     @Autowired com.trendist.guide.service.AdminGuideService adminGuides;
     @Autowired TrendFormula formula;
@@ -481,6 +483,7 @@ class ApiFlowTest {
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + t)).andExpect(jsonPath("$.player.killCount").value(0));
         long expBeforeKill = totalExp(pid);
         playerService.recordKill(pid);
+        counterFlusher.flush();
         assertThat(playerRepo.findById(pid).orElseThrow().getKillCount()).isEqualTo(1);
         assertThat(totalExp(pid)).isEqualTo(expBeforeKill + 5); // 죽이면 EXP +kill_exp(기본 5)
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + t)).andExpect(jsonPath("$.player.killCount").value(1));
@@ -581,6 +584,7 @@ class ApiFlowTest {
         // 공격 성공 EXP(attack_exp, 기본 1) + 새 키워드를 얻은 일반 추가 EXP(exp_per_plus, 기본 1)
         assertThat(totalExp(pid)).isEqualTo(exp0 + 2);
         playerService.recordSteal(pid);
+        counterFlusher.flush();
         assertThat(playerRepo.findById(pid).orElseThrow().getStealCount()).isEqualTo(2);
         assertThat(totalExp(pid)).isEqualTo(exp0 + 3); // 공격 성공 한 번 = EXP +1
     }
@@ -713,7 +717,8 @@ class ApiFlowTest {
 
     private void level(String token, int level) throws Exception {
         long pid = playerIdOf(token);
-        tx.executeWithoutResult(st -> { var p = playerRepo.findById(pid).orElseThrow(); p.setLevel(levelService.row(level)); p.setExp(0); });
+        tx.executeWithoutResult(st -> { var p = playerRepo.findByIdForUpdate(pid).orElseThrow(); p.setLevel(levelService.row(level)); p.setExp(0); });
+        counterSync.flush(); // 레벨은 메모리가 원천: DB로 정렬하는 관리자 목록을 보기 전에 저장한다
     }
 
     private org.springframework.test.web.servlet.ResultActions saveProfile(String token, int slot, String json) throws Exception {

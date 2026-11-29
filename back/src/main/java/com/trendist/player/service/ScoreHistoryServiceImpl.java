@@ -35,25 +35,44 @@ public class ScoreHistoryServiceImpl implements ScoreHistoryService {
     @Transactional
     public int recordHour(Instant hourStart) {
         int written = 0;
-        for (Player p : players.findChangedSince(hourStart)) {
-            long score = p.getCurrentScore();
-            // 점수가 바뀐 시간만 기록한다(행이 바뀌었어도 점수는 같을 수 있다: 닉네임 변경 등)
-            Optional<PlayerScore24h> prev = hourly.findTopByPlayerIdAndRecordedAtBeforeOrderByRecordedAtDesc(p.getId(), hourStart);
-            if (prev.isPresent() && prev.get().getCurrentScore() == score) continue;
-            ZoneId zone = ZoneId.of(p.getCountry().getTimezone());
-            int slot = hourStart.atZone(zone).getHour();
-            // 새 칸은 값을 채운 뒤에 저장한다(recorded_at 등은 NOT NULL)
-            PlayerScore24h row = hourly.findByPlayerIdAndHourSlot(p.getId(), slot).orElseGet(() -> new PlayerScore24h(p, slot));
-            row.overwrite(hourStart, score);
-            hourly.save(row);
-            LocalDate date = hourStart.atZone(zone).toLocalDate();
-            PlayerScoreDaily day = daily.findByPlayerIdAndRecordDate(p.getId(), date).orElseGet(() -> new PlayerScoreDaily(p, date));
-            day.overwrite(score);
-            daily.save(day);
-            written++;
+        List<Player> changed = players.findChangedSince(hourStart);
+        // 플레이어마다 3~4번 치던 조회를 묶음마다 2번으로: 24칸 전부와 그날 하루 행을 한 번에 읽어 메모리에서 정하고, 바뀐 행은 묶어서 저장한다
+        for (int from = 0; from < changed.size(); from += CHUNK) {
+            List<Player> chunk = changed.subList(from, Math.min(changed.size(), from + CHUNK));
+            List<Long> ids = chunk.stream().map(Player::getId).toList();
+            Map<Long, List<PlayerScore24h>> rowsOf = new HashMap<>();
+            for (PlayerScore24h r : hourly.findByPlayerIdIn(ids)) rowsOf.computeIfAbsent(r.getPlayer().getId(), x -> new ArrayList<>()).add(r);
+            Set<LocalDate> dates = new HashSet<>();
+            for (Player p : chunk) dates.add(hourStart.atZone(ZoneId.of(p.getCountry().getTimezone())).toLocalDate());
+            Map<String, PlayerScoreDaily> dayOf = new HashMap<>();
+            for (PlayerScoreDaily d : daily.findByPlayerIdInAndRecordDateIn(ids, dates)) dayOf.put(d.getPlayer().getId() + "|" + d.getRecordDate(), d);
+            for (Player p : chunk) {
+                long score = p.getCurrentScore();
+                List<PlayerScore24h> rows = rowsOf.getOrDefault(p.getId(), List.of());
+                // 점수가 바뀐 시간만 기록한다(행이 바뀌었어도 점수는 같을 수 있다: 닉네임 변경 등)
+                PlayerScore24h prev = null;
+                for (PlayerScore24h r : rows) if (r.getRecordedAt().isBefore(hourStart) && (prev == null || r.getRecordedAt().isAfter(prev.getRecordedAt()))) prev = r;
+                if (prev != null && prev.getCurrentScore() == score) continue;
+                ZoneId zone = ZoneId.of(p.getCountry().getTimezone());
+                int slot = hourStart.atZone(zone).getHour();
+                // 새 칸은 값을 채운 뒤에 저장한다(recorded_at 등은 NOT NULL)
+                PlayerScore24h row = rows.stream().filter(r -> r.getHourSlot() == slot).findFirst().orElse(null);
+                if (row == null) row = new PlayerScore24h(p, slot);
+                row.overwrite(hourStart, score);
+                if (row.getId() == null) hourly.save(row);
+                LocalDate date = hourStart.atZone(zone).toLocalDate();
+                PlayerScoreDaily day = dayOf.computeIfAbsent(p.getId() + "|" + date, x -> new PlayerScoreDaily(p, date));
+                day.overwrite(score);
+                if (day.getId() == null) daily.save(day);
+                written++;
+            }
+            hourly.flush(); // 바뀐 칸은 묶어서 저장된다(hibernate.jdbc.batch_size)
         }
         return written;
     }
+
+    /** 기록할 때 한 번에 읽고 쓰는 플레이어 수(IN 목록 길이) */
+    private static final int CHUNK = 500;
 
     // ---------------------------------------------------------------- 조회
 

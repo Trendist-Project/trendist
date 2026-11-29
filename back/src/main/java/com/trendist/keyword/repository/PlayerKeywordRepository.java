@@ -20,6 +20,11 @@ public interface PlayerKeywordRepository extends JpaRepository<PlayerKeyword, Lo
     /** 이 플레이어가 가진(만료된 행 포함) 보관함 행 중 주어진 키워드의 것(구슬 여러 개를 한꺼번에 처리할 때 한 번에 읽는다) */
     List<PlayerKeyword> findByPlayerIdAndKeywordIdIn(Long playerId, java.util.Collection<Long> keywordIds);
 
+    /** 주어진 플레이어들 × 키워드들에 해당하는 행 [번호, 플레이어 번호, 키워드 번호](보관함 1분 저장이 이미 있는 행을 한 번에 찾는다) */
+    @org.springframework.data.jpa.repository.Query("select pk.id, pk.player.id, pk.keyword.id from PlayerKeyword pk where pk.player.id in :pids and pk.keyword.id in :kids")
+    List<Object[]> findIdsByPlayersAndKeywords(@org.springframework.data.repository.query.Param("pids") java.util.Collection<Long> pids,
+                                               @org.springframework.data.repository.query.Param("kids") java.util.Collection<Long> kids);
+
     @Query("""
             select pk from PlayerKeyword pk join fetch pk.keyword k join fetch k.keywordState
             where pk.player.id = :playerId and pk.expiresAt > :now and k.keywordState.id <> :bannedStateId

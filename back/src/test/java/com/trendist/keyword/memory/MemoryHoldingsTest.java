@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** 보관함을 메모리가 원천으로 쓰는 구현(trendist.memory-holdings=true)의 동작: 트랜잭션 롤백, 정상 종료 때 DB 저장. */
-@SpringBootTest(properties = "trendist.memory-holdings=true")
+@SpringBootTest
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 class MemoryHoldingsTest {

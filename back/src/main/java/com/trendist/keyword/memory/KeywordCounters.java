@@ -46,12 +46,15 @@ public final class KeywordCounters {
                     if (p[2] == 1) c.trend = p[3];
                 }
                 dirty.add(e.getKey());
+                touched.add(e.getKey());
             }
         }
     }
 
     private final Map<Long, Counters> map = new ConcurrentHashMap<>();
     private final Set<Long> dirty = ConcurrentHashMap.newKeySet();
+    /** 마지막으로 꺼낸 뒤 값이 바뀐 키워드(매시 활동 기록 대상을 고르는 데 쓴다. 키워드 행이 갱신되지 않아 updated_at으로는 알 수 없다) */
+    private final Set<Long> touched = ConcurrentHashMap.newKeySet();
 
     private Journal journal(boolean create) {
         if (!TransactionSynchronizationManager.isSynchronizationActive() || !TransactionSynchronizationManager.isActualTransactionActive()) return null;
@@ -117,6 +120,14 @@ public final class KeywordCounters {
             if (setTrend) c.trend = trend;
         }
         dirty.add(id);
+        touched.add(id);
+    }
+
+    /** 마지막으로 꺼낸 뒤 값이 바뀐 키워드 번호를 꺼내고 비운다 */
+    public Set<Long> drainTouched() {
+        Set<Long> out = new java.util.HashSet<>();
+        for (Long id : new ArrayList<>(touched)) if (touched.remove(id)) out.add(id);
+        return out;
     }
 
     // ---------------------------------------------------------------- DB에 저장

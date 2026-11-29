@@ -17,7 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** 키워드 카운터를 메모리가 원천으로 쓰는 구현(trendist.memory-counters=true): 트랜잭션 롤백, 1분 저장. 정적 INSTANCE가 다른 시험에 번지지 않게 끝나면 컨텍스트를 닫는다. */
 // 이 시험은 끝나면 컨텍스트를 닫는데, 2차 캐시의 캐시 관리자는 JVM 안에서 공유돼 닫으면 다른 컨텍스트의 캐시까지 닫히므로 이 컨텍스트는 2차 캐시를 쓰지 않는다
-@SpringBootTest(properties = {"trendist.memory-counters=true", "spring.jpa.properties.hibernate.cache.use_second_level_cache=false"})
+@SpringBootTest(properties = {"spring.jpa.properties.hibernate.cache.use_second_level_cache=false"})
 @ActiveProfiles("test")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class KeywordCountersTest {

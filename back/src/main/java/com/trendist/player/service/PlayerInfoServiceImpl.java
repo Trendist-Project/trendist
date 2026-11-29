@@ -28,6 +28,7 @@ public class PlayerInfoServiceImpl implements PlayerInfoService {
     private final com.trendist.keyword.holding.Holdings holdings;
     private final com.trendist.keyword.repository.KeywordRepository keywordRepo;
     private final com.trendist.keyword.repository.KeywordMergePartRepository mergeParts;
+    private final com.trendist.keyword.memory.MergeCatalog mergeCatalog;
     private final TitleRepository titles;
     private final ScoreHistoryService scoreHistory;
     private final RoomManager rooms;
@@ -67,7 +68,7 @@ public class PlayerInfoServiceImpl implements PlayerInfoService {
     /** 합성 키워드(4.44)는 구성 원본 이름을 띄어 써서 보여 준다. */
     private String displayText(com.trendist.keyword.entity.Keyword k) {
         if (!k.isMerged()) return k.getText();
-        var parts = com.trendist.keyword.support.MergeKey.sorted(keywordRepo.findAllById(mergeParts.findPartIds(k.getId())));
+        var parts = com.trendist.keyword.support.MergeKey.sorted(keywordRepo.findAllCached(mergeCatalog.partIds(k.getId())));
         return parts.isEmpty() ? k.getText() : com.trendist.keyword.support.MergeKey.display(parts);
     }
 

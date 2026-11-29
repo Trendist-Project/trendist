@@ -61,18 +61,18 @@ public class KeywordViewCounter {
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void flush() {
         if (pending.isEmpty()) return;
+        java.util.Map<Long, Long> drained = new java.util.HashMap<>();
         for (Long id : pending.keySet()) {
             AtomicLong a = pending.remove(id);
-            if (a == null) continue;
-            long n = a.get();
-            if (n == 0) continue;
-            try {
-                tx.executeWithoutResult(s -> keywords.addViewCount(id, n));
-            } catch (RuntimeException e) {
-                // 저장에 실패하면 다음 주기에 다시 더한다
-                pending.computeIfAbsent(id, k -> new AtomicLong()).addAndGet(n);
-                log.warn("keyword view count flush failed id={}", id, e);
-            }
+            if (a != null && a.get() != 0) drained.put(id, a.get());
+        }
+        if (drained.isEmpty()) return;
+        try {
+            tx.executeWithoutResult(s -> keywords.addCounts("view_count", drained)); // 키워드마다 트랜잭션·UPDATE를 하나씩 보내던 것을 한 번에
+        } catch (RuntimeException e) {
+            // 저장에 실패하면 다음 주기에 다시 더한다
+            drained.forEach((id, n) -> pending.computeIfAbsent(id, k -> new AtomicLong()).addAndGet(n));
+            log.warn("keyword view count flush failed ({} keywords)", drained.size(), e);
         }
     }
 

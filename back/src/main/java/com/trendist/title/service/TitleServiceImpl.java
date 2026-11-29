@@ -71,7 +71,31 @@ public class TitleServiceImpl implements TitleService {
     /** 조건을 풀어 둔 칭호. target은 METRIC이면 기준값(gte), RANK면 순위(within). */
     private record Cond(Title title, String type, String metric, long target) {}
 
+    /** 칭호 조건은 시작할 때 시더가 맞춘 뒤 바뀌지 않는다: 1분 동안 메모리에 기억해 검사마다 titles를 읽지 않는다 */
+    private static final long COND_TTL_NANOS = 60_000_000_000L;
+    private volatile List<Cond> condCache;
+    private volatile long condAt;
+    /** 플레이어가 받은 칭호 번호(처음 검사할 때 한 번 읽고, 이 서버가 줄 때만 늘어난다: player_titles를 쓰는 곳은 grantAll뿐이다) */
+    private final Map<Long, Set<Long>> ownedCache = new java.util.concurrent.ConcurrentHashMap<>();
+
     private List<Cond> conditions() {
+        List<Cond> c = condCache;
+        if (c != null && System.nanoTime() - condAt < COND_TTL_NANOS) return c;
+        c = List.copyOf(readConditions());
+        condCache = c;
+        condAt = System.nanoTime();
+        return c;
+    }
+
+    private Set<Long> owned(long playerId) {
+        return ownedCache.computeIfAbsent(playerId, id -> {
+            Set<Long> set = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            for (PlayerTitle pt : playerTitles.findByPlayerId(id)) set.add(pt.getTitleId());
+            return set;
+        });
+    }
+
+    private List<Cond> readConditions() {
         List<Cond> out = new ArrayList<>();
         for (Title t : titles.findByEnabledTrueOrderBySortOrderAsc()) {
             // 테스트용 H2는 JSON 컬럼에 넣은 글을 따옴표를 이스케이프한 JSON 문자열로 돌려준다. 역슬래시를 빼고 읽는다
@@ -167,6 +191,14 @@ public class TitleServiceImpl implements TitleService {
         try { newTx.executeWithoutResult(st -> doCheck(playerId)); } catch (RuntimeException ex) { log.warn("title check {} failed", playerId, ex); }
     }
 
+    /** 커밋된 뒤에만 받은 것으로 기억한다(롤백되면 다음 검사에서 다시 준다) */
+    private static void rememberOwnedAfterCommit(Set<Long> owned, long titleId) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) { owned.add(titleId); return; }
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+            @Override public void afterCommit() { owned.add(titleId); }
+        });
+    }
+
     @jakarta.annotation.PreDestroy
     void stopChecker() { checker.shutdownNow(); }
 
@@ -214,16 +246,17 @@ public class TitleServiceImpl implements TitleService {
 
     private void grantAll(Player p, List<Cond> reached) {
         if (reached.isEmpty()) return;
-        Set<Long> owned = new HashSet<>();
-        for (PlayerTitle pt : playerTitles.findByPlayerId(p.getId())) owned.add(pt.getTitleId());
+        Set<Long> owned = owned(p.getId()); // 메모리: 이미 받은 칭호만 남으면 DB를 치지 않는다
         for (Cond c : reached) {
             long id = c.title().getId();
             if (owned.contains(id)) continue;
             try {
                 playerTitles.saveAndFlush(new PlayerTitle(p.getId(), id));
             } catch (DataIntegrityViolationException dup) {
-                continue; // 동시에 두 번 검사했다. 이미 받았다
+                owned.add(id); // 동시에 두 번 검사했다. 이미 받았다
+                continue;
             }
+            rememberOwnedAfterCommit(owned, id);
             // 새로 얻어도 자동으로 활성화하지 않는다(4.10). 알림만 보낸다
             events.publishEvent(new GameEvents.TitleGranted(p.getCountry().getId(), p.getId(), id,
                     c.title().name(Lang.ofLocale(p.getCountry().getDefaultLocale())), c.title().description(Lang.ofLocale(p.getCountry().getDefaultLocale()))));

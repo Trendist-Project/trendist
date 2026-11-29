@@ -537,7 +537,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
       mineEdits.current++;
       const fresh = await api.myKeywords(); // 합성된 것·사라진 것을 서버 값으로 한 번에 맞춘다
       setMine((prev) => reconcileMine(prev, fresh));
-      if (last) onMerged({ ...last, player: r.player }, true); // 점수·소리만 반영한다. 합성 한 건마다 뜨는 알림 팝업은 띄우지 않고 결과 창이 대신 보여 준다
+      if (last) onMerged({ ...last, gained: r.results.reduce((n, x) => n + x.gained, 0), player: r.player }, true); // 점수·소리만 반영한다. 합성 한 건마다 뜨는 알림 팝업은 띄우지 않고 결과 창이 대신 보여 준다
       if (r.results.length === 0) onError(t('merge.autoNone'));
       else setAutoReport(r);
     } catch (e) {

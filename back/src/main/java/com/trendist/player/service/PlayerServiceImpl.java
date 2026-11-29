@@ -21,6 +21,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class PlayerServiceImpl implements PlayerService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PlayerServiceImpl.class);
     private final PlayerRepository players;
     private final UserRepository users;
     private final CountryService countries;
@@ -52,8 +54,19 @@ public class PlayerServiceImpl implements PlayerService {
         User u = users.findById(userId).orElseThrow(() -> ApiException.unauthorized("NO_USER"));
         Long countryId = u.getCountry() != null ? u.getCountry().getId()
                 : countries.requireOpen(CountryService.DEFAULT_COUNTRY).getId();
-        return players.findByUserIdAndCountryId(userId, countryId);
+        // (사용자, 나라) → 플레이어 번호는 바뀌지 않는다(플레이어 행을 지우지 않는다): 번호를 기억해 두고 엔티티는 2차 캐시로 읽는다
+        Long known = playerIdOf.get(userId + ":" + countryId);
+        if (known != null) {
+            Optional<Player> p = players.findById(known);
+            if (p.isPresent()) return p;
+        }
+        Optional<Player> found = players.findByUserIdAndCountryId(userId, countryId);
+        found.ifPresent(p -> playerIdOf.put(userId + ":" + countryId, p.getId()));
+        return found;
     }
+
+    /** (사용자 번호:나라 번호) → 플레이어 번호 */
+    private final java.util.Map<String, Long> playerIdOf = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     @Transactional
@@ -163,28 +176,35 @@ public class PlayerServiceImpl implements PlayerService {
         });
     }
 
+    // 콤보·불꽃 끄기·무승부·사망은 메모리 수치만 고친다(DB는 1분마다 저장). 예전에는 건마다 UPDATE를 쳐서, 같은 순간 그 플레이어를 잠근 잃기·빼앗기가 끝나기를 기다렸다
+
     @Override
-    @Transactional
     public void recordCombo(long playerId, int combo) {
-        if (players.raiseMaxCombo(playerId, combo) > 0) events.publishEvent(new GameEvents.TitleCheck(playerId)); // 칭호(4.10)
+        var mem = com.trendist.player.memory.PlayerCounters.INSTANCE;
+        int r = mem == null ? -1 : mem.raiseIfLoaded(playerId, com.trendist.player.memory.PlayerCounters.MAX_COMBO, combo);
+        boolean raised = r >= 0 ? r == 1 : players.findById(playerId).map(p -> p.raiseMaxCombo(combo)).orElse(false);
+        if (raised) events.publishEvent(new GameEvents.TitleCheck(playerId)); // 칭호(4.10)
     }
 
     @Override
-    @Transactional
-    public void recordFlameOut(long playerId) {
-        if (players.incrementFlameOutCount(playerId) > 0) events.publishEvent(new GameEvents.TitleCheck(playerId)); // 칭호(4.10)
-    }
+    public void recordFlameOut(long playerId) { addCounter(playerId, com.trendist.player.memory.PlayerCounters.FLAME_OUT, Player::incFlameOut); } // 칭호(4.10)
 
     @Override
-    @Transactional
-    public void recordTie(long playerId) {
-        if (players.incrementTieCount(playerId) > 0) events.publishEvent(new GameEvents.TitleCheck(playerId)); // 칭호(4.10)
-    }
+    public void recordTie(long playerId) { addCounter(playerId, com.trendist.player.memory.PlayerCounters.TIE, Player::incTie); } // 칭호(4.10)
 
     @Override
-    @Transactional
-    public void recordDefeat(long playerId) {
-        if (players.incrementDeathCount(playerId) > 0) events.publishEvent(new GameEvents.TitleCheck(playerId)); // 칭호(4.31)
+    public void recordDefeat(long playerId) { addCounter(playerId, com.trendist.player.memory.PlayerCounters.DEATH, Player::incDeath); } // 칭호(4.31)
+
+    /** 누적 수치 +1: 메모리에 있으면 바로, 없으면 플레이어를 한 번 읽어(메모리를 채우며) 더한다. 그리고 칭호를 검사한다 */
+    private void addCounter(long playerId, int field, java.util.function.Consumer<Player> viaEntity) {
+        var mem = com.trendist.player.memory.PlayerCounters.INSTANCE;
+        boolean done = mem != null && mem.addIfLoaded(playerId, field, 1);
+        if (!done) {
+            Optional<Player> p = players.findById(playerId);
+            if (p.isEmpty()) return;
+            viaEntity.accept(p.get());
+        }
+        events.publishEvent(new GameEvents.TitleCheck(playerId));
     }
 
     @Override
@@ -238,6 +258,32 @@ public class PlayerServiceImpl implements PlayerService {
                 p.getLevel(), p.getHoldCount()));
         events.publishEvent(new GameEvents.TitleCheck(p.getId())); // 추가·레벨·보유 수·점수가 바뀌었을 수 있다(4.10)
         return score;
+    }
+
+    @Override
+    public void recomputeLockedAll(java.util.Collection<Long> playerIds, boolean fixHoldCount) {
+        List<Long> sorted = new java.util.ArrayList<>(new java.util.TreeSet<>(playerIds)); // 번호 순으로 잠근다(교착 방지)
+        for (int i = 0; i < sorted.size(); i += RECOMPUTE_CHUNK) {
+            List<Long> part = sorted.subList(i, Math.min(sorted.size(), i + RECOMPUTE_CHUNK));
+            try {
+                // 수치와 보관함이 메모리라 재합산은 DB를 거의 치지 않는다: 플레이어마다 트랜잭션을 열던 것을 묶음마다 하나로
+                tx.executeWithoutResult(s -> { for (Long id : part) lockedRecompute(id, fixHoldCount); });
+            } catch (RuntimeException e) {
+                log.warn("recompute chunk failed; retrying one by one", e);
+                for (Long id : part) {
+                    try { tx.executeWithoutResult(s -> lockedRecompute(id, fixHoldCount)); } catch (RuntimeException ex) { log.warn("recompute {} failed", id, ex); }
+                }
+            }
+        }
+    }
+
+    private static final int RECOMPUTE_CHUNK = 100;
+
+    private void lockedRecompute(long playerId, boolean fixHoldCount) {
+        players.findByIdForUpdate(playerId).ifPresent(p -> {
+            if (fixHoldCount) p.setHoldCount((int) holdings.countUnexpired(p.getId(), Instant.now(clock)));
+            recompute(p);
+        });
     }
 
     @Override

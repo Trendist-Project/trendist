@@ -29,6 +29,7 @@ class KeywordPlusConcurrencyTest {
     @Autowired MockMvc mvc;
     @Autowired KeywordRepository keywords;
     @Autowired JdbcTemplate jdbc;
+    @Autowired com.trendist.keyword.holding.MemoryHoldings holdings; // 보관함은 메모리가 원천: DB 행을 세기 전에 바뀐 것을 저장시킨다
     /** 테스트 클래스들이 같은 DB를 공유하므로 닉네임이 겹치지 않게 번호를 붙인다 */
     private static final AtomicInteger SEQ = new AtomicInteger(10_000 + (int) (System.nanoTime() % 50_000));
 
@@ -62,6 +63,7 @@ class KeywordPlusConcurrencyTest {
         }
 
         var k = keywords.findByCountryIdAndNormalized(1L, text).orElseThrow();
+        holdings.flushToDb();
         Long holderRows = jdbc.queryForObject("select count(*) from player_keywords where keyword_id = ?", Long.class, k.getId());
         assertThat(holderRows).isEqualTo(12);
         assertThat(k.getHolderCount()).isEqualTo(12);

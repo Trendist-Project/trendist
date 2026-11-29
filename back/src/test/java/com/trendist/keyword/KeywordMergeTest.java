@@ -33,6 +33,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 class KeywordMergeTest {
+    @Autowired jakarta.persistence.EntityManagerFactory emf; // DB를 직접 고친 뒤 키워드 엔티티 캐시를 비운다(2차 캐시가 켜져 있다)
     @Autowired MockMvc mvc;
     @Autowired KeywordService keywordService;
     @Autowired KeywordRepository keywords;
@@ -279,6 +280,19 @@ class KeywordMergeTest {
         assertThat(keywordService.autoMerge(me.userId(), ids).results().size()).isLessThanOrEqualTo(1);
     }
 
+    /** 글자 수 합이 20을 넘는 짝은 못 지으므로, 긴 재료(12자)는 짧은 재료(4자)와만 짝이 된다: 어떤 섞임에서도 가능한 짝(6쌍)을 모두 만든다 */
+    @Test
+    void autoMergePairsLongWithShortSoNoPairIsMissed() throws Exception {
+        List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < 6; i++) { names.add("긴재료가나다라마바사" + (char) ('가' + i) + "아"); names.add("짧" + (char) ('가' + i) + "재료"); }
+        for (String n : names) active(n);
+        Me me = player("합성러긴짧");
+        for (String n : names) plus(me, n);
+        var r = keywordService.autoMerge(me.userId(), names.stream().map(this::idOf).toList());
+        assertThat(r.results()).hasSize(6);
+        assertThat(r.unpaired()).isZero();
+    }
+
     /** 자동 합성을 실패·보너스·합성 키워드끼리 포함해 여러 번 돌려도 보관함과 보유 수·구성이 어긋나지 않는다 */
     @Test
     void autoMergeKeepsBoxConsistentAcrossRepeatedRounds() throws Exception {
@@ -502,6 +516,7 @@ class KeywordMergeTest {
         long target = idOf("분리합가");
         // 외부 유지 기간이 끝났고 목록에서 빠졌다고 치고 💤로 내린다(가진 사람은 이 플레이어 1명뿐이라 3명 미만)
         jdbc.update("update keywords set external_until = ? where id = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(5)), target);
+        emf.getCache().evict(com.trendist.keyword.entity.Keyword.class);
         assertThat(keywordService.expireExternal(DataSource.GOOGLE, java.util.Set.of())).isPositive();
         var left = box(me);
         assertThat(left).hasSize(1);
