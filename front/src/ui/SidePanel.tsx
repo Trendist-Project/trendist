@@ -8,7 +8,7 @@ import { remaining, shortLeft, STATE_BADGE } from './keywordFormat';
 import { fmtNumber, t } from '../i18n';
 import { getLang } from '../country';
 import { PlayerSearch } from './PlayerSearch';
-import { DEFAULT_GRADE_MINS, starLabel, tierOf } from './mergeFormat';
+import { starLabel, tierOfStars } from './mergeFormat';
 import { ScrollRow } from './ScrollRow';
 import { visibleInterval } from './visibleInterval';
 import { mineBus } from './mineBus';
@@ -186,9 +186,8 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
   const [expanded, setExpanded] = useState(false);
   const sideRef = useRef<HTMLElement>(null);
   const [sort, setSort] = useState<SortState>(loadSort);
-  const [mins, setMins] = useState<number[]>(DEFAULT_GRADE_MINS); // 카드 등급 기준(4.42)
   const [fail, setFail] = useState<{ per: number; max: number } | null>(null); // 합성 실패 확률 기준(성당 %, 상한 %)
-  useEffect(() => { api.keywordGrades().then((g) => { if (Array.isArray(g.mins) && g.mins.length === 5) setMins(g.mins); if (typeof g.mergeFailPerStar === 'number') setFail({ per: g.mergeFailPerStar, max: g.mergeFailMax }); }).catch(() => { /* 기본 기준 */ }); }, []);
+  useEffect(() => { api.keywordGrades().then((g) => { if (typeof g.mergeFailPerStar === 'number') setFail({ per: g.mergeFailPerStar, max: g.mergeFailMax }); }).catch(() => { /* 기본 기준 */ }); }, []);
   const [starFilter, setStarFilter] = useState(loadStars);
   const starCounts = useMemo(() => {
     const m = new Map<number, number>();
@@ -671,7 +670,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
                 const id = k.keywordId;
                 const role = source == null ? null : id === source ? 'source' : reasonFor(id) ? 'bad' : 'ok';
                 return (
-                  <MineCard key={id} k={k} mins={mins} role={role} reason={role === 'bad' ? reasonFor(id) : null}
+                  <MineCard key={id} k={k} role={role} reason={role === 'bad' ? reasonFor(id) : null}
                             failPct={role === 'ok' && fail && source != null && mineById.get(source) ? Math.min(fail.max, fail.per * (mineById.get(source)!.stars + k.stars)) : null}
                             over={drag?.over === id}
                             fresh={fresh?.id === id ? (fresh.bonus ? 'bonus' : 'yes') : null}
@@ -707,8 +706,8 @@ type Fx = 'yes' | 'bonus' | null;
  * 합성 키워드(4.44)는 이름 앞에 ★이 붙는다(4성 이상은 ★4). 이름이 구성 원본을 띄어 쓴 것이라 구성을 따로 적지 않는다. 오른쪽 [🔗]는 합성 모드를 켠다.
  * role: 합성 모드·드래그 중의 역할(source 출발 · ok 합칠 수 있음 · bad 합칠 수 없음, reason에 이유).
  */
-const MineCard = memo(function MineCard({ k, mins, role, reason, failPct, over, fresh, mode, tick, queuedAt, onOpen, onLink, onLinkDown, onPick, onDragStart }: {
-  k: MyKeyword; mins: number[]; role: 'source' | 'ok' | 'bad' | null; reason: string | null; failPct: number | null; over: boolean; fresh: Fx; mode: boolean;
+const MineCard = memo(function MineCard({ k, role, reason, failPct, over, fresh, mode, tick, queuedAt, onOpen, onLink, onLinkDown, onPick, onDragStart }: {
+  k: MyKeyword; role: 'source' | 'ok' | 'bad' | null; reason: string | null; failPct: number | null; over: boolean; fresh: Fx; mode: boolean;
   queuedAt: number | null; // 합성 진행 중에 눌러 둔 순서(1부터). 없으면 null
   tick: number; // 30초마다 바뀌는 값: 남은 시간 게이지를 다시 계산하게 한다(memo가 이 값이 바뀔 때만 다시 그린다)
   onOpen(k: MyKeyword): void; onLink(k: MyKeyword): void; onLinkDown(e: ReactPointerEvent, k: MyKeyword): void; onPick(k: MyKeyword): void; onDragStart(e: ReactPointerEvent, k: MyKeyword): void;
@@ -718,7 +717,7 @@ const MineCard = memo(function MineCard({ k, mins, role, reason, failPct, over, 
   const total = Math.max(new Date(k.expiresAt).getTime() - new Date(k.plusedAt).getTime(), left, 1);
   const ratio = Math.max(0, Math.min(1, left / total));
   const tone = left < 3_600_000 ? 'urgent' : ratio < 0.5 ? 'mid' : 'ok';
-  const tier = tierOf(k.trendValue, mins);
+  const tier = tierOfStars(k.merged ? k.stars : 1); // 등급은 별 개수로(일반 키워드는 1성)
   const hasStars = k.merged || k.state === '활성';
   const lf = shortLeft(k.expiresAt);
   const cls = ['mine-item', 'mine-card', tone, `tier${tier}`, k.merged && 'merged', role && `merge-${role}`, over && 'merge-over',

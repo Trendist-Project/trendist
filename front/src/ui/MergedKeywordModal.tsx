@@ -6,7 +6,7 @@ import { ActivityChart } from './ActivityChart';
 import { GeminiIcon } from './GeminiIcon';
 import { HoldGauge, KeywordActions, KeywordDetail } from './KeywordModal';
 import { STATE_BADGE } from './keywordFormat';
-import { DEFAULT_GRADE_MINS, tierOf } from './mergeFormat';
+import { tierOfStars } from './mergeFormat';
 import { Modal } from './Modal';
 import { fmtNumber, t } from '../i18n';
 
@@ -38,8 +38,6 @@ export function MergedKeywordModal({ keywordId, onClose, onPlused, onError, onSh
   // 활동 그래프: 넓고 높은 화면에서만 처음부터 펼친다(좁은 폰에서는 접어 두어 팝업이 화면을 넘지 않게). 접혀 있는 동안은 불러오지도 않는다
   const [chartOpen, setChartOpen] = useState(() => { try { return window.matchMedia('(min-width: 761px) and (min-height: 720px)').matches; } catch { return true; } });
   const narrow = (() => { try { return window.matchMedia('(max-width: 760px), (max-height: 600px)').matches; } catch { return false; } })();
-  const [mins, setMins] = useState<number[]>(DEFAULT_GRADE_MINS); // 등급 기준(4.42): 보관함 카드와 같은 색·이름을 쓴다
-  useEffect(() => { api.keywordGrades().then((g) => { if (Array.isArray(g.mins) && g.mins.length === 5) setMins(g.mins); }).catch(() => { /* 기본 기준 */ }); }, []);
 
   // 구성 원본이 빠져 성이 바뀌었거나 합성 키워드가 사라졌다: 창을 닫고 알린다
   const gone = useCallback(() => { onClose(); onError(t('merge.gone')); }, [onClose, onError]);
@@ -67,7 +65,7 @@ export function MergedKeywordModal({ keywordId, onClose, onPlused, onError, onSh
   // 점수 구성: 구성 원본 점수의 합 × 별 개수. 💤 원본은 0점으로 보인다
   const partScore = (p: KeywordCard) => (p.state === '활성' ? p.trendValue : 0);
   const partsTotal = detail ? detail.parts.reduce((n, p) => n + partScore(p), 0) : 0;
-  const tier = detail ? tierOf(detail.trendValue, mins) : 0;
+  const tier = detail ? tierOfStars(detail.stars) : 0; // 등급은 별 개수로
 
   return (
     <Modal title={detail ? detail.text : t('merge.detailTitle')} onClose={onClose} className="keyword-modal merged-modal"

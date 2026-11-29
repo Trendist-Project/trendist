@@ -68,8 +68,8 @@ public final class KeywordDtos {
     /** 활동 그래프. range: 24h / 7d / 30d / 180d, timezone: 나라 시간대. */
     public record Activity(String range, String timezone, List<ActivityPoint> points, long searchCount, long addCount, long holders) {}
 
-    /** 보관함 카드 등급 기준(4.42): normalMax는 노멀 등급의 끝(일반 키워드 1개의 최고 점수), mins는 레어·에픽·유니크·레전드리·신화의 최소 점수. */
-    public record GradeInfo(long normalMax, List<Long> mins, double mergeFailPerStar, double mergeFailMax) {}
+    /** 합성 실패 확률 기준(4.44): 성당 %와 상한 %. 카드 등급(4.42)은 별 개수로 정해 서버 기준이 필요 없다(화면이 계산한다). */
+    public record GradeInfo(double mergeFailPerStar, double mergeFailMax) {}
 
     public record PlusRequest(@jakarta.validation.constraints.NotBlank String text) {}
 }

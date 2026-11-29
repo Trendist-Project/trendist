@@ -467,21 +467,13 @@ class KeywordMergeTest {
     }
 
     @Test
-    void gradeBaseIsTheHighestScoreOfASingleKeyword() throws Exception {
-        // 노멀의 끝 = 설정 keyword_grade_base(기본 70: 예전 '일반 키워드 하나의 최고점'과 같은 값), 그 위 등급은 배수
+    void gradesEndpointOnlyGivesMergeFailRulesBecauseCardGradeFollowsStars() throws Exception {
+        // 카드 등급은 별 개수로 정해 화면이 계산한다(노멀 1성~, 레어 3성~ …): 서버는 합성 실패 확률 기준만 준다
         Me me = player("등급러");
         mvc.perform(get("/api/keywords/grades").header("Authorization", "Bearer " + me.token())).andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.normalMax").value(70))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[0]").value(71))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[1]").value(140))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[4]").value(1120));
-        settings.update(1, SettingKeys.KEYWORD_GRADE_BASE, "100");
-        try {
-            mvc.perform(get("/api/keywords/grades").header("Authorization", "Bearer " + me.token())).andExpect(status().isOk())
-                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins[0]").value(101)); // 기준 점수 설정을 따른다
-        } finally {
-            settings.update(1, SettingKeys.KEYWORD_GRADE_BASE, "70");
-        }
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mergeFailPerStar").value(0.0)) // 이 시험은 실패 확률을 0으로 두고 시작한다
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mergeFailMax").value(90.0))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mins").doesNotExist());
     }
 
     @Test

@@ -14,8 +14,6 @@ public final class SettingKeys {
     public static final String ACTIVATE_HOLDERS = "activate_holders";
     /** 키워드 점수(4.8): 🔥 키워드를 가진 사람 한 명당 더하는 점수 */
     public static final String KEYWORD_POINTS_PER_HOLDER = "keyword_points_per_holder";
-    /** 카드 등급(4.42)의 기준 점수: 노멀의 끝(이 점수를 넘으면 레어, 2·4·8·16배가 에픽·유니크·레전드리·신화) */
-    public static final String KEYWORD_GRADE_BASE = "keyword_grade_base";
     public static final String KEYWORD_LENGTH_BONUS_PER_CHAR = "keyword_length_bonus_per_char";
     public static final String MERGE_ENABLED = "merge_enabled";
     public static final String MERGE_EXPIRE_HOURS = "merge_expire_hours";
@@ -158,7 +156,6 @@ public final class SettingKeys {
             new Def(ACTIVATE_HOLDERS, "3", 1, 1000, "🔥활성 전환 인원"),
             // 키워드 합성(4.44): 글자 수 가점과 합성 규칙. 점수에는 상한이 없다
             new Def(KEYWORD_POINTS_PER_HOLDER, "1", 0, 1000, "보유자당 점수: 🔥 키워드를 가진 사람 한 명당 키워드 점수에 더하는 점수(× 소스 가중치)"),
-            new Def(KEYWORD_GRADE_BASE, "70", 1, 1000000, "카드 등급 기준 점수: 이 점수를 넘으면 레어, 2·4·8·16배부터 에픽·유니크·레전드리·신화"),
             new Def(KEYWORD_LENGTH_BONUS_PER_CHAR, "1", 0, 100, "키워드 글자 수 가점: 공백을 뺀 글자 하나당 🔥 키워드 점수에 더하는 점수(0이면 끔)"),
             new Def(MERGE_ENABLED, "1", 0, 1, "키워드 합성 켜기(1) / 끄기(0)"),
             new Def(MERGE_EXPIRE_HOURS, "24", 1, 720, "합성 키워드 유지 시간(합성한 시점부터, 몇 성이든 같다)"),
@@ -320,7 +317,7 @@ public final class SettingKeys {
     }
     static {
         // 각 그룹 안의 나열 순서가 관리자 화면에 보이는 순서다(settings.sort_order). 비슷한 설정끼리 붙여 적는다
-        group("트렌드·키워드", KEYWORD_POINTS_PER_HOLDER, KEYWORD_LENGTH_BONUS_PER_CHAR, KEYWORD_GRADE_BASE,           // 키워드 점수 식·카드 등급
+        group("트렌드·키워드", KEYWORD_POINTS_PER_HOLDER, KEYWORD_LENGTH_BONUS_PER_CHAR,                           // 키워드 점수 식
                 ACTIVATE_HOLDERS, PLUS_TTL_HOURS,                                                                           // 키워드 상태·수명
                 EXTERNAL_CONFIRM_HEAT, EXTERNAL_HOLD_HOURS);                                                                // 외부 소스
         group("합성", MERGE_ENABLED, MERGE_EXPIRE_HOURS, MERGE_BONUS_BASE_PERCENT, MERGE_BONUS_DECAY_PERCENT, MERGE_BONUS_MIN_PERCENT, MERGE_FAIL_PER_STAR_PERCENT, MERGE_FAIL_MAX_PERCENT);
@@ -398,7 +395,7 @@ public final class SettingKeys {
         unit("겹", POISON_MAX_STACKS, SLOW_MAX_STACKS);
         unit("개/1000×1000px", ORB_DENSITY);
         unit("개/10000×10000px", SAFE_ZONE_DENSITY);
-        unit("점", KEYWORD_LENGTH_BONUS_PER_CHAR, KEYWORD_POINTS_PER_HOLDER, KEYWORD_GRADE_BASE, EXP_SCORE_CAP, SCORE_CAP);
+        unit("점", KEYWORD_LENGTH_BONUS_PER_CHAR, KEYWORD_POINTS_PER_HOLDER, EXP_SCORE_CAP, SCORE_CAP);
         unit("EXP", EXP_PER_PLUS, ATTACK_EXP, KILL_EXP);
         unit("레벨", CUSTOMIZE_UNLOCK_LEVEL);
         unit("콤보", COMBO_FLAME_AT);

@@ -73,9 +73,9 @@ export interface MyKeyword {
 }
 
 /** 합성 키워드의 구성 원본 한 개(4.44) */
-/** 보관함 카드 등급 기준(4.42): normalMax는 노멀 등급의 끝, mins는 레어·에픽·유니크·레전드리·신화의 최소 점수 */
+/** 합성 실패 확률 기준(4.44): 성당 %와 상한 %. (카드 등급은 별 개수로 정해 서버 기준이 필요 없다, 4.42) */
 /** mergeFailPerStar·mergeFailMax: 합성 실패 확률(%) = min(최대, 성당 확률 × 결과 성) */
-export interface GradeInfo { normalMax: number; mins: number[]; mergeFailPerStar: number; mergeFailMax: number }
+export interface GradeInfo { mergeFailPerStar: number; mergeFailMax: number }
 
 export interface MergedPart { keywordId: number; text: string; state: KeywordState; trendValue: number }
 
