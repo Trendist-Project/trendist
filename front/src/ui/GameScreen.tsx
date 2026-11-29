@@ -45,7 +45,7 @@ import { PerfHud, perfHudEnabled } from './PerfHud';
 import { PingBadge } from './PingBadge';
 import { setPing } from './pingStore';
 import { visibleInterval } from './visibleInterval';
-import { Tutorial, tutorialDone, markTutorialDone, type TutorialApi } from './Tutorial';
+import { Tutorial, tutorialDone, markTutorialDone, firstPlusSeen, markFirstPlus, type TutorialApi } from './Tutorial';
 import { playSfx, soundAudible, soundState, subscribeSound, unlockAudio } from '../game/sound';
 import { SoundPanel } from './SoundPanel';
 import { startSoundSync } from '../game/soundSync';
@@ -193,12 +193,18 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   useMultiTouchClicks(); // 조이스틱을 쥔 채 다른 손가락으로 누르는 모든 화면 버튼이 눌리게
   // 메뉴·리더보드·조작 설명을 열면 도구 덩어리를 맨 위로(채팅·이모트보다 앞)
   useEffect(() => { if (menuOpen || showHelp || showLeaderboard) toolsLayer.front(); }, [menuOpen, showHelp, showLeaderboard]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [fillRequest, setFillRequest] = useState<{ text: string; key: number } | null>(null); // 튜토리얼이 입력칸에만 써 주는 글자(검색은 하지 않는다)
   const [searchRequest, setSearchRequest] = useState<{ text: string; key: number } | null>(null);
   const [chatLines, setChatLines] = useState<ChatLine[]>([]);
   const [feed, setFeed] = useState<FeedLine[]>([]); // 방 전체의 싸움 소식(4.41)
   // 첫 입장 튜토리얼(4.43): 처음 보는 사람(키워드도 레벨도 없음)에게만. 이미 키워드가 있으면 끝낸 것으로 친다
   const [tutorial, setTutorial] = useState(() => { if (tutorialDone()) return false; if (initialPlayer.holdCount > 0 || initialPlayer.level > 1) { markTutorialDone(); return false; } return true; });
   const tutorialApi = useRef<TutorialApi | null>(null);
+  const [closeSheetKey, setCloseSheetKey] = useState(0);
+  const onTutorialStep = useCallback((n: number) => {
+    arenaRef.current?.setBotHint(n === 3);
+    if (n === 3) { setCloseSheetKey(Date.now()); setOpenKeyword(null); } // 3단계(부딪히기): 아레나를 가리지 않게 검색·보관함 시트와 키워드 창을 닫는다
+  }, []);
   const bindTutorial = useCallback((a: TutorialApi) => { tutorialApi.current = a; }, []);
   const [snd, setSnd] = useState(soundState); // 효과음·배경음 켜짐(4.39)
   useEffect(() => { const sync = () => setSnd(soundState()); sync(); const off = subscribeSound(sync); const un = unlockAudio(); const stopSync = startSoundSync(); return () => { off(); un(); stopSync(); }; }, []);
@@ -401,6 +407,10 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
     setPlayer(p);
     if (gained > 0) arenaRef.current?.floatText(`+${gained}`);
     playSfx('plus'); tutorialApi.current?.event('plus');
+    if (!firstPlusSeen()) { // 처음 한 `+`: 원이 터지는 축하 연출
+      markFirstPlus(); playSfx('levelup');
+      arenaRef.current?.celebrate(t('side.firstPlusTitle'), t('side.firstPlusSub'));
+    }
   }, []);
   // 키워드 합성(4.44): 점수·보유 수를 서버 값으로 맞추고, 소리와 알림을 낸다(보관함 갱신·카드 연출은 SidePanel이 한다)
   const onMerged = useCallback((r: MergeResult, quiet = false) => { // quiet: 자동 합성의 마지막 결과. 점수·소리만 반영하고 알림 팝업은 띄우지 않는다(결과 창이 대신 보여 준다)
@@ -496,7 +506,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
           {status !== 'open' && <span className="warn">{status === 'connecting' ? t('gamescreen.connecting') : t('gamescreen.reconnecting')}</span>}
         </div>
         <KillFeed lines={feed} />
-        {tutorial && status === 'open' && !dead && <Tutorial position={() => arenaRef.current?.myPosition() ?? null} bind={bindTutorial} onClose={() => setTutorial(false)} onOpenSearch={() => { setSide(false); setSideRequest({ tab: 'search', key: Date.now() }); }} />}
+        {tutorial && status === 'open' && !dead && <Tutorial position={() => arenaRef.current?.myPosition() ?? null} bind={bindTutorial} onStep={onTutorialStep} onFill={(text) => setFillRequest({ text, key: Date.now() })} onClose={() => setTutorial(false)} onOpenSearch={() => { setSide(false); setSideRequest({ tab: 'search', key: Date.now() }); }} />}
         {targetCard !== null && (
           <TargetCard entityNo={targetCard} following={followUi === targetCard} touchKey={targetTouch} read={readTarget} onClose={closeTargetCard}
                       onDetail={() => { const e = targetCard; setInfoBot(arenaRef.current?.botInfo(e) ?? null); setInfoLook(arenaRef.current?.entityInfo(e)?.look ?? null); setInfoEntity(e); }}
@@ -663,7 +673,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
         </div>
       </div>
       <SidePanel onPlused={onPlused} onMerged={onMerged} refreshKey={refreshKey} onError={showToast} onHide={hideSide}
-                 onOpenKeyword={setOpenKeyword} onSharePlayer={sharePlayer} searchRequest={searchRequest} openRequest={sideRequest} />
+                 onOpenKeyword={setOpenKeyword} onSharePlayer={sharePlayer} searchRequest={searchRequest} fillRequest={fillRequest} closeRequest={closeSheetKey} openRequest={sideRequest} />
       {infoEntity !== null && (
         <PlayerInfoModal entityNo={infoEntity} bot={infoBot} look={infoLook} onClose={() => setInfoEntity(null)}
                          onOpenKeyword={(id, merged) => { setInfoEntity(null); setOpenKeyword(id, merged); }} onNotice={showToast} onShare={sharePlayer} />

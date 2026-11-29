@@ -28,6 +28,10 @@ public class KeywordController {
         return service.search(user.userId(), q);
     }
 
+    /** 첫 입장 튜토리얼: 입력칸에 채워 줄 짧은 🔥활성 키워드 하나(4.43). */
+    @GetMapping("/keywords/tutorial")
+    public KeywordDtos.TutorialKeyword tutorial(@AuthenticationPrincipal AuthUser user) { return service.tutorialKeyword(user.userId()); }
+
     @PostMapping("/keywords/plus")
     public KeywordDtos.PlusResult plus(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody KeywordDtos.PlusRequest req) {
         return service.plus(user.userId(), req.text());

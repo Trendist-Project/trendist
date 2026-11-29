@@ -4,7 +4,7 @@ import { getAdminCountry } from './adminCountry';
 import type { UiPrefsResponse } from './types';
 import type { ThemeConfig } from '../game/theme/ThemeLayer';
 import type {
-  WheelStatus, WheelSpinResult, Activity, ActivityRange, PlayerCard, PlayerHit, PopularityResult, ScoreHistory, ScoreRange, CommentItem, CommentPage, GuideArticle, GuideCategory, KeywordCard, GradeInfo, Me, MyKeyword, MergePreview, MergeResult, AutoMergeResult, MergedDetail, Notice, PlayerSummary, 
+  WheelStatus, WheelSpinResult, Activity, ActivityRange, PlayerCard, PlayerHit, PopularityResult, ScoreHistory, ScoreRange, CommentItem, CommentPage, GuideArticle, GuideCategory, KeywordCard, GradeInfo, TutorialKeyword, Me, MyKeyword, MergePreview, MergeResult, AutoMergeResult, MergedDetail, Notice, PlayerSummary, 
   AiCommentPage, AiCommentRow, EmergencyNotice, Look, LevelBadge, PixelArtData, ProfileBox, ProfileSave, ShareCardCreated, PlusResult, RankingEntry, SearchResult, TitleBox, TokenResponse, VoteResult, SkillInfo, KeybindingsResponse } from './types';
 
 /** 소리 설정(4.39): 켜짐과 음량(0~100) */
@@ -184,6 +184,7 @@ export const api = {
   mergedActivity: (id: number, range: ActivityRange) => request<Activity>('GET', `/api/keywords/merged/${id}/activity?range=${range}`),
   /** 자랑하기 카드 공유 주소(4.24). 서버가 지금 값으로 저장하고 주소를 준다. 같은 값이면 같은 주소 */
   createShareCard: () => request<ShareCardCreated>('POST', '/api/share-cards'),
+  tutorialKeyword: () => request<TutorialKeyword>('GET', '/api/keywords/tutorial'),
   keywordGrades: () => request<GradeInfo>('GET', '/api/keywords/grades'),
   keyword: (id: number) => request<KeywordCard>('GET', `/api/keywords/${id}`),
   /** AI 한 줄 설명이 맞지 않다는 갱신 요청(4.12) */

@@ -1,5 +1,6 @@
 /** 게임 화면(GameScreen)의 이 브라우저에만 기억하는 선택(미니맵·리더보드·채팅·조작 설명·오른쪽 영역)과 연결 품질 단계. */
 
+import { tutorialDone } from './Tutorial';
 import { notifyPrefs } from '../prefsBus';
 
 /** 작은 화면(모바일, 가로 모드 폰 포함). 저장된 선택이 없을 때의 기본값을 화면을 덜 가리는 쪽으로 정하는 데 쓴다. */
@@ -39,7 +40,7 @@ export function saveRevealPref(on: boolean) {
 /** 리더보드 켜짐 여부도 이 브라우저에만 기억한다. 기본값은 켜짐, 모바일은 화면을 가리지 않게 꺼짐. */
 const LEADERBOARD_KEY = 'trendist.leaderboard';
 export function loadLeaderboardPref() {
-  try { const v = localStorage.getItem(LEADERBOARD_KEY); return v === null ? !isSmallScreen() : v !== '0'; } catch { return !isSmallScreen(); }
+  try { const v = localStorage.getItem(LEADERBOARD_KEY); return v === null ? !isSmallScreen() && tutorialDone() : v !== '0'; } catch { return !isSmallScreen(); }
 }
 export function saveLeaderboardPref(visible: boolean) {
   try { localStorage.setItem(LEADERBOARD_KEY, visible ? '1' : '0'); } catch { /* 무시 */ }
@@ -62,7 +63,7 @@ export function saveChatView(v: ChatView) {
 const HELP_KEY = 'trendist.help';
 export function loadHelpPref() {
   // 모바일은 조작 설명 카드가 화면을 많이 가려서 처음에도 접어 둔다([?]로 펼친다)
-  try { const v = localStorage.getItem(HELP_KEY); return v === null ? !isSmallScreen() : v !== '0'; } catch { return !isSmallScreen(); }
+  try { const v = localStorage.getItem(HELP_KEY); return v === null ? !isSmallScreen() && tutorialDone() : v !== '0'; } catch { return false; }
 }
 export function saveHelpPref(open: boolean) {
   try { localStorage.setItem(HELP_KEY, open ? '1' : '0'); } catch { /* 무시 */ }

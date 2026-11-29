@@ -891,6 +891,7 @@ export class Arena {
     this.drawEmotes(ctx, now);
     this.hp.drawPops(ctx, now, this.zoom, (e, t) => (this.camouflaged(e, t) ? null : this.entityPos(e, t)));
     this.drawInvincibles(ctx, now);
+    this.drawBotHint(ctx, now);
     this.drawStealthTimer(ctx, now);
     this.drawHiddenWarning(ctx, now);
     this.drawFollowMark(ctx, now);
@@ -1387,6 +1388,38 @@ export class Arena {
     ctx.strokeText(label, pos.x, y);
     ctx.fillStyle = '#d8ccff';
     ctx.fillText(label, pos.x, y);
+    ctx.restore();
+  }
+
+  private botHint = false;
+  /** 첫 입장 튜토리얼 3단계(부딪혀 보기): 가장 가까운 봇을 깜빡이는 고리로 알려 준다 */
+  setBotHint(on: boolean) { this.botHint = on; }
+  /** 첫 `+`를 했을 때: 내 원에서 터지는 축하 연출 */
+  celebrate(title: string, sub: string) {
+    const me = { x: this.me.x, y: this.me.y, r: this.me.r };
+    this.hitFx.flash('255,209,102', 500, 0.3); this.hitFx.punch(0.06, 320);
+    this.hitFx.burst(me.x, me.y, me.r, '#ffd166', 28); this.hitFx.burst(me.x, me.y, me.r, '#ffffff', 16);
+    this.hitFx.announce(title, '#ffd166', sub);
+  }
+  private drawBotHint(ctx: CanvasRenderingContext2D, now: number) {
+    if (!this.botHint || !this.me.initialized) return;
+    let best: { x: number; y: number; r: number } | null = null, bd = Infinity;
+    for (const [e, n] of this.names) {
+      if (!n.bot || e === this.me.e) continue;
+      const pos = this.entityPos(e, now); if (!pos) continue;
+      const d = Math.hypot(pos.x - this.me.x, pos.y - this.me.y);
+      if (d < bd) { bd = d; best = pos; }
+    }
+    if (!best) return;
+    const z = this.zoom, pulse = this.reducedMotion ? 1 : 0.5 + 0.5 * Math.sin(now / 220);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,209,102,${0.55 + 0.4 * pulse})`; ctx.lineWidth = 4 / z; ctx.setLineDash([10 / z, 8 / z]);
+    ctx.beginPath(); ctx.arc(best.x, best.y, best.r + (10 + 6 * pulse) / z, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    const fs = 16 / z; ctx.font = `800 ${fs}px "Noto Sans KR", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.lineWidth = fs / 5; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.fillStyle = '#ffd166';
+    const label = tr('arena.hintBot'), y = best.y + best.r + (18 + 6 * pulse) / z;
+    ctx.strokeText(label, best.x, y); ctx.fillText(label, best.x, y);
     ctx.restore();
   }
 

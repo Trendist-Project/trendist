@@ -29,6 +29,10 @@ interface Props {
   onSharePlayer?(playerId: number, nickname: string): void;
   /** 채팅의 #키워드를 누르면 검색창에 넣고 검색한다(4.13). */
   searchRequest: { text: string; key: number } | null;
+  /** 입력칸에만 글자를 채운다(튜토리얼): 검색은 사용자가 직접 한다 */
+  fillRequest?: { text: string; key: number } | null;
+  /** 값이 바뀌면 모바일·가로 폰의 시트를 접는다(튜토리얼 3단계) */
+  closeRequest?: number;
   /** PC: 이 영역을 숨긴다(탭 줄 오른쪽 ▶ 버튼). 숨기면 아레나 오른쪽 가장자리의 탭으로 다시 연다 */
   onHide?(): void;
   /** 모바일 메뉴에서 [검색]·[보관함]을 눌렀다: 그 탭으로 시트를 연다(모바일은 시트가 평소에는 숨어 있다) */
@@ -166,7 +170,7 @@ function ResizeHandle({ sideRef }: { sideRef: React.RefObject<HTMLElement | null
               onKeyDown={onKey} onDoubleClick={reset} />;
 }
 
-function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword, onSharePlayer, searchRequest, openRequest, onHide }: Props) {
+function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword, onSharePlayer, searchRequest, fillRequest, closeRequest, openRequest, onHide }: Props) {
   const layer = useLayer('side');
   const [tab, setTab] = useState<Tab>('search');
   const [q, setQ] = useState('');
@@ -420,6 +424,13 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchRequest]);
 
+  useEffect(() => { if (closeRequest) setExpanded(false); }, [closeRequest]);
+  useEffect(() => {
+    if (!fillRequest) return;
+    setTab('search');
+    setQ(fillRequest.text);
+  }, [fillRequest]);
+
   // 보관함 개수를 탭 글자 옆에 늘 보이려고, 어느 탭이든 불러온다(처음·바뀔 때마다, 그리고 1분마다: 24시간이 지나 사라지는 키워드가 있다)
   // 구슬 결과가 알려 준 변화(새로 얻음·만료 갱신)는 목록만 직접 고친다. 목록에 없는 카드의 갱신(합성 키워드로 가진 경우 등)은 어긋날 수 있어 모아서 한 번 다시 읽는다
   const mineRef = useRef<MyKeyword[]>([]);
@@ -592,6 +603,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
             <button className="primary" disabled={busy}>{t('side.searchBtn')}</button>
           </form>
           {notice && <p className="muted">{notice}</p>}
+          {!card && !notice && <p className="muted search-hint">{t('side.searchHint')}</p>}
           {card && (
             <div className="card">
               <div className="card-head">
@@ -617,7 +629,10 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
 
       {mineMounted && (
         <div className="tab-body" style={tab === 'mine' ? undefined : { display: 'none' }}>
-          {mine.length === 0 ? <p className="muted">{t('side.noneYet')}</p> : (<>
+          {mine.length === 0 ? (
+            <div className="empty-state"><p className="muted">{t('side.noneYet')}</p>
+              <button className="primary" onClick={() => setTab('search')}>{t('side.noneYetGo')}</button></div>
+          ) : (<>
             <div className="sort-bar">
               {/* 기준을 누르면 그 기준으로, 이미 고른 기준을 다시 누르면 방향을 바꾼다 */}
               <ScrollRow className="sort-chips" role="group" aria-label={t('side.sortGroup')}>

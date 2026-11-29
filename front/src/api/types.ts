@@ -75,6 +75,7 @@ export interface MyKeyword {
 /** 합성 키워드의 구성 원본 한 개(4.44) */
 /** 합성 실패 확률 기준(4.44): 성당 %와 상한 %. (카드 등급은 별 개수로 정해 서버 기준이 필요 없다, 4.42) */
 /** mergeFailPerStar·mergeFailMax: 합성 실패 확률(%) = min(최대, 성당 확률 × 결과 성) */
+export interface TutorialKeyword { text: string | null }
 export interface GradeInfo { mergeFailPerStar: number; mergeFailMax: number }
 
 export interface MergedPart { keywordId: number; text: string; state: KeywordState; trendValue: number }

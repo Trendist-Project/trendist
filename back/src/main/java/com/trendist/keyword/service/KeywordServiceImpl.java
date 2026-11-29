@@ -77,6 +77,34 @@ public class KeywordServiceImpl implements KeywordService {
 
     // ---------------------------------------------------------------- 검색
 
+    private record ShortestActive(List<String> texts, long at) {}
+    private final Map<Long, ShortestActive> shortestCache = new ConcurrentHashMap<>();
+
+    @Override
+    @Transactional(readOnly = true)
+    public KeywordDtos.TutorialKeyword tutorialKeyword(long userId) {
+        var country = playerService.requireCurrent(userId).getCountry();
+        long countryId = country.getId();
+        String fixed = com.trendist.seed.TutorialKeywordSeeder.textFor(country.getCode()); // 튜토리얼용으로 둔 키워드(트랜디스트)가 🔥활성이면 그것을
+        if (fixed != null && keywords.findByCountryIdAndNormalized(countryId, KeywordNormalizer.normalize(fixed)).filter(k -> isState(k, CodeTables.KW_ACTIVE)).isPresent())
+            return new KeywordDtos.TutorialKeyword(fixed);
+        long now = System.currentTimeMillis();
+        ShortestActive c = shortestCache.get(countryId);
+        if (c == null || now - c.at() > ACTIVE_IDS_TTL_MS * 12) { // 1분 동안 모아 둔다(튜토리얼은 신규 입장마다 한 번)
+            List<String> texts = new ArrayList<>();
+            int min = Integer.MAX_VALUE;
+            for (Object[] r : keywords.findCatalogRows(countryId, codes.keywordStateId(CodeTables.KW_ACTIVE))) {
+                String t = (String) r[1];
+                int len = t.codePointCount(0, t.length());
+                if (len < min) { min = len; texts.clear(); }
+                if (len == min) texts.add(t);
+            }
+            c = new ShortestActive(texts, now);
+            shortestCache.put(countryId, c);
+        }
+        return new KeywordDtos.TutorialKeyword(c.texts().isEmpty() ? null : c.texts().get(ThreadLocalRandom.current().nextInt(c.texts().size())));
+    }
+
     @Override
     @Transactional
     public KeywordDtos.SearchResult search(long userId, String q) {

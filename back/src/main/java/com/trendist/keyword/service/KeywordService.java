@@ -11,6 +11,9 @@ import java.util.Set;
 public interface KeywordService {
     KeywordDtos.SearchResult search(long userId, String q);
 
+    /** 첫 입장 튜토리얼용: 나라마다 둔 튜토리얼 키워드(트랜디스트 / Trendist), 없으면 🔥활성 중 가장 짧은 것 하나(그것도 없으면 text=null) */
+    KeywordDtos.TutorialKeyword tutorialKeyword(long userId);
+
     KeywordDtos.PlusResult plus(long userId, String rawText);
 
     List<KeywordDtos.MyKeyword> myKeywords(long userId);

@@ -12,6 +12,8 @@ public final class KeywordDtos {
                               long holderCount, long addCount, long searchCount,
                               long viewCount, boolean plusedByMe, Instant myExpiresAt, String aiComment, boolean aiCommentRequested) {}
 
+    /** 첫 입장 튜토리얼이 입력칸에 채워 줄 키워드(🔥활성 중 가장 짧은 것 하나, 없으면 text=null) */
+    public record TutorialKeyword(String text) {}
     public record SearchResult(String status, KeywordCard keyword) {}
 
     /** 보관함 한 줄. merged면 합성 키워드(4.44): stars는 성, parts는 구성 원본(1성) 키워드. */
