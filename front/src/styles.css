@@ -186,7 +186,7 @@ input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px soli
 .rich-text { line-height: 1.6; }
 .rich-text p, .rich-text ul, .rich-text ol { margin: 8px 0 0; }
 .rich-text ul, .rich-text ol { padding-left: 20px; }
-.minimap-toggle[aria-pressed="false"], .leaderboard-toggle[aria-pressed="false"], .chat-toggle[aria-pressed="false"] { color: var(--muted); }
+.minimap-toggle[aria-pressed="false"], .leaderboard-toggle[aria-pressed="false"], .chat-toggle[aria-pressed="false"], .reveal-toggle[aria-pressed="false"] { color: var(--muted); }
 kbd { font: inherit; font-size: 0.75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
 .arena { transition: filter 0.8s ease; }
 /* 죽음(4.31): 마지막 장면이 흑백으로 어두워지고 그 자리에 머문다 */
@@ -1260,9 +1260,14 @@ button.link-back:hover { color: var(--text); }
 .notify-stack > .orb-reveal .orb-miss { font-size: 1.2rem; }
 .notify-stack > .orb-reveal .small { font-size: 0.72rem; }
 @media (max-width: 760px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
-  .notify-stack > .orb-reveal { min-width: 140px; max-width: min(220px, 100%); padding: 6px 12px 8px; }
-  .notify-stack > .orb-reveal .orb-keyword strong { font-size: 0.95rem; }
-  .notify-stack > .orb-reveal .orb-title { font-size: 0.72rem; }
+  .notify-stack > .orb-reveal { min-width: 110px; max-width: min(190px, 100%); padding: 4px 10px 6px; border-radius: 10px; }
+  .notify-stack > .orb-reveal .orb-keyword { margin: 1px 0; gap: 5px; }
+  .notify-stack > .orb-reveal .orb-keyword strong { font-size: 0.82rem; }
+  .notify-stack > .orb-reveal .orb-tag { margin-right: 0; padding: 0 5px; font-size: 0.6rem; }
+  .notify-stack > .orb-reveal .orb-meta { gap: 5px; }
+  .notify-stack > .orb-reveal .orb-meta .orb-gain, .notify-stack > .orb-reveal .orb-meta .orb-lostscore, .notify-stack > .orb-reveal .orb-meta .orb-holders, .notify-stack > .orb-reveal .orb-meta .orb-who { font-size: 0.68rem; }
+  .notify-stack > .orb-reveal .orb-meta .badge { font-size: 0.6rem; padding: 0 5px; }
+  .notify-stack > .orb-reveal .orb-title { font-size: 0.68rem; }
   .notify-stack > .orb-reveal .orb-gain { font-size: 0.8rem; }
   .notify-stack > .orb-reveal .orb-miss { font-size: 1.05rem; }
   .notify-stack > .orb-reveal .small { font-size: 0.66rem; }
@@ -1282,9 +1287,9 @@ button.link-back:hover { color: var(--text); }
 }
 
 /* 위쪽 켜기/끄기 버튼(미니맵·리더보드·채팅)은 켜져 있으면(활성) 초록 윤곽과 밝은 글자, 꺼져 있으면(비활성) 흐리게 보여 상태가 바로 보인다 */
-.arena-tools .minimap-toggle, .arena-tools .leaderboard-toggle, .arena-tools .chat-toggle { transition: opacity 0.12s, border-color 0.12s, background 0.12s; }
-.arena-tools .minimap-toggle[aria-pressed="true"], .arena-tools .leaderboard-toggle[aria-pressed="true"], .arena-tools .chat-toggle[aria-pressed="true"] { border-color: var(--accent); color: #d8fff0; background: rgba(63,182,139,0.16); }
-.arena-tools .minimap-toggle[aria-pressed="false"], .arena-tools .leaderboard-toggle[aria-pressed="false"], .arena-tools .chat-toggle[aria-pressed="false"] { opacity: 0.55; }
+.arena-tools .minimap-toggle, .arena-tools .leaderboard-toggle, .arena-tools .chat-toggle, .arena-tools .reveal-toggle { transition: opacity 0.12s, border-color 0.12s, background 0.12s; }
+.arena-tools .minimap-toggle[aria-pressed="true"], .arena-tools .leaderboard-toggle[aria-pressed="true"], .arena-tools .chat-toggle[aria-pressed="true"], .arena-tools .reveal-toggle[aria-pressed="true"] { border-color: var(--accent); color: #d8fff0; background: rgba(63,182,139,0.16); }
+.arena-tools .minimap-toggle[aria-pressed="false"], .arena-tools .leaderboard-toggle[aria-pressed="false"], .arena-tools .chat-toggle[aria-pressed="false"], .arena-tools .reveal-toggle[aria-pressed="false"] { opacity: 0.55; }
 
 /* 가로 모드 오른쪽 위: 검색(🔍)·보관함(📦) 버튼을 메뉴(☰) 버튼과 같은 크기로 */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
@@ -2329,3 +2334,8 @@ button.link-back:hover { color: var(--text); }
   .merged-part .kw-stats div { padding: 6px 8px; }
   .merged-part .kw-stats dt, .merged-part .kw-stats dd { font-size: 0.74rem; }
 }
+
+/* 태그(획득·잃음…)와 키워드는 한 줄: 길면 키워드만 말줄임 */
+.orb-reveal .orb-keyword:has(.orb-tag) { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; }
+.orb-reveal .orb-keyword:has(.orb-tag) strong { display: block; min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; }
+.orb-reveal .orb-keyword .orb-tag { flex: none; margin-right: 0; vertical-align: baseline; }

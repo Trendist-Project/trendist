@@ -27,6 +27,15 @@ export function saveMinimapPref(visible: boolean) {
   notifyPrefs();
 }
 
+/** 키워드 알림 카드(얻음·잃음·뺏음) 표시 여부. 기본값은 켜짐. 이 브라우저에만 기억한다. */
+const REVEAL_KEY = 'trendist.reveal';
+export function loadRevealPref() {
+  try { return localStorage.getItem(REVEAL_KEY) !== '0'; } catch { return true; }
+}
+export function saveRevealPref(on: boolean) {
+  try { localStorage.setItem(REVEAL_KEY, on ? '1' : '0'); } catch { /* 무시 */ }
+}
+
 /** 리더보드 켜짐 여부도 이 브라우저에만 기억한다. 기본값은 켜짐, 모바일은 화면을 가리지 않게 꺼짐. */
 const LEADERBOARD_KEY = 'trendist.leaderboard';
 export function loadLeaderboardPref() {

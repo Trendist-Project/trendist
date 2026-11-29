@@ -30,7 +30,7 @@ import { SkillWindow } from './SkillWindow';
 import { BottomBar } from './BottomBar';
 import { WheelModal } from './WheelModal';
 import { successToast } from './toast';
-import { loadSideHidden, saveSideHidden, loadSideWidth, loadSideHeight, loadMinimapPref, saveMinimapPref, loadLeaderboardPref, saveLeaderboardPref, loadChatView, saveChatView, loadHelpPref, saveHelpPref, saveSideSize, applySideVars, type ChatView } from './gamePrefs';
+import { loadSideHidden, saveSideHidden, loadSideWidth, loadSideHeight, loadMinimapPref, saveMinimapPref, loadLeaderboardPref, saveLeaderboardPref, loadChatView, saveChatView, loadHelpPref, saveHelpPref, loadRevealPref, saveRevealPref, saveSideSize, applySideVars, type ChatView } from './gamePrefs';
 import { startUiSync } from './uiSync';
 import { LayersProvider, useLayer } from './layers';
 import { useMultiTouchClicks } from './touchPress';
@@ -150,7 +150,15 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const [wheelReady, setWheelReady] = useState(false); // 돌림판을 지금 돌릴 수 있다(메뉴에 빨간 점)
   const [orbReveal, setOrbReveal] = useState<{ result: RevealResult; key: number } | null>(null);
   // 키워드를 얻거나 잃은 결과 카드(구슬·빼앗기·빼앗김·봇)는 모두 이 한 곳으로 띄운다
+  const [showRevealOn, setShowRevealOn] = useState(loadRevealPref); // 이 알림 카드를 띄울지(툴바·메뉴에서 켜고 끈다)
+  const revealOnRef = useRef(showRevealOn);
+  useEffect(() => { revealOnRef.current = showRevealOn; saveRevealPref(showRevealOn); if (!showRevealOn) setOrbReveal(null); }, [showRevealOn]);
+  // 구슬 결과(gameMessages)는 showReveal을 거치지 않고 이 setter로 직접 띄우므로, 알림을 끈 동안은 카드를 새로 띄우는 호출을 여기서도 막는다(지우는 호출은 통과)
+  const setOrbRevealGuarded = useCallback<typeof setOrbReveal>((v) => {
+    setOrbReveal((cur) => { const next = typeof v === 'function' ? v(cur) : v; return next !== null && !revealOnRef.current ? cur : next; });
+  }, []);
   const showReveal = useCallback((result: RevealResult) => {
+    if (!revealOnRef.current) return;
     const key = performance.now();
     setOrbReveal({ result, key });
     window.setTimeout(() => setOrbReveal((cur) => (cur?.key === key ? null : cur)), ORB_REVEAL_MS);
@@ -295,7 +303,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
     const ctx: GameMessageContext = {
       arena, conn, sess, skillLock, toLine, hookedUntilRef, myEntityRef, showReveal, showTitleAlert, showToast, flashSkill, applyEmergency,
       setPlayer, setOnline, setBots, setMonsterNote, setMyBossDmg, setKicked, setMyHp, setSkillOn, setDead, setMyCombo, setHit, setDash, setSkillCd, setSkillActive,
-      setHookedUntil, setSlots, setRefreshKey, setOrbReveal, setPingMs: setPing, setChatLines, setFeed, tutorialEvent: (e) => tutorialApi.current?.event(e),
+      setHookedUntil, setSlots, setRefreshKey, setOrbReveal: setOrbRevealGuarded, setPingMs: setPing, setChatLines, setFeed, tutorialEvent: (e) => tutorialApi.current?.event(e),
     }; // 메시지는 연결이 열린 뒤에야 오므로 conn을 만든 다음에 묶어도 된다
     sendEmoteRef.current = (code: string) => { if (sess.ready) conn.send({ type: 'emote', code }); };
     // 대시(4.27): 쿨타임·움직이는 중인지는 서버가 보고, 시작하면 {type: 'dash'}로 알려 온다
@@ -520,6 +528,8 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
             <button onClick={() => setPanel('guide')} aria-label={t('gamescreen.guide')}>📖 <span className="tool-label">{t('gamescreen.guide')}</span></button>
             <button className="minimap-toggle" aria-label={t('gamescreen.minimap')} aria-pressed={showMinimap} onClick={() => setShowMinimap((v) => !v)}
                     title={t('gamescreen.minimapTitle')}>🗺 <span className="tool-label">{t('gamescreen.minimap')}</span> </button>
+            <button className="reveal-toggle" aria-label={t('gamescreen.reveal')} aria-pressed={showRevealOn} onClick={() => setShowRevealOn((v) => !v)}
+                    title={t('gamescreen.revealTitle')}>🔔 <span className="tool-label">{t('gamescreen.reveal')}</span> </button>
             <button className="leaderboard-toggle" aria-label={t('gamescreen.leaderboard')} aria-pressed={showLeaderboard} onClick={() => setShowLeaderboard((v) => !v)}
                     title={t('gamescreen.leaderboardTitle')}>🏆 <span className="tool-label">{t('gamescreen.leaderboard')}</span> </button>
             <button className="chat-toggle" aria-label={t('gamescreen.chat')} aria-pressed={chatView !== 'off'} onClick={() => setChatView((v) => (v === 'off' ? 'open' : 'off'))}
@@ -557,6 +567,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
               <div className="mobile-menu-sep" />
               {([
                 ['🗺', t('gamescreen.minimap'), showMinimap, () => setShowMinimap((v) => !v)],
+                ['🔔', t('gamescreen.reveal'), showRevealOn, () => setShowRevealOn((v) => !v)],
                 ['🏆', t('gamescreen.leaderboard'), showLeaderboard, () => setShowLeaderboard((v) => !v)],
                 ['💬', t('gamescreen.chat'), chatView !== 'off', () => setChatView((v) => (v === 'off' ? 'open' : 'off'))],
                 ['❔', t('gamescreen.help'), showHelp, () => setShowHelp((v) => !v)],

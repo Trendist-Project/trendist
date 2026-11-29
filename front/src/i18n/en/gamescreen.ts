@@ -72,6 +72,8 @@ export default {
   minimap: 'Minimap',
   minimapTitle: 'Show/hide minimap (click the minimap or press M to enlarge)',
   leaderboard: 'Leaderboard',
+  reveal: 'Alerts',
+  revealTitle: 'Show/hide keyword gain/loss alerts',
   leaderboardTitle: 'Show/hide leaderboard',
   chat: 'Chat',
   chatTitle: 'Show/hide chat',

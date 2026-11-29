@@ -73,8 +73,10 @@ export function OrbReveal({ result }: { result: RevealResult }) {
   if (result.status === 'LOST' && (result.lostCount ?? 0) > 1) { // 독 스택으로 한 번에 여러 개를 잃었다: 개수만 크게 보여 준다(어떤 키워드인지는 보여 주지 않는다)
     return (
       <div className="orb-reveal muted-reveal miss-reveal" role="status" aria-live="polite">
-        <p className="orb-title"><Tag kind={result.kind} />{result.lostLabel ?? t('gamescreen.lostTitle')}</p>
-        <p className="orb-keyword"><strong>{t('gamescreen.wipeCount', { n: result.lostCount ?? 0 })}</strong></p>
+        {result.kind
+          ? <p className="orb-keyword"><Tag kind={result.kind} /><strong>{t('gamescreen.wipeCount', { n: result.lostCount ?? 0 })}</strong></p> // 태그가 있으면 멘트 없이 태그 옆에 값만(2줄)
+          : <><p className="orb-title">{result.lostLabel ?? t('gamescreen.lostTitle')}</p>
+            <p className="orb-keyword"><strong>{t('gamescreen.wipeCount', { n: result.lostCount ?? 0 })}</strong></p></>}
         <p className="orb-meta">
           {result.who && <span className="orb-who">👤 {result.who}</span>}
           {!!result.gained && <span className="orb-lostscore">{t('gamescreen.orbLostScore', { n: result.gained })}</span>}
@@ -86,8 +88,10 @@ export function OrbReveal({ result }: { result: RevealResult }) {
   if (result.status === 'LOST') {
     return (
       <div className="orb-reveal muted-reveal miss-reveal" role="status" aria-live="polite">
-        <p className="orb-title"><Tag kind={result.kind} />{result.lostLabel ?? t('gamescreen.orbLost')}</p>
-        <p className="orb-keyword"><strong title={result.text}>{result.text}</strong></p>
+        {result.kind
+          ? <p className="orb-keyword"><Tag kind={result.kind} /><strong title={result.text}>{result.text}</strong></p>
+          : <><p className="orb-title">{result.lostLabel ?? t('gamescreen.orbLost')}</p>
+            <p className="orb-keyword"><strong title={result.text}>{result.text}</strong></p></>}
         <p className="orb-meta">
           {result.state && <span className="badge">{STATE_BADGE[result.state] ?? result.state}</span>}
           {result.holderCount !== undefined && <span className="orb-holders">👥 {t('side.holders', { n: fmtNumber(result.holderCount) })}</span>}
@@ -99,10 +103,13 @@ export function OrbReveal({ result }: { result: RevealResult }) {
     );
   }
   const gained = result.status === 'GAINED';
+  const tagKind = result.kind ?? (gained ? 'GAIN' : undefined); // 구슬로 얻은 것도 '획득' 태그 옆에 키워드를 한 줄로
   return (
     <div className={gained ? 'orb-reveal' : 'orb-reveal muted-reveal'} role="status" aria-live="polite">
-      <p className="orb-title"><Tag kind={result.kind} />{gained ? t('gamescreen.orbGained') : t('gamescreen.orbRenewed')}</p>
-      <p className="orb-keyword"><strong title={result.text}>{result.text}</strong></p>
+      {tagKind
+        ? <p className="orb-keyword"><Tag kind={tagKind} /><strong title={result.text}>{result.text}</strong></p>
+        : <><p className="orb-title">{t('gamescreen.orbRenewed')}</p>
+          <p className="orb-keyword"><strong title={result.text}>{result.text}</strong></p></>}
       <p className="orb-meta">
         {result.state && <span className="badge">{STATE_BADGE[result.state] ?? result.state}</span>}
         {result.holderCount !== undefined && <span className="orb-holders">👥 {t('side.holders', { n: fmtNumber(result.holderCount) })}</span>}

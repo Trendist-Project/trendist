@@ -72,6 +72,8 @@ export default {
   minimap: '미니맵',
   minimapTitle: '미니맵 켜기/끄기 (미니맵을 누르거나 M 키: 크게 보기)',
   leaderboard: '리더보드',
+  reveal: '키워드 알림',
+  revealTitle: '키워드 얻음·잃음 알림 켜기/끄기',
   leaderboardTitle: '리더보드 켜기/끄기',
   chat: '채팅',
   chatTitle: '채팅 켜기/끄기',
