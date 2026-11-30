@@ -291,11 +291,11 @@ final class GuideSeed {
             // 222판: 스킬 수치를 설정값 자리({{설정이름}}, GuideValues)로 바꿨다
             java.util.Map.entry("skills/흡수", 4), java.util.Map.entry("skills/회복", 2), java.util.Map.entry("skills/무적", 2),
             java.util.Map.entry("skills/쇠창살", 3), java.util.Map.entry("skills/은신", 2), java.util.Map.entry("skills/정화", 4),
-            java.util.Map.entry("skills/스킬 한눈에 보기", 6), java.util.Map.entry("skills/반발", 3), java.util.Map.entry("skills/충격파", 5),
+            java.util.Map.entry("skills/스킬 한눈에 보기", 7), java.util.Map.entry("skills/반발", 3), java.util.Map.entry("skills/충격파", 5),
             java.util.Map.entry("skills/암흑", 7), java.util.Map.entry("skills/독", 5), java.util.Map.entry("skills/슬로우", 5),
             java.util.Map.entry("skills/스턴", 5), java.util.Map.entry("skills/화염구", 6), java.util.Map.entry("score-and-size/체력(HP)과 피해량, 불꽃 계산", 3),
-            java.util.Map.entry("boss/장로 거북이 (보스)", 2), java.util.Map.entry("skills/혼란", 2), java.util.Map.entry("skills/침묵", 2),
-            java.util.Map.entry("skills/속박", 2), java.util.Map.entry("skills/스킬 장착하기", 2), java.util.Map.entry("account/탈퇴하면 어떻게 되나요? 복구할 수 있나요?", 2),
+            java.util.Map.entry("boss/장로 거북이 (보스)", 3), java.util.Map.entry("skills/혼란", 2), java.util.Map.entry("skills/침묵", 2),
+            java.util.Map.entry("skills/속박", 2), java.util.Map.entry("skills/스킬 장착하기", 3), java.util.Map.entry("account/탈퇴하면 어떻게 되나요? 복구할 수 있나요?", 2),
             java.util.Map.entry("faq/자꾸 키워드를 빼앗겨요.", 2), java.util.Map.entry("score-and-size/연속 빼앗기와 불꽃", 2), java.util.Map.entry("getting-started/움직이기", 2), java.util.Map.entry("arena/🎡 돌림판", 2),
             java.util.Map.entry("score-and-size/유행도는 어떻게 계산하나요?", 2)); // 2판: 키워드 점수식에서 활동 인원을 뺐다(4.8 개정)
 
@@ -552,9 +552,9 @@ final class GuideSeed {
                     - 아직 레벨이 모자란 스킬은 버튼에 **🔒와 필요한 레벨**이 보여요. 레벨이 되면 "스킬을 쓸 수 있어요!" 안내가 떠요.
                     - 스킬마다 **쿨타임**이 있어요. 쓰면 버튼에 남은 초가 보이고, 새로고침해도 쿨타임은 이어져요.
                     - PC는 버튼에 마우스를 올리면 설명과 쿨타임, 지금 쓸 수 있는지가 카드로 보여요.
-                    - 스킬은 **네 종류**예요. **공격**(쇠창살·독·화염구·충격파·흡수: 직접 키워드를 빼앗거나 잃게 해요. **맞힐 때마다 콤보가 +1**이에요. 공격 증폭·광폭화는 내 힘을 키워요), **방어**(무적·반발·피해 감소·보호막: 막거나 밀어내거나 피해를 줄여요), **CC**(암흑·스턴·슬로우·속박·침묵·혼란: 시야·움직임·스킬을 방해해요), **유틸**(대시·은신·회복·정화)이에요. 스킬창과 스킬 버튼의 색깔로도 구분돼요.
-                    - **쇠창살·반발·충격파·슬로우·스턴·화염구·흡수·독·암흑·속박·침묵·혼란은 세이프존 안에서는 쓸 수 없어요.** 무적·은신·대시·정화·회복은 쓸 수 있어요.
-                    - 반발·충격파·흡수의 **사거리는 내 원 가장자리에서 화면에 보이는 길이**가 기준이라 원이 작아도 커도 화면에서 비슷한 길이로 나가요. 쇠창살·투사체(슬로우·스턴·독·암흑·속박·침묵·혼란)·화염구는 **겨눈 방향으로 내 화면의 끝까지** 나가요.
+                    - 스킬은 **네 종류**예요. **공격**(쇠창살·독·화염구·충격파·흡수·장판·터지는 총알: 직접 키워드를 빼앗거나 잃게 해요. **맞힐 때마다 콤보가 +1**이에요. 공격 증폭·광폭화는 내 힘을 키워요), **방어**(무적·반발·피해 감소·보호막: 막거나 밀어내거나 피해를 줄여요), **CC**(암흑·스턴·슬로우·속박·침묵·혼란: 시야·움직임·스킬을 방해해요), **유틸**(대시·은신·회복·정화)이에요. 스킬창과 스킬 버튼의 색깔로도 구분돼요.
+                    - **쇠창살·반발·충격파·슬로우·스턴·화염구·흡수·독·암흑·속박·침묵·혼란·장판·터지는 총알은 세이프존 안에서는 쓸 수 없어요.** 무적·은신·대시·정화·회복은 쓸 수 있어요.
+                    - 반발·충격파·흡수의 **사거리는 내 원 가장자리에서 화면에 보이는 길이**가 기준이라 원이 작아도 커도 화면에서 비슷한 길이로 나가요. 쇠창살·투사체(슬로우·스턴·독·암흑·속박·침묵·혼란·터지는 총알)·화염구는 **겨눈 방향으로 내 화면의 끝까지** 나가요.
 
                     > 레벨은 현재 유행도에 **1레벨당 1점**씩만 더해져요(원 크기에는 거의 영향이 없어요). 스킬을 쓸 수 있게 하는 열쇠예요. 각 스킬이 내 화면과 상대 화면에서 어떻게 보이는지는 아래 글마다 움직이는 그림으로 볼 수 있어요.""",
                     "Skills at a glance", """
@@ -567,28 +567,28 @@ final class GuideSeed {
                     - Skills you haven't unlocked yet show a **🔒 and the level you need** on the button. When you reach it, a "You can now use a skill!" notice appears.
                     - Each skill has a **cooldown**. After using one, the button shows the seconds left, and it carries over even if you refresh.
                     - On PC, hover a button to see its description, cooldown and whether it is ready.
-                    - Skills come in **four types**: **Attack** (Hook, Poison, Fireball, Shockwave, Absorb: they directly take or make you lose keywords; **each hit gives +1 combo**. Empower and Berserk make you stronger), **Defense** (Invincible, Repel, Damage Reduction, Barrier: block, push away or cut damage), **CC** (Darkness, Stun, Slow, Root, Silence, Confuse: they disrupt sight, movement or skills) and **Utility** (Dash, Stealth, Heal, Cleanse). The colors of the skill window and buttons tell them apart.
-                    - **Hook, Repel, Shockwave, Slow, Stun, Fireball, Absorb, Poison, Darkness, Root, Silence and Confuse can't be used inside safe zones.** Invincible, Stealth, Dash, Cleanse and Heal can be used.
+                    - Skills come in **four types**: **Attack** (Hook, Poison, Fireball, Shockwave, Absorb, Zone, Bursting Bullet: they directly take or make you lose keywords; **each hit gives +1 combo**. Empower and Berserk make you stronger), **Defense** (Invincible, Repel, Damage Reduction, Barrier: block, push away or cut damage), **CC** (Darkness, Stun, Slow, Root, Silence, Confuse: they disrupt sight, movement or skills) and **Utility** (Dash, Stealth, Heal, Cleanse). The colors of the skill window and buttons tell them apart.
+                    - **Hook, Repel, Shockwave, Slow, Stun, Fireball, Absorb, Poison, Darkness, Root, Silence, Confuse, Zone and Bursting Bullet can't be used inside safe zones.** Invincible, Stealth, Dash, Cleanse and Heal can be used.
                     - The **range of Hook, Repel, Shockwave, Slow, Stun, Fireball, Absorb, Poison, Darkness, Root, Silence and Confuse is measured as a length on your screen from your circle's edge**, so it looks about the same whether your circle is small or large.
 
                     > Your level adds just **1 point per level** to your trend score (barely changing circle size). It is the key that unlocks skills. Each article below shows, with a moving picture, how the skill looks on your screen and on the other player's screen."""),
             new Added("skills", "스킬 장착하기", """
-                    스킬은 **장착 칸 4개**에 끼운 것만 쓸 수 있어요([[아이콘 dash]]는 늘 쓸 수 있어요). 칸은 처음부터 모두 열려 있고, 레벨이 돼서 풀린 스킬만 끼울 수 있어요. **K 키**나 아래 가운데 줄의 스킬창 버튼으로 **스킬창**을 열어요.
+                    스킬은 **장착 칸 5개**에 끼운 것만 쓸 수 있어요([[아이콘 dash]]는 늘 쓸 수 있어요). 칸은 처음부터 모두 열려 있고, 레벨이 돼서 풀린 스킬만 끼울 수 있어요. **K 키**나 아래 가운데 줄의 스킬창 버튼으로 **스킬창**을 열어요.
 
                     - **칸에 넣기**: 오른쪽 목록에서 스킬을 누르면 칸들이 **노랗게 강조되어** 놓을 자리를 알려 줘요. 원하는 칸을 누르면 그 칸에 들어가고, 강조와 선택이 모두 사라져요. 고른 스킬이 이미 있던 칸을 다시 누르면 취소돼요.
                     - **자리 바꾸기**: 장착한 칸을 누르면 그 칸을 뺀 나머지 칸이 노랗게 강조돼요. 다른 칸을 누르면 두 칸이 서로 바뀌고(빈 칸이면 옮겨져요) 강조가 사라져요. 처음 누른 칸을 다시 누르면 취소돼요. PC는 끌어 놓아도 돼요.
                     - **[장착]·[해제] 버튼**: 스킬을 고르면 설명 옆에 버튼이 나와요. [장착]을 누르면 칸이 깜빡이고, 원하는 칸을 누르면 들어가요.
                     - **[자동 장착]·[전체 해제]**: 풀린 스킬을 해금 순서대로 채우거나 모두 비워요. 한 번도 고른 적이 없으면 풀린 스킬이 순서대로 자동으로 채워져요.
-                    - **키 바꾸기**: 칸 아래의 키 모양 버튼을 누르고 원하는 키를 누르면 바뀌어요. 키는 스킬이 아니라 **칸**에 묶여요(기본은 1~4번 키, 대시는 Space). 이미 쓰는 키는 쓸 수 없어요. [키 기본값으로]로 되돌려요.
+                    - **키 바꾸기**: 칸 아래의 키 모양 버튼을 누르고 원하는 키를 누르면 바뀌어요. 키는 스킬이 아니라 **칸**에 묶여요(기본은 1번 칸 Space, 2~5번 칸은 1~4번 키예요. 처음에는 1번 칸에 대시가 들어 있어요). 이미 쓰는 키는 쓸 수 없어요. [키 기본값으로]로 되돌려요.
                     - 잠긴 스킬(🔒)은 레벨이 되어야 끼울 수 있어요.""",
                     "Equipping skills", """
-                    You can only use skills you have put in one of the **4 equip slots** ([[icon dash]] is always usable). All slots are open from the start, and you can only equip skills you have unlocked by level. Open the **skill window** with the **K key** or the skill-window button in the bottom center bar.
+                    You can only use skills you have put in one of the **5 equip slots** ([[icon dash]] is always usable). All slots are open from the start, and you can only equip skills you have unlocked by level. Open the **skill window** with the **K key** or the skill-window button in the bottom center bar.
 
                     - **Putting a skill in a slot**: Tap a skill in the list on the right and the slots are **highlighted in yellow** to show where it can go. Tap the slot you want and it goes in, and the highlight and selection both disappear. Tap the slot the chosen skill was already in to cancel.
                     - **Swapping places**: Tap an equipped slot and all the other slots are highlighted in yellow. Tap another slot and the two swap (or the skill moves, if it was empty), and the highlight disappears. Tap the first slot again to cancel. On PC you can also drag and drop.
                     - **[Equip] / [Unequip] button**: When you pick a skill, a button appears next to its description. Press [Equip], then the slots blink and you tap the one you want.
                     - **[Auto equip] / [Clear all]**: Fill the slots with your unlocked skills in unlock order, or empty them all. If you have never chosen, your unlocked skills are filled in automatically in order.
-                    - **Changing keys**: Press the key-shaped button under a slot, then press the key you want. Keys belong to the **slot**, not the skill (defaults: keys 1–4, Dash is Space). A key already in use can't be taken. Press [Reset keys] to restore the defaults.
+                    - **Changing keys**: Press the key-shaped button under a slot, then press the key you want. Keys belong to the **slot**, not the skill (defaults: Space for slot 1, keys 1–4 for slots 2–5; Dash starts in slot 1). A key already in use can't be taken. Press [Reset keys] to restore the defaults.
                     - Locked skills (🔒) can only be equipped once you reach the level."""),
             new Added("skills", "대시", """
                     움직이는 방향으로 **잠깐 평소의 2배 속도**로 달려요. 처음부터 쓸 수 있는 기본 스킬이고, 움직이는 중에만 쓸 수 있어요.
@@ -974,6 +974,38 @@ final class GuideSeed {
                     - **Your screen**: Dark red smoke rises and red shockwave rings spread. The more HP you have lost, the more smoke and the more frequent the shockwaves.
                     - **The other player's screen**: You see the same smoke and shockwaves, so you know this circle is berserk.
                     - The score boost applies **only to collision comparisons and HP damage calculations** (the trend score shown on screen doesn't change). A shield doesn't block the HP Berserk burns.""")
+            ,new Added("skills", "장판", """
+                    쓴 자리에 **내 원을 따라다니는 둥근 장판**을 펼쳐요. **{{zone_seconds}}초 동안** 남아서, **{{zone_tick_seconds}}초마다** 장판 위에 있는 원에게 **한 번씩 맞혀요.** 쓰자마자 한 번 맞히고 이어서 계속 맞혀요. 맞은 원은 체력 피해를 입고 **키워드 1개를 잃어요**(아무도 가져가지 않아요). 해금 레벨은 위 표를 보세요. **세이프존 안에서는 쓸 수 없어요.**
+
+                    - **언제 쓸까요**: 여럿이 몰려 있는 곳이나, 상대가 곁에 붙어 있을 때 써요. 장판은 **내가 움직이면 같이 움직여서** 따라붙는 상대에게 잘 맞아요.
+                    - **맞는 사람**: 원의 가장자리만 장판에 닿아도 맞아요. **세이프존 안이거나 무적이거나 정화 직후**인 원은 맞지 않아요. 나는 내 장판에 맞지 않아요.
+                    - **맞힐 때마다 콤보가 +1**이에요(연속 빼앗기, 불꽃).
+                    - **내가 쓰러지거나 나가면** 장판도 사라져요.
+                    - **피하는 법**: 장판 밖으로 벗어나거나 세이프존·[[아이콘 invincibility]]로 버텨요.""",
+                    "Zone", """
+                    Spreads a **round zone that follows your circle.** It lasts **{{zone_seconds}} seconds** and **hits every circle on it once every {{zone_tick_seconds}} seconds**, starting the moment you use it. A circle that is hit takes HP damage and **loses 1 keyword** (nobody picks it up). See the table above for the unlock level. **It can't be used inside a safe zone.**
+
+                    - **When to use it**: When several players are bunched together, or when an opponent sticks close to you. The zone **moves with you**, so it works well on opponents who chase you.
+                    - **Who gets hit**: A circle is hit even if only its edge touches the zone. Circles **inside a safe zone, invincible, or just after a Cleanse** are not hit. You are not hit by your own zone.
+                    - **Each hit gives +1 combo** (consecutive steals, flame).
+                    - If **you fall or leave**, the zone disappears too.
+                    - **How to avoid it**: Step out of the zone, or hold on with a safe zone or [[icon invincibility]].""")
+            ,new Added("skills", "터지는 총알", """
+                    겨눈 방향으로 **도화선이 붙은 총알**을 던져요. 맞은 원은 **그 자리에서 한 번 맞고**, **{{burst_fuse_seconds}}초 뒤에 총알이 터져서 한 번 더 맞아요.** 맞을 때마다 체력 피해를 입고 **키워드 1개를 잃어요**(아무도 가져가지 않아요). 해금 레벨은 위 표를 보세요. **세이프존 안에서는 쓸 수 없어요.**
+
+                    - **터질 때 튕겨요**: 맞은 원은 **무작위 방향**으로 튕겨 나가요. 큰 원이 작은 원을 밀어낼 때처럼 **크기 차이가 클수록 작은 쪽이 더 멀리** 튕겨요.
+                    - **터지기 전에** 세이프존으로 들어가거나 [[아이콘 invincibility]]를 쓰면 **터져도 맞지 않아요.**
+                    - 같은 원에 **다시 맞히면** 도화선이 새로 시작돼요. [[아이콘 cleanse]]로는 **풀리지 않아요.**
+                    - **맞힐 때마다 콤보가 +1**이에요.
+                    - **피하는 법**: 던질 때 겨눈 방향 밖으로 비키고, 이미 맞았다면 터지는 순간을 세이프존이나 무적으로 넘겨요.""",
+                    "Bursting Bullet", """
+                    Throws a **bullet with a lit fuse** in the direction you aim. A circle it hits **takes a hit right away**, and **{{burst_fuse_seconds}} seconds later the bullet bursts and hits it again.** Each hit does HP damage and makes it **lose 1 keyword** (nobody picks it up). See the table above for the unlock level. **It can't be used inside a safe zone.**
+
+                    - **It knocks you around when it bursts**: the circle is thrown in a **random direction**. As when a bigger circle pushes a smaller one, **the smaller one flies farther the bigger the size gap.**
+                    - If you reach a safe zone or use [[icon invincibility]] **before it bursts**, **the burst doesn't hit you.**
+                    - Hitting the same circle **again** restarts the fuse. [[icon cleanse]] **does not remove it.**
+                    - **Each hit gives +1 combo.**
+                    - **How to avoid it**: Step out of the aimed direction when it is thrown, and if you are already hit, get through the burst moment with a safe zone or invincibility.""")
             ,new Added("score-and-size", "유행도가 같으면? (도토리 키재기)", """
                     두 원의 **현재 유행도가 같으면** 부딪혀도 아무도 키워드를 잃지 않고 서로 밀려나요. 이런 박빙의 부딪힘을 **10번** 하면 **"도토리 키재기"** 칭호를 받아요.
 
@@ -1163,7 +1195,7 @@ final class GuideSeed {
 
                     > The waiting time may change during the service.""")
             ,new Added("boss", "장로 거북이 (보스)", """
-                    매시 **정각**에 **🐢 장로 거북이**가 나타나요(1명 이상 접속 중일 때, 나타나기 1분 전에 알림이 떠요). **10분** 안에 함께 쓰러뜨리면 보상을 받아요. 나타나는 곳은 세이프존 밖이에요.
+                    매시 **정각**에 보스가 한 마리 나타나요. 보스는 여러 종류가 돌아가며 나오고, 이 글은 그중 **🐢 장로 거북이**예요(1명 이상 접속 중일 때, 나타나기 1분 전에 알림이 떠요). **10분** 안에 함께 쓰러뜨리면 보상을 받아요. 나타나는 곳은 세이프존 밖이에요.
 
                     ## 공격하기
 
@@ -1187,7 +1219,7 @@ final class GuideSeed {
 
                     > 혼자서는 어려워요. 함께 모여 불꽃을 만들고, 충격고리는 멀리서 맞으면 덜 아파요.""",
                     "Elder Turtle (boss)", """
-                    Every hour **on the hour**, the **🐢 Elder Turtle** appears (when at least 1 player is online; a notice shows 1 minute before). Defeat it together within **10 minutes** to earn rewards. It appears outside the safe zone.
+                    Every hour **on the hour**, one boss appears. Several bosses take turns, and this article is about the **🐢 Elder Turtle** (when at least 1 player is online; a notice shows 1 minute before). Defeat it together within **10 minutes** to earn rewards. It appears outside the safe zone.
 
                     ## Attacking
 
@@ -1245,5 +1277,199 @@ final class GuideSeed {
 
                     - If the boss isn't defeated within 10 minutes, there is no reward, and your boss defeat count does not go up.
 
-                    > Your number of boss defeats also earns **titles** (Boss Hunt Rookie → Boss Hunter → Boss Slayer → Boss Conqueror)."""));
+                    > Your number of boss defeats also earns **titles** (Boss Hunt Rookie → Boss Hunter → Boss Slayer → Boss Conqueror).""")
+            ,new Added("boss", "달토끼 (보스)", """
+                    달에서 내려온 **🐰 달토끼**예요. 얼굴은 순하지만 패턴은 위험해요. 매시 정각에 나오는 보스 중 하나로, 보스는 돌아가며 나와요. **10분** 안에 함께 쓰러뜨려야 보상을 받아요.
+
+                    ## 패턴
+
+                    - 🌙 **깡충**: 바닥에 **달 모양 그림자 원**이 점점 짙어져요. 곧 보스가 뛰어올라 그 자리에 내려앉아요. **원 밖으로 나가면** 맞지 않아요. 뛰어오른 동안에는 몸에 부딪혀도 피해가 없어요.
+                    - 🍡 **끈끈 떡**: 떡이 떨어질 자리에 점선 원이 떠요. 떨어진 뒤에는 **끈끈한 장판**이 한동안 남고, **밟으면 이동이 느려져요.** 피해는 없지만 느려진 사이에 다른 패턴이 오면 위험해요. 처음 떡은 **보스가 쫓는 사람**의 자리로 떨어지니, 대상이 되면 예고 때 빠져나가세요.
+                    - 🥕 **당근 부채**: 노려보다가 **부채꼴로 당근을 쏴요.** 방향이 정해지면 바뀌지 않으니 **부채 옆으로** 비키세요.
+
+                    ## 노릴 때
+
+                    - **깡충 직후가 기회예요.** 내려앉은 뒤 보스가 잠깐 **무방비**가 돼요. 이때 다 같이 달려들어요.
+                    - 분노하면 깡충을 **연달아 두 번** 뛰어요. 첫 번째 그림자만 보고 안심하지 마세요.
+                    - **세이프존 안**이거나 **[[아이콘 invincibility]]** 중이면 보스의 공격에 맞지 않아요.
+                    - 장판에 걸렸다면 장판 밖으로 나가서 풀리기를 기다리세요.
+
+                    > 공통 규칙(체력, 분노와 🔥 불꽃, 보상)은 "장로 거북이 (보스)", "보스 보상" 글을 보세요.""",
+                    "Moon Rabbit (boss)", """
+                    The **🐰 Moon Rabbit** came down from the moon. It looks gentle, but its attacks are dangerous. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.
+
+                    ## Attacks
+
+                    - 🌙 **Hop**: A **moon-shaped shadow** on the floor grows darker. Soon the boss leaps up and lands on it. **Step outside the circle** and you are safe. While it is in the air, touching its body deals no damage.
+                    - 🍡 **Sticky rice cake**: Dotted circles show where rice cakes will fall. Afterwards a **sticky patch** stays for a while, and **stepping on it slows you.** It does no damage, but a slowed player is in trouble if another attack comes. The first cake lands on **the player the boss is chasing**, so if that is you, get out during the warning.
+                    - 🥕 **Carrot fan**: It glares, then **fires carrots in a fan.** Once the direction is locked it doesn't change, so move **to the side of the fan.**
+
+                    ## How to take it down
+
+                    - **Right after a hop is your chance.** After landing the boss is briefly **defenseless**. Rush it together.
+                    - In rage it hops **twice in a row.** Don't relax after the first shadow.
+                    - Inside a **safe zone**, or while **[[icon invincibility]]**, the boss's attacks don't hit you.
+                    - If you are caught in a patch, step out and wait for the slow to wear off.
+
+                    > For the shared rules (HP, rage and 🔥 flame, rewards) see the "Elder Turtle (boss)" and "Boss rewards" articles.""")
+            ,new Added("boss", "심해 문어 (보스)", """
+                    깊은 바다에서 깨어난 **🐙 심해 문어**예요. 약간 느리지만 시야와 움직임을 괴롭혀요. 매시 정각에 나오는 보스 중 하나로, 보스는 돌아가며 나와요. **10분** 안에 함께 쓰러뜨려야 보상을 받아요.
+
+                    ## 패턴
+
+                    - 🦑 **촉수 휘두르기**: 몸에서 뻗은 **촉수가 쓸고 갈 부채꼴**이 붉게 보여요. 촉수는 여러 개라 사이에 **빈 호**가 있어요. 붉은 영역 **밖이나 촉수 사이**로 피하세요. 닿으면 피해를 입고 튕겨요. 분노하면 촉수가 늘어요.
+                    - 🖤 **먹물**: 공격 대상 자리와 그 둘레에 먹물이 떨어져 **장판**이 남아요. **밟으면 [[아이콘 darkness]] 상태**가 되어 화면이 어두워져요. 장판 밖으로 나가거나 **[[아이콘 cleanse]]**로 풀 수 있어요.
+                    - 🌀 **빨판 끌기**: 몸이 움츠러든 뒤 **사거리 안의 모두를 보스 쪽으로 끌어당겨요.** 몸 가까이 끌려오면 피해를 입어요. 끌기가 끝나면 보스가 한동안 **경직**돼요.
+
+                    ## 노릴 때
+
+                    - 끌려가는 동안 **세이프존 안**에 있으면 끌리지 않아요. **[[아이콘 invincibility]]**도 막아 줘요. **[[아이콘 dash]]**로 버티면 몸에 닿기 전에 멈춰 피해를 줄일 수 있어요.
+                    - **끌기 직후의 경직이 딜 타임**이에요. 한꺼번에 모인 사람들이 함께 쳐요.
+                    - 먹물에 걸렸다면 **[[아이콘 cleanse]]**를 아껴 두었다가 쓰세요.
+
+                    > 공통 규칙(체력, 분노와 🔥 불꽃, 보상)은 "장로 거북이 (보스)", "보스 보상" 글을 보세요.""",
+                    "Abyssal Octopus (boss)", """
+                    The **🐙 Abyssal Octopus** woke in the deep sea. It is a bit slow, but it harasses your sight and movement. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.
+
+                    ## Attacks
+
+                    - 🦑 **Tentacle sweep**: The **fan the tentacles will sweep** shows in red. There are several tentacles, so there are **gaps** between them. Stay **outside the red area or in a gap.** Getting hit costs HP and knocks you back. In rage there are more tentacles.
+                    - 🖤 **Ink**: Ink falls on the target and around it, leaving **patches.** **Stepping on one puts [[icon darkness]] on you** and darkens your screen. Step out of it, or remove it with **[[icon cleanse]]**.
+                    - 🌀 **Suction pull**: After the body curls up it **pulls everyone in range toward the boss.** If you are dragged up to its body you take damage. When the pull ends, the boss is **frozen** for a while.
+
+                    ## How to take it down
+
+                    - **Inside a safe zone** you aren't pulled. **[[icon invincibility]]** also protects you. Holding on with **[[icon dash]]** can stop you before you touch the body and reduce the damage.
+                    - **The freeze right after the pull is your opening.** Everyone gathered strikes together.
+                    - If you are caught by ink, save **[[icon cleanse]]** for it.
+
+                    > For the shared rules (HP, rage and 🔥 flame, rewards) see the "Elder Turtle (boss)" and "Boss rewards" articles.""")
+            ,new Added("boss", "전기뱀장어 (보스)", """
+                    번개를 모아 다니는 **⚡ 전기뱀장어**예요. 작고 아주 빨라서 쫓기게 되는 보스예요. 매시 정각에 나오는 보스 중 하나로, 보스는 돌아가며 나와요. **10분** 안에 함께 쓰러뜨려야 보상을 받아요.
+
+                    ## 패턴
+
+                    - ⚡ **번개 줄기**: 공격 대상을 가운데로 **가로 줄 여러 개**가 노랗게 깜빡여요. 번쩍하면 줄에 닿은 사람은 피해를 입고 **잠깐 기절**해요. **줄과 줄 사이**나 줄 밖으로 피하세요. 분노하면 줄이 늘어요.
+                    - 🔗 **감전 연쇄**: 머리 위에 **번개 표식**이 뜬 사람에게 번개가 꽂히고, **가까이 있는 다른 사람에게 차례로 튀어요.** 모여 있을수록 많이 맞으니 **서로 멀리 흩어지세요.** 표식이 뜬 사람은 모인 곳에서 빠져나가요.
+                    - 🌩 **번개 폭풍**: 맵 곳곳에 **노란 원**이 연달아 떠요. 원이 뜨고 조금 뒤에 번개가 떨어져요. **탄막을 피하듯 계속 움직이세요.**
+
+                    ## 노릴 때
+
+                    - 빠르게 헤엄치니 **쫓아가기보다 지나가는 길목**에서 치세요.
+                    - 한 번에 입히는 피해는 작은 편이지만 정신이 없어요. **세이프존 안**이거나 **[[아이콘 invincibility]]** 중이면 맞지 않아요.
+                    - 기절은 짧아도 다음 번개와 겹치면 위험해요. 줄이 보이면 일찍 비키세요.
+
+                    > 공통 규칙(체력, 분노와 🔥 불꽃, 보상)은 "장로 거북이 (보스)", "보스 보상" 글을 보세요.""",
+                    "Electric Eel (boss)", """
+                    The **⚡ Electric Eel** gathers lightning as it swims. It is small and very fast, so you end up being chased. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.
+
+                    ## Attacks
+
+                    - ⚡ **Lightning lanes**: Several **horizontal lanes** flash yellow, centered on the target. When it flashes, anyone on a lane takes damage and is **stunned briefly.** Stay **between the lanes** or outside them. In rage there are more lanes.
+                    - 🔗 **Chain shock**: Lightning strikes the player with the **lightning mark** over their head, then **jumps to nearby players one after another.** The more you bunch up, the more people get hit, so **spread far apart.** If you are marked, leave the crowd.
+                    - 🌩 **Lightning storm**: **Yellow circles** appear one after another around the map. Lightning falls on them a moment later. **Keep moving as if dodging bullets.**
+
+                    ## How to take it down
+
+                    - It swims fast, so strike it **on its way past** rather than chasing it.
+                    - Each hit is small, but it is hectic. Inside a **safe zone**, or while **[[icon invincibility]]**, you aren't hit.
+                    - The stun is short, but it is dangerous if the next bolt lands on top of it. Step aside early when you see the lanes.
+
+                    > For the shared rules (HP, rage and 🔥 flame, rewards) see the "Elder Turtle (boss)" and "Boss rewards" articles.""")
+            ,new Added("boss", "복어 대왕 (보스)", """
+                    둥글고 귀여운 **🐡 복어 대왕**이에요. 화가 나면 풍선처럼 부풀어 사방에 가시를 쏴요. 처음 보스를 상대한다면 **가장 만만한 편**이에요. 매시 정각에 나오는 보스 중 하나로, 보스는 돌아가며 나와요. **10분** 안에 함께 쓰러뜨려야 보상을 받아요.
+
+                    ## 패턴
+
+                    - 🎈 **부풀기**: 몸이 풍선처럼 부풀고 **넓은 점선 원**이 보여요. 곧 터지듯 가시를 뿜어 **원 안의 사람은 피해를 입고 튕겨요.** **원 밖으로 멀리 나가세요.** 터진 뒤 보스는 쪼그라들어 **한동안 무방비**예요.
+                    - 📌 **가시 발사**: 몸에서 **사방으로 가이드 선**이 비친 뒤 가시가 한꺼번에 날아가요. **가시와 가시 사이 빈틈**으로 피하세요. 맞으면 **독**에 걸려 체력이 계속 닳아요. **[[아이콘 cleanse]]**로 풀 수 있어요.
+                    - 🫧 **거품 추적**: 거품이 사람마다 하나씩 **천천히 따라와요.** 닿거나 시간이 지나면 터져서 주변이 피해를 입어요. **계속 움직이고**, 거품을 다른 사람에게서 **멀리 끌고 가서** 터뜨리세요.
+
+                    ## 노릴 때
+
+                    - **부풀기 뒤의 무방비가 핵심 딜 타임**이에요. 부풀기가 끝나면 다 같이 달려들어요.
+                    - 가시와 거품은 **세이프존 안**이거나 **[[아이콘 invincibility]]** 중이면 맞지 않아요.
+                    - 분노하면 가시가 더 촘촘해지고 부풀기가 두 번 이어져요.
+
+                    > 공통 규칙(체력, 분노와 🔥 불꽃, 보상)은 "장로 거북이 (보스)", "보스 보상" 글을 보세요.""",
+                    "Puffer King (boss)", """
+                    The round and cute **🐡 Puffer King**. When angry it swells like a balloon and shoots spikes in every direction. If you are new to bosses, this is **the friendliest one.** It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.
+
+                    ## Attacks
+
+                    - 🎈 **Inflate**: Its body swells like a balloon and a **wide dotted circle** shows. Soon it bursts, shooting spikes, and **anyone inside the circle takes damage and is knocked back.** **Get well outside the circle.** After the burst the boss shrinks and is **defenseless for a while.**
+                    - 📌 **Spike shot**: **Guide lines spread in every direction** from its body, then spikes fly out all at once. Slip **through the gaps between spikes.** If you are hit you get **poisoned** and lose HP over time. **[[icon cleanse]]** removes it.
+                    - 🫧 **Chasing bubbles**: One bubble per player **slowly follows you.** When it touches you or time runs out, it bursts and hurts everyone nearby. **Keep moving**, and lead the bubble **away from other players** before it bursts.
+
+                    ## How to take it down
+
+                    - **The defenseless moment after inflating is your main opening.** When it ends, rush it together.
+                    - Spikes and bubbles don't hit you inside a **safe zone** or while **[[icon invincibility]]**.
+                    - In rage the spikes come denser and the inflate repeats twice.
+
+                    > For the shared rules (HP, rage and 🔥 flame, rewards) see the "Elder Turtle (boss)" and "Boss rewards" articles.""")
+            ,new Added("boss", "대형 상어 (보스)", """
+                    바다의 포식자 **🦈 대형 상어**예요. 피 냄새를 맡고 **체력이 가장 낮은 사람**부터 노려요. 매시 정각에 나오는 보스 중 하나로, 보스는 돌아가며 나와요. **10분** 안에 함께 쓰러뜨려야 보상을 받아요.
+
+                    ## 패턴
+
+                    - 🎯 **사냥 돌진**: **체력이 가장 낮은 사람**에게 붉은 길이 이어지고, 상어가 **여러 번 연달아 돌진**해요. **붉은 길 밖**으로 비키세요. 표식이 붙은 사람은 계속 움직이거나 **[[아이콘 invincibility]]**를 쓰고, 다른 사람들은 옆으로 비켜서 있으면 돼요.
+                    - 🌊 **급습**: 상어가 **물속으로 잠겨** 지느러미만 보이다가, 대상 자리에 **점선 원**이 뜨고 솟구쳐 물어요. 원이 뜬 뒤에도 잠깐은 피할 수 있어요. **원 밖으로 나가세요.** 문 뒤에는 **한동안 무방비**예요.
+                    - 🐟 **꼬리 치기**: **상어 뒤쪽 반원**이 붉게 표시돼요. 뒤쪽은 위험하니 **앞이나 옆**에서 치세요.
+
+                    ## 노릴 때
+
+                    - 앞(돌진)과 뒤(꼬리)가 모두 위험해서 **옆에서 치는 위치**가 중요해요.
+                    - 체력이 낮아 표적이 된 사람은 **[[아이콘 dash]]**나 무적으로 시간을 벌고, 나머지는 **그 사이에 때려요.** 서로 도우면 가장 쉬워요.
+                    - **세이프존 안**이거나 **[[아이콘 invincibility]]** 중이면 보스의 공격에 맞지 않아요. 급습 뒤의 무방비를 놓치지 마세요.
+
+                    > 공통 규칙(체력, 분노와 🔥 불꽃, 보상)은 "장로 거북이 (보스)", "보스 보상" 글을 보세요.""",
+                    "Great Shark (boss)", """
+                    The sea's predator, the **🦈 Great Shark**. It smells blood and goes after **the player with the lowest HP** first. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.
+
+                    ## Attacks
+
+                    - 🎯 **Hunting charge**: A red path stretches to **the player with the lowest HP**, and the shark **charges several times in a row.** Stay **off the red path.** The marked player should keep moving or use **[[icon invincibility]]**, while everyone else just stands aside.
+                    - 🌊 **Ambush**: The shark **dives underwater** and only its fin shows, then a **dotted circle** appears on the target and it leaps up to bite. You can still escape for a moment after the circle appears. **Get out of the circle.** After the bite it is **defenseless for a while.**
+                    - 🐟 **Tail swipe**: The **half-circle behind the shark** shows in red. The back is dangerous, so attack from **the front or the side.**
+
+                    ## How to take it down
+
+                    - Both the front (charge) and the back (tail) are dangerous, so **where you strike from** matters.
+                    - A low-HP player who is the target buys time with **[[icon dash]]** or invincibility, and everyone else **hits during that time.** It is easiest when you help each other.
+                    - Inside a **safe zone**, or while **[[icon invincibility]]**, the boss's attacks don't hit you. Don't miss the defenseless moment after the ambush.
+
+                    > For the shared rules (HP, rage and 🔥 flame, rewards) see the "Elder Turtle (boss)" and "Boss rewards" articles.""")
+            ,new Added("boss", "대왕 고래 (보스)", """
+                    바다에서 가장 크고 가장 느린 **🐋 대왕 고래**예요. 판 전체가 큰 레이드가 돼요. 매시 정각에 나오는 보스 중 하나로, 보스는 돌아가며 나와요. 체력이 커서 **오래 싸우지만 10분** 안에 함께 쓰러뜨려야 보상을 받아요.
+
+                    ## 패턴
+
+                    - 💦 **물기둥**: 공격 대상 둘레 여러 곳에 **점선 원**이 떠요. 곧 물줄기가 솟아 **원 안의 사람은 피해를 입고 위로 크게 튕겨요.** 원 밖으로 나가세요.
+                    - 🌊 **거대 파도**: 고래가 몸을 젖히고, 공격 대상 방향으로 **넓은 붉은 띠**가 맵 끝까지 깜빡여요. 곧 파도가 달려와 **닿은 사람은 피해를 입고 멀리 밀려나요.** **띠 옆으로** 나가세요. 분노하면 서로 어긋난 방향으로 파도가 둘 와요.
+                    - 🎵 **고래의 노래**: 몸에서 동심원 파동이 퍼지고, 안에 있던 사람은 **[[아이콘 confuse]]**에 걸려 조작 방향이 반대가 돼요. 피해는 없지만 혼란 중 다른 패턴이 오면 위험해요. **원 밖**으로 가거나 **[[아이콘 cleanse]]**로 풀어요.
+
+                    ## 노릴 때
+
+                    - 느려서 **위치만 읽으면** 물기둥과 파도는 어렵지 않게 피할 수 있어요. 그러니 **노래에 걸리지 않는 것**이 중요해요.
+                    - **세이프존 안**이거나 **[[아이콘 invincibility]]** 중이면 보스의 공격에 맞지 않아요.
+                    - 몸이 아주 커서 부딪히기는 쉬워요. **오래 버티는 쪽이 이기니** 체력과 쿨타임을 아끼면서 꾸준히 치세요.
+
+                    > 공통 규칙(체력, 분노와 🔥 불꽃, 보상)은 "장로 거북이 (보스)", "보스 보상" 글을 보세요.""",
+                    "Great Whale (boss)", """
+                    The biggest and slowest creature of the sea, the **🐋 Great Whale**. The whole arena becomes a big raid. It is one of the bosses that appear on the hour, taking turns. It has lots of HP, so the fight is **long, but you still have 10 minutes** to defeat it together and earn rewards.
+
+                    ## Attacks
+
+                    - 💦 **Water spout**: **Dotted circles** appear in several places around the target. Soon water shoots up, and **anyone inside takes damage and is thrown high into the air.** Get outside the circles.
+                    - 🌊 **Giant wave**: The whale leans back, and a **wide red band** flashes toward the target all the way to the edge of the map. Soon the wave rushes in, and **anyone it touches takes damage and is pushed far away.** Step **to the side of the band.** In rage two waves come from different directions.
+                    - 🎵 **Whale song**: Concentric ripples spread from its body, and anyone inside gets **[[icon confuse]]**, which reverses your controls. It does no damage, but it is dangerous if another attack comes during the confusion. Leave **the circle**, or remove it with **[[icon cleanse]]**.
+
+                    ## How to take it down
+
+                    - It is slow, so if you **read the positions** the spouts and waves are easy to dodge. The important thing is **not getting caught by the song.**
+                    - Inside a **safe zone**, or while **[[icon invincibility]]**, the boss's attacks don't hit you.
+                    - Its body is huge, so it is easy to hit. **The side that lasts longer wins,** so save your HP and cooldowns and keep striking steadily.
+
+                    > For the shared rules (HP, rage and 🔥 flame, rewards) see the "Elder Turtle (boss)" and "Boss rewards" articles."""));
 }
