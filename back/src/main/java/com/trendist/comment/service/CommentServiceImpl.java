@@ -43,6 +43,7 @@ public class CommentServiceImpl implements CommentService {
     private final PlayerRepository players;
     private final PlayerService playerService;
     private final RateLimiter rateLimiter;
+    private final com.trendist.common.support.AbuseGuard abuse; // 댓글 작성 속도·반복 제한(9.5)
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final com.trendist.stats.support.ActivityCounter activity;
@@ -78,8 +79,9 @@ public class CommentServiceImpl implements CommentService {
         Player me = playerService.requireCurrent(userId);
         sanctions.requireCanComment(userId); // 댓글 작성 정지(13.5)
         Keyword k = requireKeyword(me, keywordId);
-        // 작성은 기획상 로그인 사용자만이지만, 구글 로그인을 만들기 전까지는 게스트도 쓸 수 있게 둔다(4.12). 작성 수 한도는 없다
+        // 작성은 기획상 로그인 사용자만이지만, 구글 로그인을 만들기 전까지는 게스트도 쓸 수 있게 둔다(4.12). 사람이 쓸 수 있는 속도는 넉넉히 허용하고 도배만 막는다(9.5)
         String body = validBody(raw);
+        abuse.checkComment(me.getId(), body);
         Comment c = comments.save(new Comment(k, me, body));
         comments.flush();
         activity.add(me.getCountry().getId(), com.trendist.stats.support.ActivityCounter.Kind.COMMENT); // 사이트 통계(13.9)

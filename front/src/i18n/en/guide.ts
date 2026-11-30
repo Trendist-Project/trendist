@@ -65,4 +65,5 @@ export default {
   next: 'Next',
   'intro_systems': 'Settings and your records',
   'intro_glossary': 'Look up any term in one place',
+  skip: 'Skip to content',
 } as Record<string, string>;

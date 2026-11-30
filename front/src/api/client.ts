@@ -118,6 +118,7 @@ const infoCacheKeys = () => infoCache.keys();
 
 export const api = {
   allLevels: () => request<{ level: number; requiredExp: number }[]>('GET', '/api/game-info/levels'),
+  trendingKeywords: (country: string) => request<string[]>('GET', `/api/game-info/trending-keywords?country=${encodeURIComponent(country)}`),
   guideValues: () => request<Record<string, number>>('GET', '/api/game-info/guide-values'),
   orbOdds: () => request<{ gainPercent: number; losePercent: number }>('GET', '/api/game-info/orb-odds'),
   levelExp: (levels: number[]) => request<Record<string, number>>('GET', `/api/game-info/level-exp?levels=${levels.join(',')}`),

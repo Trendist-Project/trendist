@@ -126,6 +126,22 @@ public final class SettingKeys {
     public static final String AI_COMMENT_ENABLED = "ai_comment_enabled";
     public static final String AI_COMMENT_BATCH_SIZE = "ai_comment_batch_size";
     public static final String AI_COMMENT_DAILY_MAX = "ai_comment_daily_max";
+    // 어뷰징 방지(9.5): 봇·매크로 수준만 막고 사람이 할 수 있는 속도는 넉넉히 허용한다. 0이면 그 제한을 끈다
+    public static final String LIMIT_PLUS_BURST = "limit_plus_burst";
+    public static final String LIMIT_PLUS_HOURLY = "limit_plus_hourly";
+    public static final String LIMIT_SEARCH_BURST = "limit_search_burst";
+    public static final String LIMIT_SEARCH_HOURLY = "limit_search_hourly";
+    public static final String LIMIT_NEW_KEYWORD_HOURLY = "limit_new_keyword_hourly";
+    public static final String LIMIT_NEW_KEYWORD_DAILY = "limit_new_keyword_daily";
+    public static final String LIMIT_GUEST_HOURLY_IP = "limit_guest_hourly_ip";
+    public static final String LIMIT_GUEST_DAILY_IP = "limit_guest_daily_ip";
+    public static final String LIMIT_COMMENT_PER_MINUTE = "limit_comment_per_minute";
+    public static final String LIMIT_COMMENT_DAILY = "limit_comment_daily";
+    public static final String LIMIT_REPORT_PER_MINUTE = "limit_report_per_minute";
+    public static final String LIMIT_REPORT_DAILY = "limit_report_daily";
+    public static final String LIMIT_CHAT_BURST = "limit_chat_burst";
+    public static final String LIMIT_REPEAT_SECONDS = "limit_repeat_seconds";
+    public static final String LIMIT_WS_PREAUTH_IP = "limit_ws_preauth_ip";
     public static final String AI_COMMENT_GROUNDING = "ai_comment_grounding";
     public static final String COMBO_BOT_COUNTS = "combo_bot_counts";
     public static final String COMBO_MAX_SECONDS = "combo_max_seconds";
@@ -294,7 +310,23 @@ public final class SettingKeys {
             new Def(ARENA_KR_LON, "126.978", -180, 180, "한국 서버의 시각·날씨 기준 경도(기본 서울)"),
             new Def(ARENA_GLOBAL_LAT, "38.9072", -90, 90, "글로벌 서버의 시각·날씨 기준 위도(기본 미국 수도 워싱턴 D.C.)"),
             new Def(ARENA_GLOBAL_LON, "-77.0369", -180, 180, "글로벌 서버의 시각·날씨 기준 경도(기본 미국 수도 워싱턴 D.C.)"),
-            new Def(EXTERNAL_HOLD_HOURS, "168", 1, 2160, "목록형 외부 소스(google)에 오른 키워드의 활성 유지 시간. 목록에 보일 때마다 지금부터 다시 센다"));
+            new Def(EXTERNAL_HOLD_HOURS, "168", 1, 2160, "목록형 외부 소스(google)에 오른 키워드의 활성 유지 시간. 목록에 보일 때마다 지금부터 다시 센다"),
+            // 어뷰징 방지(9.5): 창 안의 횟수가 이 값에 이르면 그 사용자(또는 IP)는 다음 창이 지나기 전까지 429를 받는다. 사람의 최대 속도보다 넉넉하게 잡는다
+            new Def(LIMIT_PLUS_BURST, "20", 0, 1000, "+ 속도 제한(짧은 창): 사용자 한 명이 10초 안에 할 수 있는 + 횟수. 사람이 빠르게 연달아 추가하는 정도는 허용하고 초당 여러 건이 이어지는 매크로만 막는다(0이면 끔)"),
+            new Def(LIMIT_PLUS_HOURLY, "600", 0, 100000, "+ 속도 제한(긴 창): 사용자 한 명이 1시간 안에 할 수 있는 + 횟수(0이면 끔)"),
+            new Def(LIMIT_SEARCH_BURST, "40", 0, 1000, "키워드 검색 속도 제한(짧은 창): 사용자 한 명이 10초 안에 할 수 있는 검색 횟수(0이면 끔)"),
+            new Def(LIMIT_SEARCH_HOURLY, "1500", 0, 100000, "키워드 검색 속도 제한(긴 창): 사용자 한 명이 1시간 안에 할 수 있는 검색 횟수(0이면 끔)"),
+            new Def(LIMIT_NEW_KEYWORD_HOURLY, "40", 0, 10000, "새 키워드 만들기 제한(시간): 사용자 한 명이 1시간 안에 새로 만들 수 있는 키워드 수. 이미 있는 키워드를 +하는 것은 세지 않는다(0이면 끔)"),
+            new Def(LIMIT_NEW_KEYWORD_DAILY, "200", 0, 100000, "새 키워드 만들기 제한(하루): 사용자 한 명이 24시간 안에 새로 만들 수 있는 키워드 수(0이면 끔)"),
+            new Def(LIMIT_GUEST_HOURLY_IP, "30", 0, 10000, "게스트 만들기 제한(시간): 같은 IP에서 1시간 안에 새 게스트를 만들 수 있는 수. 학교·회사처럼 IP를 같이 쓰는 곳을 생각해 넉넉하게(0이면 끔)"),
+            new Def(LIMIT_GUEST_DAILY_IP, "200", 0, 100000, "게스트 만들기 제한(하루): 같은 IP에서 24시간 안에 새 게스트를 만들 수 있는 수(0이면 끔)"),
+            new Def(LIMIT_COMMENT_PER_MINUTE, "10", 0, 1000, "댓글 작성 제한(분): 사용자 한 명이 1분 안에 쓸 수 있는 댓글 수(0이면 끔)"),
+            new Def(LIMIT_COMMENT_DAILY, "300", 0, 100000, "댓글 작성 제한(하루): 사용자 한 명이 24시간 안에 쓸 수 있는 댓글 수(0이면 끔)"),
+            new Def(LIMIT_REPORT_PER_MINUTE, "6", 0, 1000, "신고 제한(분): 사용자 한 명이 1분 안에 할 수 있는 신고 수(0이면 끔)"),
+            new Def(LIMIT_REPORT_DAILY, "60", 0, 100000, "신고 제한(하루): 사용자 한 명이 24시간 안에 할 수 있는 신고 수(0이면 끔)"),
+            new Def(LIMIT_CHAT_BURST, "12", 0, 1000, "채팅 제한(사용자): 사용자 한 명이 10초 안에 보낼 수 있는 채팅 수. 연결마다 있는 초당 1회 제한과 별개로, 다시 접속해도 이어진다(0이면 끔)"),
+            new Def(LIMIT_REPEAT_SECONDS, "20", 0, 3600, "같은 글 반복 차단: 같은 사용자가 같은 채팅·댓글을 이 시간 안에 다시 쓰면 막는다(0이면 끔)"),
+            new Def(LIMIT_WS_PREAUTH_IP, "30", 0, 100000, "인증 전 접속 제한: 같은 IP에서 아직 인증하지 않은 게임 연결을 동시에 이 수까지 받는다. 정상 접속은 곧바로 인증하므로 넉넉하게(0이면 끔)"));
 
     private static final java.util.Set<String> KNOWN = new java.util.HashSet<>();
     static { for (Def d : DEFAULTS) KNOWN.add(d.name()); }
@@ -309,7 +341,7 @@ public final class SettingKeys {
 
     /** 관리자 설정 화면의 그룹 순서. 새 설정을 만들면 아래 GROUP_OF에서 그룹을 정한다(없으면 "기타"). */
     public static final List<String> GROUP_ORDER = List.of("트렌드·키워드", "합성", "성장·경험치·칭호", "맵·크기", "이동·충돌", "보호·접속",
-            "세이프존", "? 구슬", "NPC 봇", "스킬", "일일 제한·돌림판", "콤보·불꽃", "체력(HP)", "아레나 배경·연출", "꾸미기·계정", "AI 설명", "기타");
+            "세이프존", "? 구슬", "NPC 봇", "스킬", "일일 제한·돌림판", "콤보·불꽃", "체력(HP)", "아레나 배경·연출", "꾸미기·계정", "AI 설명", "어뷰징 방지", "기타");
 
     private static final java.util.Map<String, String> GROUP_OF = new java.util.HashMap<>();
     private static final java.util.Map<String, List<String>> NAMES_OF_GROUP = new java.util.HashMap<>();
@@ -355,6 +387,9 @@ public final class SettingKeys {
                 ARENA_KR_LAT, ARENA_KR_LON, ARENA_GLOBAL_LAT, ARENA_GLOBAL_LON);
         group("꾸미기·계정", CUSTOMIZE_UNLOCK_LEVEL, ART_CHANGE_MINUTES, NICKNAME_CHANGE_MINUTES);
         group("AI 설명", AI_COMMENT_ENABLED, AI_COMMENT_GROUNDING, AI_COMMENT_BATCH_SIZE, AI_COMMENT_DAILY_MAX);
+        group("어뷰징 방지", LIMIT_PLUS_BURST, LIMIT_PLUS_HOURLY, LIMIT_SEARCH_BURST, LIMIT_SEARCH_HOURLY, LIMIT_NEW_KEYWORD_HOURLY, LIMIT_NEW_KEYWORD_DAILY,
+                LIMIT_GUEST_HOURLY_IP, LIMIT_GUEST_DAILY_IP, LIMIT_COMMENT_PER_MINUTE, LIMIT_COMMENT_DAILY, LIMIT_REPORT_PER_MINUTE, LIMIT_REPORT_DAILY,
+                LIMIT_CHAT_BURST, LIMIT_REPEAT_SECONDS, LIMIT_WS_PREAUTH_IP);
     }
 
     /** 설정의 화면 순서(settings.sort_order, 1부터 이어지는 번호): 그룹 순서대로, 그룹 안에서는 위 group(...)에 적은 순서대로. 그룹을 정하지 않은 설정은 맨 뒤(DEFAULTS 순서). */
@@ -379,7 +414,7 @@ public final class SettingKeys {
     private static final java.util.Map<String, String> UNIT_OF = new java.util.HashMap<>();
     private static void unit(String unit, String... names) { for (String n : names) UNIT_OF.put(n, unit); }
     static {
-        unit("초", ZONE_SECONDS, ZONE_TICK_SECONDS, BURST_FUSE_SECONDS, OFFLINE_KEEP_SECONDS, KNOCKBACK_SECONDS, KNOCKBACK_DISTANCE, LOSE_PROTECT_SECONDS,
+        unit("초", LIMIT_REPEAT_SECONDS, ZONE_SECONDS, ZONE_TICK_SECONDS, BURST_FUSE_SECONDS, OFFLINE_KEEP_SECONDS, KNOCKBACK_SECONDS, KNOCKBACK_DISTANCE, LOSE_PROTECT_SECONDS,
                 ORB_SPAWN_SECONDS, SAFE_ZONE_SECONDS, DASH_SECONDS, COMBO_MAX_SECONDS,
                 HOOK_SECONDS, HOOK_PULL_SECONDS, INVINCIBILITY_SECONDS, STEALTH_SECONDS, HP_HIT_SECONDS,
                 POISON_TICK_SECONDS, DARKNESS_SECONDS, CLEANSE_IMMUNE_SECONDS, SLOW_SECONDS, STUN_SECONDS, FIREBALL_INTERVAL_SECONDS,
@@ -403,6 +438,13 @@ public final class SettingKeys {
         unit("콤보", COMBO_FLAME_AT);
         unit("°", ARENA_KR_LAT, ARENA_KR_LON, ARENA_GLOBAL_LAT, ARENA_GLOBAL_LON);
         unit("회", AI_COMMENT_DAILY_MAX, POISON_TICKS);
+        unit("회/10초", LIMIT_PLUS_BURST, LIMIT_SEARCH_BURST, LIMIT_CHAT_BURST);
+        unit("회/시간", LIMIT_PLUS_HOURLY, LIMIT_SEARCH_HOURLY, LIMIT_GUEST_HOURLY_IP);
+        unit("회/분", LIMIT_COMMENT_PER_MINUTE, LIMIT_REPORT_PER_MINUTE);
+        unit("회/일", LIMIT_COMMENT_DAILY, LIMIT_REPORT_DAILY, LIMIT_GUEST_DAILY_IP);
+        unit("개/시간", LIMIT_NEW_KEYWORD_HOURLY);
+        unit("개/일", LIMIT_NEW_KEYWORD_DAILY);
+        unit("개", LIMIT_WS_PREAUTH_IP);
     }
 
     /** 설정 값 뒤에 붙일 단위(예: "초", "px"). 비율·배수 같은 단위 없는 값과 켜기/끄기(0·1) 값은 null. */

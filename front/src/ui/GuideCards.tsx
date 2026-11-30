@@ -1,4 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
+import { getLang } from '../country';
+import { guidePath } from '../guide/paths';
 import type { GuideArticle, GuideCategory } from '../guide/types';
 import { SKILL_DEFS, type DemoSkillCode, type SkillCode } from '../game/skills';
 import { t, tOr } from '../i18n';
@@ -98,7 +100,7 @@ export function ArticleList({ category, pick, onPick }: ListProps) {
         {articles.length > 1 && (
           <nav className="guide-toc" aria-label={t('guide.toc')}>
             {articles.map((a, i) => (
-              <a key={a.slug} className="chip" href={`#${category.code}/${a.slug}`} onClick={(e) => { e.preventDefault(); onPick(a.slug); }}>
+              <a key={a.slug} className="chip" href={guidePath(getLang(), category.code, a.slug)} onClick={(e) => { e.preventDefault(); onPick(a.slug); }}>
                 <b>{i + 1}</b><SkillText text={a.title} title />
               </a>
             ))}

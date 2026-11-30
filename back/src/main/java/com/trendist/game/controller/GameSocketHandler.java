@@ -42,6 +42,10 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private static final String ATTR_SPECTATOR = "spectator";
     private static final String ATTR_UID = "uid"; // 인증한 사용자 번호(다시 들어오기 = 리스폰에 쓴다, 4.31)
     private static final String ATTR_LANG = "lang"; // 인증 첫 메시지의 lang(ko|en). 이 연결에 보내는 문구의 언어
+    private static final String ATTR_AUTH_SEEN = "authSeen"; // 이 연결이 auth·spectate를 이미 한 번 보냈다(연결당 1회만 받는다)
+    private static final String ATTR_PREAUTH_IP = "preAuthIp"; // 인증 전 연결로 센 IP(풀어 줄 때 쓴다)
+    /** 받아 처리할 텍스트 메시지의 최대 크기(바이트). 정상 메시지(입력·채팅·스킬·장착)는 훨씬 작다 */
+    static final int MAX_TEXT_BYTES = 4096;
 
     private final JwtService jwt;
     private final AccountGuard guard;
@@ -54,6 +58,9 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final com.trendist.user.service.SanctionService sanctionService;
     private final com.trendist.country.service.CountryService countries;
     private final com.trendist.setting.service.SettingService settings;
+    private final com.trendist.common.support.AbuseGuard abuse; // 채팅 사용자 단위 속도·반복 제한(9.5)
+    /** IP별로 아직 인증하지 않은 연결 수(인증 전 접속 제한). 인증하거나 닫히면 줄인다 */
+    private final ConcurrentHashMap<String, Integer> preAuth = new ConcurrentHashMap<>();
     private final ScheduledExecutorService timeouts = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "ws-auth-timeout"));
 
     @Override
@@ -63,6 +70,17 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 ConcurrentWebSocketSessionDecorator.OverflowStrategy.DROP);
         session.getAttributes().put(ATTR_SAFE, safe);
         session.getAttributes().put(ATTR_INPUTS, new ConcurrentHashMap<String, Bucket>()); // 메시지 종류 → 토큰 버킷
+        // 인증 전 접속 제한: 같은 IP의 아직 인증하지 않은 연결이 상한을 넘으면 받지 않는다(정상 접속은 곧바로 인증하므로 영향이 없다)
+        String ip = clientIp(session);
+        int preAuthCap = settings.getInt(com.trendist.setting.support.SettingKeys.LIMIT_WS_PREAUTH_IP);
+        if (preAuthCap > 0 && ip != null) {
+            session.getAttributes().put(ATTR_PREAUTH_IP, ip);
+            if (preAuth.merge(ip, 1, Integer::sum) > preAuthCap) {
+                com.trendist.common.support.SampledLog.warn(log, "ws-preauth", "WS 인증 전 연결이 너무 많아 거절 ip=" + ip);
+                close(session, CloseStatus.POLICY_VIOLATION.withReason("TOO_MANY_CONNECTIONS"));
+                return;
+            }
+        }
         timeouts.schedule(() -> {
             if (session.isOpen() && !session.getAttributes().containsKey(ATTR_MEMBER) && !session.getAttributes().containsKey(ATTR_SPECTATOR)) close(session, CloseStatus.POLICY_VIOLATION);
         }, 5, TimeUnit.SECONDS);
@@ -70,6 +88,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+        if (message.getPayloadLength() > MAX_TEXT_BYTES) { close(session, CloseStatus.TOO_BIG_TO_PROCESS); return; } // 정상 클라이언트는 이렇게 큰 메시지를 보내지 않는다
         JsonNode node;
         try { node = json.readTree(message.getPayload()); } catch (Exception e) { return; }
         String type = node.path("type").asString("");
@@ -88,6 +107,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
             return;
         }
         if (member == null) {
+            if (("auth".equals(type) || "spectate".equals(type)) && session.getAttributes().putIfAbsent(ATTR_AUTH_SEEN, Boolean.TRUE) != null) return; // 연결당 한 번만: 반복해서 보내 DB 작업을 쌓지 못하게 한다
             if ("auth".equals(type)) {
                 session.getAttributes().put(ATTR_LANG, Lang.parse(node.path("lang").asString("")));
                 authenticate(session, node.path("token").asString(""));
@@ -167,7 +187,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
     /** 관리자 관전(13.13): 관리자 토큰만 받는다. 원도 플레이어도 만들지 않으므로 랭킹·접속 인원·점수에 영향이 없다. */
     private void spectate(WebSocketSession session, String token, String countryCode) {
         Optional<Long> uid = jwt.verify(token).filter(guard::accepts).map(JwtService.Verified::userId).filter(guard::isAdmin);
-        if (uid.isEmpty()) { close(session, CloseStatus.POLICY_VIOLATION.withReason("AUTH_FAILED")); return; }
+        if (uid.isEmpty()) { authFailed(session, "spectate"); return; }
+        releasePreAuth(session);
         rooms.submitWork(() -> {
             try {
                 com.trendist.country.entity.Country country = countries.requireOpen(countryCode);
@@ -191,9 +212,26 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private void authenticate(WebSocketSession session, String token) {
         Optional<Long> uid = jwt.verify(token).filter(guard::accepts).map(JwtService.Verified::userId);
-        if (uid.isEmpty()) { close(session, CloseStatus.POLICY_VIOLATION.withReason("AUTH_FAILED")); return; }
+        if (uid.isEmpty()) { authFailed(session, "auth"); return; }
+        releasePreAuth(session);
         session.getAttributes().put(ATTR_UID, uid.get());
         join(session, uid.get());
+    }
+
+    /** 인증 실패: 접속 IP와 함께 경고를 남기고(몰리면 1분에 한 번으로 요약) 연결을 닫는다. */
+    private void authFailed(WebSocketSession session, String kind) {
+        com.trendist.common.support.SampledLog.warn(log, "ws-auth-failed", "WS 인증 실패 kind=" + kind + " ip=" + clientIp(session));
+        close(session, CloseStatus.POLICY_VIOLATION.withReason("AUTH_FAILED"));
+    }
+
+    private static String clientIp(WebSocketSession session) {
+        return session.getAttributes().get(com.trendist.config.ClientIpHandshakeInterceptor.ATTR_IP) instanceof String s ? s : null;
+    }
+
+    /** 이 연결을 인증 전 연결 수에서 뺀다(인증했거나 닫혔을 때). 여러 번 불러도 한 번만 뺀다. */
+    private void releasePreAuth(WebSocketSession session) {
+        Object ip = session.getAttributes().remove(ATTR_PREAUTH_IP);
+        if (ip instanceof String s) preAuth.compute(s, (k, v) -> v == null || v <= 1 ? null : v - 1);
     }
 
     /** 방에 들어간다(접속과 리스폰이 같은 길). 들어가면 welcome을 보낸다. */
@@ -250,6 +288,12 @@ public class GameSocketHandler extends TextWebSocketHandler {
             rooms.sendText(member, Map.of("type", "chatError", "code", e.code(), "message", chatErrorText(e, lang)));
             return;
         }
+        try {
+            abuse.checkChat(member.playerId, text); // 사용자 단위 속도·같은 글 반복(다시 접속해도 이어진다, 9.5)
+        } catch (ApiException e) {
+            rooms.sendText(member, Map.of("type", "chatError", "code", e.code(), "message", chatErrorText(e, lang)));
+            return;
+        }
         Room room = (Room) session.getAttributes().get(ATTR_ROOM);
         rooms.submitWork(() -> {
             try {
@@ -283,6 +327,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "CHAT_LENGTH" -> "Messages must be 1-100 characters";
             case "CHAT_LINK" -> "Links are not allowed";
             case "CHAT_PHONE" -> "Phone numbers are not allowed";
+            case "CHAT_TOO_FAST" -> "You're sending messages too fast";
+            case "CHAT_DUPLICATE" -> "You can't send the same message again so soon";
             default -> e.getMessage();
         };
     }
@@ -323,6 +369,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        releasePreAuth(session);
         Room room = (Room) session.getAttributes().get(ATTR_ROOM);
         Room.Member m = (Room.Member) session.getAttributes().get(ATTR_MEMBER);
         Room.Member sp = (Room.Member) session.getAttributes().get(ATTR_SPECTATOR);

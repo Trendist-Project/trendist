@@ -39,7 +39,7 @@ public class AuthController {
     /** [시작]: 유효한 방문자 ID 쿠키가 있으면 그 게스트를, 없으면 새 게스트를 만든다. */
     @PostMapping("/guest")
     public TokenResponse guest(HttpServletRequest req, HttpServletResponse res) {
-        AuthService.GuestStart start = auth.startGuest(readVisitorId(req));
+        AuthService.GuestStart start = auth.startGuest(readVisitorId(req), req.getRemoteAddr()); // 운영은 nginx의 X-Forwarded-For를 서버가 풀어 준 실제 접속 IP(forward-headers-strategy)
         if (start.issuedVisitorId() != null) writeVisitorCookie(res, start.issuedVisitorId(), Duration.ofDays(365));
         return start.token();
     }

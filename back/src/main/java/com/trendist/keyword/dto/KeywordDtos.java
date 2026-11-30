@@ -38,8 +38,8 @@ public final class KeywordDtos {
     /** 합성에 실패해 사라진 재료(점수가 낮은 쪽). 합성 키워드면 stars가 2 이상이다. */
     public record LostMaterial(String text, int stars, long trendValue) {}
 
-    /** 자동 합성 요청: 합성할 보관함 키워드 번호들(서버가 글자 수 기준으로 짝을 짓는다). 장수 상한은 없다 */
-    public record AutoMergeRequest(@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Size(min = 2) List<Long> ids) {}
+    /** 자동 합성 요청: 합성할 보관함 키워드 번호들(서버가 글자 수 기준으로 짝을 짓는다). 한 번에 최대 500개(사람이 가질 수 있는 양보다 넉넉하게, 락을 오래 잡는 요청을 막는다) */
+    public record AutoMergeRequest(@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Size(min = 2, max = 500) List<Long> ids) {}
 
     /** 자동 합성 결과: 짝마다 합성 결과(성공·실패), 짝을 못 지어 남은 키워드 수, 갱신된 플레이어 요약 */
     public record AutoMergeResult(List<MergeResult> results, int unpaired, PlayerDtos.PlayerSummary player) {}

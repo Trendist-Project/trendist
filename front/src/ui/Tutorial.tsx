@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { playSfx } from '../game/sound';
 import { api } from '../api/client';
 
-/** 첫 입장 튜토리얼(4.43): 이동 → 키워드 추가 → 부딪히기 3단계. 끝내거나 건너뛰면 이 브라우저에 기억하고 다시 보이지 않는다 */
+/** 첫 입장 튜토리얼(4.43): 이동 → 키워드 추가 → 부딪히기 → 알아두기(구슬·불꽃·무적) 4단계. 끝내거나 건너뛰면 이 브라우저에 기억하고 다시 보이지 않는다 */
 const KEY = 'trendist.tutorial';
 export function tutorialDone() { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } }
 export function markTutorialDone() { try { localStorage.setItem(KEY, '1'); } catch { /* 무시 */ } }
@@ -87,7 +87,7 @@ export function Tutorial({ position, onOpenSearch, onClose, bind, onStep, onFill
     return () => window.clearInterval(id);
   }, [step, position]);
   useEffect(() => { // 끝: 축하하고 잠시 뒤 닫는다
-    if (step < 4) return;
+    if (step < 5) return;
     setFinished(true); playSfx('levelup'); markTutorialDone(); // 바로 띄운다(결과 알림 카드보다 아래에 놓여 겹치지 않는다)
     const id = window.setTimeout(() => closeRef.current(), DONE_MS);
     return () => window.clearTimeout(id);
@@ -106,11 +106,20 @@ export function Tutorial({ position, onOpenSearch, onClose, bind, onStep, onFill
     <aside className="tutorial" role="status" aria-live="polite">
       {(<>
         <div className="tutorial-head">
-          <span className="tutorial-dots" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className={n < step ? 'done' : n === step ? 'now' : ''} />)}</span>
+          <span className="tutorial-dots" aria-hidden="true">{[1, 2, 3, 4].map((n) => <i key={n} className={n < step ? 'done' : n === step ? 'now' : ''} />)}</span>
           <strong>{t(`tutorial.step${step}`)}</strong>
           <button type="button" className="tutorial-skip" onClick={skip}>{t('tutorial.skip')}</button>
         </div>
-        <p>{step === 2 && picked ? t('tutorial.step2DescPick', { kw: picked }) : t(`tutorial.step${step}Desc`)}</p>
+        {step === 4 ? (
+          <>
+            <ul className="tutorial-rules">
+              <li><span className="orb-icon" aria-hidden="true">?</span><span>{t('tutorial.rule1')}</span></li>
+              <li><span aria-hidden="true">🔥</span><span>{t('tutorial.rule2')}</span></li>
+              <li><span aria-hidden="true">🛡️</span><span>{t('tutorial.rule3')}</span></li>
+            </ul>
+            <button type="button" className="tutorial-go" onClick={() => go(5)} autoFocus>{t('tutorial.ok')}</button>
+          </>
+        ) : <p>{step === 2 && picked ? t('tutorial.step2DescPick', { kw: picked }) : t(`tutorial.step${step}Desc`)}</p>}
         {step === 2 && (<>
           <ol className="tutorial-sub">{(picked ? [2, 3] : [1, 2, 3]).map((n) => { // 키워드를 써 주는 경우 입력 단계는 보여 주지 않는다
             const cur = picked ? Math.max(phase, 2) : phase;

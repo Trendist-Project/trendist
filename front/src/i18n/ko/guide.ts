@@ -65,4 +65,5 @@ export default {
   next: '다음 글',
   'intro_systems': '설정과 기록은 여기서 확인해요',
   'intro_glossary': '헷갈리는 말을 한곳에서 찾아봐요',
+  skip: '본문으로 건너뛰기',
 } as Record<string, string>;

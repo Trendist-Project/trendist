@@ -6,4 +6,6 @@ Disallow: /admin/
 Disallow: /api/
 
 Sitemap: https://trendist.kr/sitemap.xml
+Sitemap: https://trendist.kr/guide/sitemap.xml
 # /sitemap.xml은 백엔드가 만든다(메인 주소 + 모든 키워드 페이지 /kr/keywords/…, /global/keywords/…)
+# /guide/sitemap.xml은 프론트 빌드가 만든다(가이드 홈·카테고리·글, 한국어·영어 + hreflang). 운영 nginx는 /guide/ 폴더를 정적으로 서빙해야 한다

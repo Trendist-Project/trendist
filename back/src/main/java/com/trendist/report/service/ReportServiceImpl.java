@@ -44,11 +44,13 @@ public class ReportServiceImpl implements ReportService {
     private final com.trendist.user.service.AdminUserService adminUsers;
     private final java.time.Clock clock;
     private final com.trendist.common.support.DailyReset daily;
+    private final com.trendist.common.support.AbuseGuard abuse; // 신고 속도 제한(9.5)
 
     @Override
     @Transactional
     public void report(long userId, String target, long targetId, String rawReason) {
         Player me = playerService.requireCurrent(userId);
+        abuse.checkReport(me.getId());
         String typeName;
         long countryId, ownerId;
         switch (target) {

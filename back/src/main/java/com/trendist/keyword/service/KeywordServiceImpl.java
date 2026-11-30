@@ -64,6 +64,7 @@ public class KeywordServiceImpl implements KeywordService {
     private final CodeTables codes;
     private final List<ExternalTrendSource> sources;
     private final SearchCounter searchCounter;
+    private final com.trendist.common.support.AbuseGuard abuse; // 검색·+·새 키워드 속도 제한(9.5)
     private final com.trendist.keyword.support.KeywordViewCounter viewCounter;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
@@ -111,6 +112,7 @@ public class KeywordServiceImpl implements KeywordService {
         Player p = playerService.requireCurrent(userId);
         String text = KeywordNormalizer.display(q);
         String normalized = KeywordNormalizer.validate(text);
+        abuse.checkSearch(p.getId());
         // 검색할 때마다 플레이어의 검색수 +1(찾았는지·금지인지와 관계없이). 형식에 맞지 않아 거절된 입력은 세지 않는다
         p.incSearch(); // 메모리 수치(DB는 1분마다 저장)
         activity.add(p.getCountry().getId(), com.trendist.stats.support.ActivityCounter.Kind.SEARCH); // 사이트 통계(13.9)
@@ -130,6 +132,7 @@ public class KeywordServiceImpl implements KeywordService {
         // DB에 없음: 외부에서 확인되면 🔥로 등록, 아니면 등록하지 않고 💤 카드만 보여 준다(첫 + 때 만든다)
         Optional<Confirmed> ext = externalConfirm(country.getCode(), normalized);
         if (ext.isPresent()) {
+            abuse.checkNewKeyword(p.getId());
             Keyword k = createKeyword(country, text, normalized, ext, now);
             searchCounter.count(userId, k.getId());
             return new KeywordDtos.SearchResult("FOUND", card(k, p, now));
@@ -155,6 +158,7 @@ public class KeywordServiceImpl implements KeywordService {
         String text = KeywordNormalizer.display(rawText);
         String normalized = KeywordNormalizer.validate(text);
         long playerId = found.getId();
+        abuse.checkPlus(playerId);
         String requestId = java.util.UUID.randomUUID().toString();
         return workers.call(normalized.hashCode(), () -> tx.execute(st -> plusInLane(playerId, text, normalized, requestId)), PLUS_WAIT);
     }
@@ -173,7 +177,10 @@ public class KeywordServiceImpl implements KeywordService {
         if (bannedWords.contains(country.getCode(), normalized)) throw ApiException.badRequest("KEYWORD_BANNED", "검색할 수 없는 키워드예요"); // 금지어가 들어 있으면 만들지도 않는다
 
         Keyword k = keywords.findByCountryIdAndNormalized(country.getId(), normalized)
-                .orElseGet(() -> createKeyword(country, text, normalized, externalConfirm(country.getCode(), normalized), now));
+                .orElseGet(() -> {
+                    abuse.checkNewKeyword(p.getId()); // 새 키워드 행을 만드는 경우만 센다(이미 있는 키워드를 +하는 것은 세지 않는다)
+                    return createKeyword(country, text, normalized, externalConfirm(country.getCode(), normalized), now);
+                });
         if (isBanned(k)) throw ApiException.badRequest("KEYWORD_BANNED", "검색할 수 없는 키워드예요");
 
         Optional<PlayerKeyword> existing = holdings.findByPlayerIdAndKeywordId(p.getId(), k.getId());

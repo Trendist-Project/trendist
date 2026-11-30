@@ -33,15 +33,25 @@ public class AuthServiceImpl implements AuthService {
     private final Clock clock;
     private final GoogleIdTokenVerifier google;
     private final RefreshTokenRepository refreshTokens;
+    private final com.trendist.common.support.AbuseGuard abuse;
 
     private static final Duration REFRESH_TTL = Duration.ofDays(1);
+    /** 갱신 토큰을 폐기한 직후 같은 토큰이 다시 와도 탈취로 보지 않는 시간(동시 갱신·응답 유실 재시도용). */
+    static final Duration REUSE_GRACE = Duration.ofSeconds(10);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Override
     @Transactional
     public GuestStart startGuest(Optional<String> visitorId) {
+        return startGuest(visitorId, null);
+    }
+
+    @Override
+    @Transactional
+    public GuestStart startGuest(Optional<String> visitorId, String clientIp) {
         Optional<User> existing = visitorId.flatMap(users::findByVisitorId).filter(this::isGuestUsable);
         if (existing.isPresent()) return new GuestStart(token(existing.get()), null);
+        abuse.checkGuestCreate(clientIp); // 새 게스트(users 행)를 만드는 경우만 IP별로 센다
         String vid = VisitorIds.create(clock);
         User u = users.save(User.guest(vid, codes.userState(CodeTables.USER_NORMAL)));
         return new GuestStart(token(u), vid);
@@ -134,14 +144,23 @@ public class AuthServiceImpl implements AuthService {
         Optional<RefreshToken> found = refreshTokens.findByTokenHash(sha256(raw));
         if (found.isEmpty()) return Optional.empty();
         RefreshToken t = found.get();
-        if (t.isRevoked()) {
-            // 이미 쓴(폐기된) 토큰이 다시 왔다: 누가 훔쳐 쓴 것으로 보고 그 사용자의 세션을 모두 끊는다
-            refreshTokens.revokeAll(t.getUser().getId(), now);
-            return Optional.empty();
-        }
         if (!t.getExpiresAt().isAfter(now) || !guard.isUsable(t.getUser().getId())) return Optional.empty();
-        t.revoke(now);
         User u = t.getUser();
+        boolean justRevoked = t.isRevoked();
+        // 폐기는 조건부 UPDATE 하나로 한다: 같은 토큰으로 동시에 온 요청 중 하나만 이기고(1행), 진 쪽(0행)은 방금 폐기된 토큰과 같게 다룬다
+        if (!justRevoked && refreshTokens.revokeIfActive(t.getId(), now) == 0) justRevoked = true;
+        if (justRevoked) {
+            // 이미 쓴(폐기된) 토큰이 다시 왔다. 두 탭이 동시에 새로고침했거나 응답이 유실돼 다시 보낸 것일 수 있으니, 폐기 직후 짧은 유예 안이면
+            // 탈취로 보지 않고 새 토큰을 준다(전 세션을 끊지 않는다). 유예가 지난 뒤에 온 재사용은 훔쳐 쓴 것으로 보고 그 사용자의 세션을 모두 끊는다
+            Instant revokedAt = t.getRevokedAt();
+            Instant loggedOutAt = u.getTokensRevokedAt(); // 로그아웃·탈퇴로 폐기된 토큰은 유예 없이 거절한다(그때 사용자의 토큰 무효 시각이 같이 찍힌다)
+            boolean rotated = loggedOutAt == null || revokedAt == null || loggedOutAt.isBefore(revokedAt);
+            boolean grace = rotated && (revokedAt == null || !revokedAt.plus(REUSE_GRACE).isBefore(now));
+            if (!grace) {
+                refreshTokens.revokeAll(u.getId(), now);
+                return Optional.empty();
+            }
+        }
         return Optional.of(new Login(token(u), issueRefresh(u, now), "REFRESHED"));
     }
 

@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="ko">
   <head>
+    <!-- Google 태그(GTM): 접속 분석. 게임(index.html)과 같은 컨테이너. 관리자 페이지(admin/)에는 넣지 않는다 -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WGW7R5K4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
@@ -19,6 +26,18 @@
     <meta property="og:description" content="처음 시작하기부터 스킬 도감, 보스 공략까지 Trendist의 모든 것." />
     <meta property="og:url" content="https://trendist.kr/guide/" />
     <meta property="og:image" content="https://trendist.kr/logo.png" />
+    <meta property="og:image:width" content="256" />
+    <meta property="og:image:height" content="256" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Trendist 가이드 - 스킬·보스·키워드 공략" />
+    <meta name="twitter:description" content="처음 시작하기부터 스킬 도감, 보스 공략까지 Trendist의 모든 것." />
+    <meta name="twitter:image" content="https://trendist.kr/logo.png" />
+    <!-- 언어별 같은 글(빌드 때 글마다 채워진다. 브라우저에서 글을 옮기면 GuidePage가 갱신한다) -->
+    <link rel="alternate" hreflang="ko" href="https://trendist.kr/guide/" />
+    <link rel="alternate" hreflang="en" href="https://trendist.kr/guide/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://trendist.kr/guide/" />
   </head>
   <body>
     <noscript><p>Trendist 가이드를 보려면 브라우저에서 자바스크립트를 켜 주세요. / Please enable JavaScript to read the Trendist guide.</p></noscript>

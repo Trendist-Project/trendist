@@ -117,4 +117,11 @@ export default {
   ROLE_GUEST: 'Admin rights can only be given to accounts signed in with Google',
   ROLE_SELF: 'You can\'t remove your own admin rights',
   NOT_ONLINE: 'This user isn\'t online right now',
+  PLUS_TOO_FAST: 'Too fast. Please wait a moment and add again',
+  KEYWORD_NEW_LIMIT: 'You created too many new keywords. Please try again in a while',
+  GUEST_TOO_MANY: 'Too many guests were created from this network. Please try again in a while',
+  COMMENT_TOO_FAST: 'You are commenting too fast. Please wait a moment',
+  COMMENT_DUPLICATE: 'You just posted the same comment',
+  REPORT_TOO_FAST: 'You are reporting too fast. Please try again in a moment',
+  CHAT_DUPLICATE: 'You just sent the same message',
 } as Record<string, string>;

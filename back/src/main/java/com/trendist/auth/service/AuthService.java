@@ -15,6 +15,9 @@ public interface AuthService {
     /** [시작]: 유효한 방문자 ID의 게스트가 있으면 그 게스트를, 없으면 새 게스트를 만든다. */
     GuestStart startGuest(Optional<String> visitorId);
 
+    /** 위와 같지만 새 게스트를 만들 때 그 접속 IP별 생성 한도(어뷰징 방지, 9.5)를 본다. ip를 모르면(null) 세지 않는다. */
+    GuestStart startGuest(Optional<String> visitorId, String clientIp);
+
     /** 방문자 ID로 게스트를 찾아 토큰을 다시 발급한다. 구글이 연결되지 않은 정상 게스트만 받는다. */
     Optional<TokenResponse> resumeGuest(String visitorId);
 

@@ -124,6 +124,10 @@ public interface KeywordRepository extends JpaRepository<Keyword, Long>, Keyword
     @Query("select k from Keyword k where k.merged = false and k.country.id = :countryId and k.keywordState.id = :stateId order by k.holderCount desc, k.trendValue desc, k.id desc")
     List<Keyword> topHeld(@Param("countryId") Long countryId, @Param("stateId") Long stateId, org.springframework.data.domain.Pageable pageable);
 
+    /** 시작 화면에 보여 줄 최근 활성이 된 키워드(글자, 정규화 값). 금지어 검사는 서비스가 한다 */
+    @Query("select k.text, k.normalized from Keyword k where k.merged = false and k.country.id = :countryId and k.keywordState.id = :stateId and k.activatedAt is not null order by k.activatedAt desc, k.id desc")
+    List<Object[]> findLatestActive(@Param("countryId") Long countryId, @Param("stateId") Long stateId, org.springframework.data.domain.Pageable pageable);
+
     long countByCountryIdAndCreatedAtGreaterThanEqual(Long countryId, Instant since);
 
     /** 관리자 대시보드(13.11): 외부 유지 기간이 (now, until] 안에 끝나는 키워드 수. */

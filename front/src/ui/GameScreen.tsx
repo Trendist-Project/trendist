@@ -477,8 +477,12 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
             <span aria-hidden="true">◀</span><span className="side-show-label">{t('gamescreen.sideShowShort')}</span>
           </button>
         )}
-        <canvas ref={canvasRef} className={dead ? 'arena dead' : 'arena'}
+        <canvas ref={canvasRef} className={dead ? 'arena dead' : 'arena'} role="img"
                 aria-label={t('gamescreen.arenaAria')} />
+        {/* 스크린리더용: 연결이 끊겼을 때와 죽었을 때만 알린다(그 밖의 알림은 토스트가 이미 읽어 준다) */}
+        <div className="sr-only" role="status" aria-live="polite">
+          {dead ? t(dead.hp ? 'gamescreen.diedByHp' : 'gamescreen.diedBy', { by: dead.by }) : status === 'closed' ? t('gamescreen.reconnecting') : ''}
+        </div>
         {dead && (
           <div className="death-overlay" role="alertdialog" aria-labelledby="death-title">
             <div className="death-box">

@@ -1,5 +1,5 @@
 export default {
-  title: 'New here? Learn it in 3 steps',
+  title: 'New here? Learn it in 4 steps',
   step1: '1. Move around',
   step1Desc: 'Click or tap the screen, or use the arrow keys (WASD), to move your circle.',
   step2: '2. Add a keyword',
@@ -17,4 +17,9 @@ export default {
   doneSub: 'Now go play as much as you like!',
   skip: 'Skip',
   openSearch: '🔍 Open search',
+  step4: '④ Good to know',
+  rule1: 'Touch an orb to get a chance at a keyword.',
+  rule2: 'Steal in a row and your orb catches fire. Touching a flame costs you many keywords.',
+  rule3: 'You are briefly invincible right after a loss, and safe zones are always safe.',
+  ok: 'Got it',
 };

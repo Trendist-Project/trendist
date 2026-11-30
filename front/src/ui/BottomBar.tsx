@@ -53,7 +53,11 @@ export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook,
   const layer = useLayer('bar');
   useEffect(() => { if (emoteOpen) layer.front(); }, [emoteOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   // 모바일 세로 모드: 내 정보 줄을 접으면 스킬(과 이모트)만 남는다. 기억해 둔다
-  const [folded, setFolded] = useState(() => { try { return localStorage.getItem('trendist.barFolded') === '1'; } catch { return false; } });
+  // 처음 하는 세로 폰은 접은 채 시작해 맵이 넓게 보이게 한다(저장된 선택이 있으면 그것을 따른다)
+  const [folded, setFolded] = useState(() => {
+    const phone = window.matchMedia?.('(max-width: 760px) and (orientation: portrait)').matches ?? false;
+    try { const v = localStorage.getItem('trendist.barFolded'); return v === null ? phone : v === '1'; } catch { return phone; }
+  });
   const toggleFold = () => setFolded((v) => { const n = !v; try { localStorage.setItem('trendist.barFolded', n ? '1' : '0'); } catch { /* 저장 못 해도 된다 */ } return n; });
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

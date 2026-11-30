@@ -16,6 +16,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(handler, "/ws").setAllowedOrigins(props.ws().allowedOrigins().toArray(String[]::new));
+        registry.addHandler(handler, "/ws").addInterceptors(new ClientIpHandshakeInterceptor()).setAllowedOrigins(props.ws().allowedOrigins().toArray(String[]::new));
     }
 }

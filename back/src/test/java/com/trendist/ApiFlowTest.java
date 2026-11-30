@@ -68,6 +68,34 @@ class ApiFlowTest {
     @Autowired com.trendist.user.service.SanctionService sanctionService;
     @Autowired com.trendist.stats.service.StatsService stats;
 
+    /** 이 테스트는 같은 IP·같은 사용자로 짧은 시간에 아주 많이 요청하므로 어뷰징 방지 한도(9.5)를 끈다. 한도 자체는 AbuseGuardTest와 아래 guestCreationIsLimitedPerIp가 본다 */
+    @org.junit.jupiter.api.BeforeEach
+    void relaxAbuseLimits() {
+        for (String n : java.util.List.of(SettingKeys.LIMIT_PLUS_BURST, SettingKeys.LIMIT_PLUS_HOURLY, SettingKeys.LIMIT_SEARCH_BURST, SettingKeys.LIMIT_SEARCH_HOURLY,
+                SettingKeys.LIMIT_NEW_KEYWORD_HOURLY, SettingKeys.LIMIT_NEW_KEYWORD_DAILY, SettingKeys.LIMIT_GUEST_HOURLY_IP, SettingKeys.LIMIT_GUEST_DAILY_IP,
+                SettingKeys.LIMIT_COMMENT_PER_MINUTE, SettingKeys.LIMIT_COMMENT_DAILY, SettingKeys.LIMIT_REPORT_PER_MINUTE, SettingKeys.LIMIT_REPORT_DAILY,
+                SettingKeys.LIMIT_CHAT_BURST, SettingKeys.LIMIT_REPEAT_SECONDS, SettingKeys.LIMIT_WS_PREAUTH_IP)) {
+            if (settingService.getInt(n) != 0) settingService.update(1, n, "0");
+        }
+    }
+
+    @Test
+    void guestCreationIsLimitedPerIp() throws Exception {
+        settingService.update(1, SettingKeys.LIMIT_GUEST_HOURLY_IP, "2");
+        try {
+            // 같은 IP에서 쿠키 없이 새 게스트를 만들면 한도(2)까지만 되고, 그 뒤는 429. 이미 있는 게스트를 이어 가는 것은 세지 않는다
+            MvcResult first = mvc.perform(post("/api/auth/guest").with(r -> { r.setRemoteAddr("10.9.8.7"); return r; })).andExpect(status().isOk()).andReturn();
+            mvc.perform(post("/api/auth/guest").with(r -> { r.setRemoteAddr("10.9.8.7"); return r; })).andExpect(status().isOk());
+            mvc.perform(post("/api/auth/guest").with(r -> { r.setRemoteAddr("10.9.8.7"); return r; }))
+                    .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("GUEST_TOO_MANY"));
+            Cookie visitor = first.getResponse().getCookie("visitor_id");
+            mvc.perform(post("/api/auth/guest").cookie(visitor).with(r -> { r.setRemoteAddr("10.9.8.7"); return r; })).andExpect(status().isOk()); // 이어 가기
+            mvc.perform(post("/api/auth/guest").with(r -> { r.setRemoteAddr("10.9.8.8"); return r; })).andExpect(status().isOk()); // 다른 IP
+        } finally {
+            settingService.update(1, SettingKeys.LIMIT_GUEST_HOURLY_IP, "0");
+        }
+    }
+
     private String guest() throws Exception {
         MvcResult r = mvc.perform(post("/api/auth/guest")).andExpect(status().isOk()).andReturn();
         return JsonPath.read(r.getResponse().getContentAsString(), "$.accessToken");
@@ -1228,9 +1256,11 @@ class ApiFlowTest {
         MvcResult r1 = mvc.perform(post("/api/auth/session").cookie(first)).andExpect(status().isOk()).andReturn();
         Cookie second = r1.getResponse().getCookie("refresh_token");
         assertThat(second.getValue()).isNotEqualTo(first.getValue()); // 쓸 때마다 새 값(회전)
-        // 이미 쓴 토큰이 다시 오면 탈취로 보고 그 사용자의 세션을 모두 끊는다(새 토큰도 못 쓴다)
-        mvc.perform(post("/api/auth/session").cookie(first)).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/auth/session").cookie(second)).andExpect(status().isUnauthorized());
+        // 회전 직후(10초 유예) 같은 토큰이 다시 오는 것은 두 탭·응답 유실일 수 있어 탈취로 보지 않고 새 토큰을 준다(세션을 끊지 않는다).
+        // 유예가 지난 뒤의 재사용을 탈취로 보고 모든 세션을 끊는 것은 RefreshRotationTest가 시계를 고정해서 본다
+        MvcResult retry = mvc.perform(post("/api/auth/session").cookie(first)).andExpect(status().isOk()).andReturn();
+        assertThat(retry.getResponse().getCookie("refresh_token").getValue()).isNotEqualTo(first.getValue());
+        mvc.perform(post("/api/auth/session").cookie(second)).andExpect(status().isOk());
 
         // 로그아웃하면 그 갱신 토큰을 더는 쓸 수 없다
         Cookie fresh = googleLogin("sub-refresh").getResponse().getCookie("refresh_token");

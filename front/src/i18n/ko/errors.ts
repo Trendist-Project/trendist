@@ -104,4 +104,11 @@ export default {
   ROLE_GUEST: '관리자 권한은 Google로 로그인한 계정에만 줄 수 있어요',
   ROLE_SELF: '내 관리자 권한은 뺄 수 없어요',
   NOT_ONLINE: '지금 접속 중이 아니에요',
+  PLUS_TOO_FAST: '너무 빨라요. 잠시 후 다시 추가해 주세요',
+  KEYWORD_NEW_LIMIT: '새 키워드를 너무 많이 만들었어요. 잠시 후 다시 시도해 주세요',
+  GUEST_TOO_MANY: '이 네트워크에서 너무 많은 게스트가 만들어졌어요. 잠시 후 다시 시도해 주세요',
+  COMMENT_TOO_FAST: '댓글을 너무 빨리 쓰고 있어요. 잠시 후 다시 써 주세요',
+  COMMENT_DUPLICATE: '같은 내용을 방금 썼어요',
+  REPORT_TOO_FAST: '신고를 너무 빨리 하고 있어요. 잠시 후 다시 시도해 주세요',
+  CHAT_DUPLICATE: '같은 말을 방금 보냈어요',
 } as Record<string, string>;

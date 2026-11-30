@@ -1,4 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { getLang } from '../country';
 import { SKILL_DEFS } from '../game/skills';
 import { t } from '../i18n';
 import { accentOf, bossColor, bossName, CAT_COLOR, splitName } from '../ui/GuideCards';
@@ -6,12 +7,13 @@ import { RichText } from '../ui/RichText';
 import { SkillIcon } from '../ui/SkillIcon';
 import { SkillText } from '../ui/SkillText';
 import { categoryKey } from '../ui/skillMeta';
+import { guidePath } from './paths';
 import type { GuideArticle, GuideCategory, GuideHome } from './types';
 
 /** 글 한 건과 그 카테고리 */
 export interface Entry { category: GuideCategory; article: GuideArticle }
 
-export const hrefOf = (e: Entry) => `#${e.category.code}/${e.article.slug}`;
+export const hrefOf = (e: Entry) => guidePath(getLang(), e.category.code, e.article.slug);
 
 const NEW_DAYS = 45;
 export const isNew = (a: GuideArticle) => !!a.added && Date.now() - Date.parse(a.added) < NEW_DAYS * 86400000;
@@ -149,7 +151,7 @@ export function ArticleView({ entry, onOpen, onCategory }: { entry: Entry; onOpe
   return (
     <article className="gx-article" style={{ '--gc': accentOf(c.code) } as CSSProperties}>
       <nav className="gx-crumb" aria-label="breadcrumb">
-        <a href={`#${c.code}`} onClick={(e) => { e.preventDefault(); onCategory(c.code); }}>‹ {label}</a>
+        <a href={guidePath(getLang(), c.code)} onClick={(e) => { e.preventDefault(); onCategory(c.code); }}>‹ {label}</a>
       </nav>
       <header className="gx-article-head">
         <Thumb entry={entry} size="lg" />
@@ -166,8 +168,8 @@ export function ArticleView({ entry, onOpen, onCategory }: { entry: Entry; onOpe
         </Section>
       )}
       <div className="gx-pager">
-        {prev ? <a href={`#${c.code}/${prev.slug}`} onClick={(e) => { e.preventDefault(); onOpen({ category: c, article: prev }); }}><span>{t('guide.prev')}</span><strong>{prev.title}</strong></a> : <span />}
-        {next && <a className="next" href={`#${c.code}/${next.slug}`} onClick={(e) => { e.preventDefault(); onOpen({ category: c, article: next }); }}><span>{t('guide.next')}</span><strong>{next.title}</strong></a>}
+        {prev ? <a href={guidePath(getLang(), c.code, prev.slug)} onClick={(e) => { e.preventDefault(); onOpen({ category: c, article: prev }); }}><span>{t('guide.prev')}</span><strong>{prev.title}</strong></a> : <span />}
+        {next && <a className="next" href={guidePath(getLang(), c.code, next.slug)} onClick={(e) => { e.preventDefault(); onOpen({ category: c, article: next }); }}><span>{t('guide.next')}</span><strong>{next.title}</strong></a>}
       </div>
     </article>
   );

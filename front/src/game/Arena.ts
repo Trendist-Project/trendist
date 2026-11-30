@@ -76,6 +76,7 @@ const VIEW_RANGE_DEFAULT = 2;
 // 내 원의 지름이 화면 짧은 변에서 차지하는 비율 상한. 원이 커져도 주변이 보이고 움직이기 편하게 한다
 const ME_MAX_SHARE = 0.25;
 const MINIMAP_MIN = 110;
+const MINIMAP_MIN_PHONE = 84;
 const MINIMAP_INTERVAL = 1000; // 서버 미니맵 주기(1초)
 const MINIMAP_MAX = 180;
 const MINIMAP_MARGIN = 12;
@@ -926,7 +927,9 @@ export class Arena {
   /** 미니맵(4.2): 활동 영역 전체에 큰 아이콘 상위 20명, 내 위치, 지금 화면에 보이는 범위를 그린다. */
   private drawMinimap(ctx: CanvasRenderingContext2D, w: number, h: number) {
     const big = this.minimapBig;
-    const small = Math.round(Math.max(MINIMAP_MIN, Math.min(MINIMAP_MAX, Math.min(w, h) * 0.24)));
+    // 세로 폰은 화면이 좁아 왼쪽 위를 덜 가리게 더 작게(터치로 크게 볼 수 있다)
+    const portraitPhone = window.matchMedia?.('(max-width: 760px) and (orientation: portrait)').matches ?? false;
+    const small = Math.round(Math.max(portraitPhone ? MINIMAP_MIN_PHONE : MINIMAP_MIN, Math.min(MINIMAP_MAX, Math.min(w, h) * (portraitPhone ? 0.21 : 0.24))));
     if (small !== this.minimapSize) {
       this.minimapSize = small;
       this.canvas.parentElement?.style.setProperty('--minimap-size', `${small}px`);
