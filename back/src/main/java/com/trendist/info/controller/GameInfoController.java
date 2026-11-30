@@ -53,4 +53,55 @@ public class GameInfoController {
         }
         return out;
     }
+
+    /** 가이드 본문의 `{{설정이름}}` 자리에 채우는 운영 값. 가이드가 쓰는 이름만 내보낸다(그 밖의 설정은 공개하지 않는다) */
+    private static final java.util.List<String> GUIDE_VALUE_NAMES = java.util.List.of(
+            "absorb_seconds",
+            "absorb_tick_seconds",
+            "amplify_multiplier",
+            "amplify_seconds",
+            "barrier_hp_percent",
+            "barrier_seconds",
+            "berserk_drain_percent",
+            "berserk_min_hp_percent",
+            "bolt_reach_px",
+            "bolt_speed_multiplier",
+            "burst_fuse_seconds",
+            "confuse_seconds",
+            "darkness_seconds",
+            "fireball_count",
+            "fireball_interval_seconds",
+            "fortify_percent",
+            "fortify_seconds",
+            "keyword_length_bonus_per_char",
+            "keyword_points_per_holder",
+            "merge_bonus_base_percent",
+            "merge_bonus_decay_percent",
+            "merge_bonus_min_percent",
+            "merge_expire_hours",
+            "merge_fail_max_percent",
+            "merge_fail_per_star_percent",
+            "plus_ttl_hours",
+            "poison_max_stacks",
+            "poison_tick_seconds",
+            "poison_ticks",
+            "quake_drop_keywords",
+            "root_seconds",
+            "silence_seconds",
+            "skill_heal_percent",
+            "slow_max_stacks",
+            "slow_percent",
+            "slow_seconds",
+            "stun_seconds",
+            "wheel_cooldown_minutes",
+            "wheel_unlock_level",
+            "zone_seconds",
+            "zone_tick_seconds");
+
+    @GetMapping("/guide-values")
+    public Map<String, Double> guideValues() {
+        Map<String, Double> out = new LinkedHashMap<>();
+        for (String name : GUIDE_VALUE_NAMES) out.put(name, settings.getDouble(name));
+        return out;
+    }
 }

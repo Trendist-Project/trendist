@@ -1,0 +1,776 @@
+[
+ {
+  "code": "getting-started",
+  "name": "🚀 Getting started",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "What kind of game is Trendist?",
+    "body": "It's a real-time arena game where you find the **keywords** that are trending right now before anyone else, add them to your stash, and watch your orb grow.\n\nTrends change every day. Sensing what people are searching for right now is the real skill.\n\n[[시작 3단계]]",
+    "slug": "getting-started-1",
+    "summary": "Learn what the game is about and how your orb grows.",
+    "icon": "🐢",
+    "level": "beginner"
+   },
+   {
+    "title": "Getting started",
+    "body": "1. Press **Start** on the first screen to jump in without signing in.\n2. Pick a nickname and you'll spawn in the blue **safe zone** in the middle of the arena.\n3. Use **Search** on the right to find a hot word and **Add** it.\n\n> Sign in with Google to continue with the same progress on other devices. Your guest progress carries over too.",
+    "slug": "getting-started-2",
+    "summary": "Start without signing in and add your first keyword.",
+    "icon": "🚀",
+    "level": "beginner"
+   },
+   {
+    "title": "Moving around",
+    "body": "[[controls]]\n\n- **PC mouse**: **Right-click** to go there (hold to keep following). **Left-click** another orb (player or bot) to follow it automatically.\n- **Arrow keys / WASD**: Move in the direction you press. Pressing them while following switches to manual control.\n- **Mobile joystick**: Press and drag anywhere to move that way; drag less to go slower. Tap an orb to follow it automatically.\n- **[[icon dash]]**: `Space` on PC, the ⚡ button at the bottom on mobile. You move twice as fast for 3 seconds, then it has a cooldown. Only usable while moving. (Details in '⚔️ Skills'.)\n- Let go and you glide to a stop. Your turtle always faces the way it's heading.",
+    "slug": "getting-started-3",
+    "summary": "How to move and dash on PC and mobile.",
+    "icon": "🕹️",
+    "level": "beginner"
+   },
+   {
+    "title": "Getting around the screen",
+    "body": "                            - **Buttons at the top right**: Turn your profile, notices, guide, minimap, leaderboard and chat on or off. A green outline means on. (On mobile: 🔍 Search · 📦 Stash · ☰ Menu.)\n                            - **Right panel (on mobile the 🔍 / 📦 buttons)**: **🔍 Search** (keywords), **📦 Stash** (the count shows next to the tab), and **👥 Players** (find players by nickname).\n                            - **Bottom center bar**: Your orb, level, nickname, EXP, trend score and keyword count, plus the skill buttons and emotes. Tap the portrait or name to open your profile.\n- **When windows overlap**: The one you opened or tapped last is shown on top.\n                            - **Mobile**: In portrait the skills sit on their own row at the bottom; in landscape the bottom bar is wide, the minimap is at the top left and the 💬 chat button at the bottom right.\n\n                            > Shortcuts: `M` enlarge the minimap, `E` emotes, skills use the key shown on each button",
+    "slug": "getting-started-4",
+    "summary": "A quick tour of the buttons and panels on screen.",
+    "icon": "🧭",
+    "level": "beginner"
+   },
+   {
+    "title": "Your first 10 minutes",
+    "body": "If you are new, try things in this order. You can do all of it **without signing in.**\n\n1. **Move around**: on PC use the mouse **right-click** or the arrow keys / WASD; on mobile press and drag on the screen. The tutorial card guides you step by step.\n2. **Add your first keyword**: type a word that is trending these days into **🔍 Search** on the right and press **Add.** Your first add plays a little celebration.\n3. **Bump into another orb**: the tutorial makes a nearby bot blink. Win or lose, one bump teaches you the rules.\n4. **Remember the safe zone**: nobody collides inside the blue square in the middle. Come back there when things get dangerous.\n5. **Collect several keywords**: the more 🔥 active keywords you hold, the bigger your orb. Look for different trends.\n6. **Eat a ? orb**: orbs floating around the arena can give you keywords. You can lose one too, so it is a gamble.\n7. **Spin the wheel**: from level **{{wheel_unlock_level}}**, spin the 🎡 Daily Wheel in the menu every **{{wheel_cooldown_minutes}} minutes** to win keywords.\n8. **Equip skills**: new skills unlock as you level up. Press `K` to open the skill window and slot them.\n\n> Keywords disappear after **{{plus_ttl_hours}} hours.** To keep your size, find and add new trends every day. Next, read \"Controls and shortcuts at a glance\" and \"Merging keywords\".",
+    "slug": "first-10-minutes",
+    "summary": "A suggested order for your very first session.",
+    "icon": "⏱️",
+    "level": "beginner",
+    "added": "2026-11-30"
+   },
+   {
+    "title": "Controls and shortcuts at a glance",
+    "body": "## PC: moving\n\n- 🖱️ **Right-click**: move to the spot you click. Hold it to keep following.\n- 🎯 **Left-click (an orb)**: pick a player or bot to follow automatically. Click it again to stop.\n- ⌨️ **Arrow keys · WASD**: move in the direction you press.\n- 💨 **Space**: the skill in slot 1. It starts out as Dash.\n\n## PC: skills and screen\n\n- 🔢 **1 · 2 · 3 · 4**: the skills in slots 2-5. You can change the keys in the skill window.\n- ⚔️ **K**: open the skill window.\n- 🗺️ **M**: enlarge the minimap. Press `M` or `Esc` again to close it.\n- 😀 **E**: open the emote window and pick with `1`-`8`.\n- 💬 **Enter**: type in chat. Press `Esc` to go back to moving.\n- 👀 **Shift + click**: click an orb to open that player's info.\n- ❎ **Esc**: close an open window or merge mode.\n\n## Mobile\n\n- 🕹️ **Joystick**: press and drag on the screen to move that way. Drag less to go slower.\n- 👆 **Tap an orb**: follow that orb automatically. Tap it again to stop.\n- ⚡ **Skill buttons**: press the buttons in the bottom row. Dash is the ⚡ button.\n- 📋 **Menu**: your info, notices, the guide, the minimap and more.\n\n> `W` `A` `S` `D`, the arrow keys, `E`, `M`, `K`, `Enter`, `Esc` and `Tab` are already in use, so they can't be assigned as skill keys. Keys work even while a Korean input mode is on.",
+    "slug": "controls-cheatsheet",
+    "summary": "Every control and shortcut for PC and mobile on one page.",
+    "icon": "⌨️",
+    "level": "beginner",
+    "added": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "code": "score-and-size",
+  "name": "⚔️ Score and fights",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Trend score and orb size",
+    "body": "Your orb's size is set by your **trend score**: the total of the scores of the 🔥 active keywords you hold plus **your level** (1 point per level).\n\n- When others also hold a keyword you hold, its score rises and your orb grows.\n- When a keyword expires or is stolen, your orb shrinks.\n- As your orb grows, the view zooms out a little. Speed is the same for everyone regardless of size.\n\n> To see how scores are calculated, read 'How is trend score calculated?'.",
+    "slug": "score-and-size-1",
+    "summary": "Why your orb grows and shrinks.",
+    "icon": "⭕",
+    "level": "beginner"
+   },
+   {
+    "title": "What happens when orbs collide?",
+    "body": "- Orbs bounce off each other. If the size gap is big, only the smaller one gets knocked far away.\n- Of the two, the one with the **lower trend score** loses a keyword, and the winner **steals** it. If the scores are equal, nobody loses anything. Size doesn't decide who wins.\n- The exception is anyone on **🔥 flame**. Against someone without a flame they win no matter the score, and the other player loses **half** of their keywords. (See \"Combos and flame\" below.)\n- If the stolen keyword is already in your stash, its remaining time resets to 24 hours.\n- You can search for a keyword you lost and add it again right away.\n- Every collision also costs **health (HP)**. See 'Health, damage and flame math' for the numbers.\n- **If your HP reaches 0%, or you lose while holding no keywords**, you are knocked out. (See 'Knockouts and respawning' below.)\n- Inside a **safe zone** you don't collide with anyone.\n\n## The result cards at the top of the screen\n\nWhen you gain or lose a keyword, a card appears at the top of the screen. A small tag on the card tells you which kind:\n\n- **Stole**: You beat a player or a bot and took a keyword. The points you gained (`+`) are shown too.\n- **Stolen**: You lost to a player or a bot and lost a keyword. The points you lost (`-`) are shown too.\n- **Gained** / **Lost**: You gained or lost a keyword from a ? orb.\n- Wiping out keywords with a flame, losing them all to one, and taking someone down use the same card.\n\n> After losing a keyword you're invincible for 3 seconds (you'll see a 🛡 above your orb, and others pass right through you). When you join or respawn you start in the safe zone in the middle, so you're safe.",
+    "slug": "score-and-size-2",
+    "summary": "Who wins a collision and what gets lost.",
+    "icon": "💥",
+    "level": "beginner"
+   },
+   {
+    "title": "Combos and flame",
+    "body": "**Land an attack** and you build a combo, +1 per hit. Winning a collision and stealing a keyword, or landing an attack skill, are each **one hit = +1**. You'll see something like **⚔️ 3 Combo** at the top of the screen.\n\n- At **5 Combo**, a **🔥 flame** ignites around your orb. Everyone can see it.\n- Keywords you win from bots, and **hitting a boss**, count toward the combo too.\n- **Only attack skills** build combo (CC, defense and utility skills don't). Hook gives +1 per hit, [[icon fireball]] +1 for each of its 3 hits (up to +3), [[icon quake]] +1 per circle it hits, [[icon absorb]] +1 every time it steals a keyword (+9 if it steals from three circles to the end), and [[icon poison]] +1 each time it makes the target lose keywords.\n- If you lose a keyword in a fight or to an attack skill even once, your combo resets to 0 and the flame goes out. Beat a burning player to put out their flame!\n- If **5 minutes** pass after your last combo gain without a new one, the combo and flame fade away. Every new combo restarts the 5 minutes. The time left shows on the combo card (under the leaderboard at the top right).\n- If you refresh or leave and come back, your combo starts again from **0**.\n- Bots build combos and get flames too.\n\n## 🔥 The power of flame\n\n- **When a flame player hits a player without a flame**: The flame side wins regardless of trend score, and the other player loses **half** of their keywords. The flame side's combo goes up by 1. The HP damage uses **5x attack power** too.\n- **When both have a flame**: As usual, the higher trend score wins. The loser's combo and flame disappear and they lose one keyword.\n- Against a **bot** the same rules apply. If you have a flame and hit a bot without one, you take half of its keywords; if a flaming bot hits you and you have no flame, you lose half of your keywords.\n- The flame side stays **in place** when you collide; only the player without a flame is knocked back.\n- If you lose keywords, you're invincible for 3 seconds. Also, as many **red ! orbs** as **half of your lost 🔥 Active keywords** (rounded up, at least 1 if you had any active) drop around that spot. Anyone can pick them up.\n\n> A flame is both a trophy and a weapon. It doesn't affect your size, but it goes out the moment you lose, so be careful.",
+    "slug": "score-and-size-3",
+    "summary": "Build combos, light your flame, and learn what flame does.",
+    "icon": "🔥",
+    "level": "normal"
+   },
+   {
+    "title": "NPC bots",
+    "body": "Rooms with few people get red **bots** that move around with you. As people join, bots leave one by one, but at least 1 bot always stays no matter how many people there are.\n\n- If a bot beats you, you lose a keyword just like when you lose to a player.\n- If you beat a bot, you take one of the keywords that bot was holding. If you already have it, its remaining time resets to 24 hours.\n- If you beat a bot that holds no keywords, you knock it out.\n- Bots are named **Bot** and are red. Like players they collect keywords, eat orbs, and build combos and flames.\n- Bots never grow bigger than the average of the players online.",
+    "slug": "score-and-size-4",
+    "summary": "Meet the bots that fill the arena and learn how to deal with them.",
+    "icon": "🤖",
+    "level": "beginner"
+   },
+   {
+    "title": "Leaderboard",
+    "body": "The leaderboard ranks the **trend score** of everyone online in this room right now. The TOP 10 appears at the top right, and you can toggle it with the 🏆 button at the top.\n\n> Reaching #1, TOP 3, or TOP 10 on the leaderboard earns you titles.",
+    "slug": "score-and-size-5",
+    "summary": "How the live ranking of online players works.",
+    "icon": "🏆",
+    "level": "beginner"
+   },
+   {
+    "title": "Knockouts and respawning",
+    "body": "If **your HP reaches 0%, or you lose a collision while holding no keywords**, you are knocked out. If you still have HP and keywords, you only lose one keyword.\n\n- If you are knocked out at 0% HP, you lose **half** of your keywords (at least 1).\n- You can't be knocked out inside a safe zone, or during the 3 seconds right after losing a keyword.\n- When you are knocked out, the screen fades to black and white and tells you who did it. You can keep watching everyone else move.\n- Press **Respawn** to start again in the blue safe zone in the middle **with full HP**. Your level, EXP, titles and customization stay.\n- Whoever knocked you out earns extra EXP (5 by default) and their **takedown** count goes up. A takedown card appears on their screen. There are titles for takedowns and deaths too.\n- Bots are knocked out by the same rules, and a new bot appears in the middle.\n\n> You can see your takedown and death counts in **My info**.",
+    "slug": "score-and-size-6",
+    "summary": "What you lose when you are knocked out and how to come back.",
+    "icon": "💀",
+    "level": "beginner"
+   },
+   {
+    "title": "When trend scores are equal (Acorn Contest)",
+    "body": "If two circles have the **same current trend score**, nobody loses a keyword when they collide; they just bounce apart. Do this kind of neck-and-neck bump **10 times** and you earn the **\"Acorn Contest\"** title.\n\n- Bumping into the same opponent again and again only counts **once per second**.\n- It also counts when the opponent is a bot with the same trend score.\n- You can see your progress in the bar under **My info → 🏅 Titles**.",
+    "slug": "score-and-size-7",
+    "summary": "What happens when two scores are exactly equal.",
+    "icon": "🌰",
+    "level": "advanced"
+   },
+   {
+    "title": "How is trend score calculated?",
+    "body": "**Current trend score = the total score of the 🔥 active keywords you hold + your level.** Your orb's size and who wins a fight are both decided by this number.\n\n## The score of one keyword\n\n**Keyword score = holders × {{keyword_points_per_holder}} + letters × {{keyword_length_bonus_per_char}}** (letters without spaces).\n\n- Example: a 5-letter keyword held by 10 players → **{{10*keyword_points_per_holder}}** points from holders + **{{5*keyword_length_bonus_per_char}}** points from letters\n- The more players hold it, the higher it goes. **There is no cap.** Even a keyword only you hold grows as others join.\n- Only **🔥 active keywords** have a score. 💤 Inactive and ⛔ banned keywords are worth 0.\n- When the number of holders changes, the score follows right away.\n- A ★ merged keyword is worth **the sum of its parts' scores × its number of stars**.\n\n## Level and EXP\n\n- Your **level** adds **1 point per level** (level 10 adds 10).\n- **EXP** does not count toward trend score.\n\n## Orb size\n\n- Radius = 30 + 270 × (trend score ÷ 2,000) px. The maximum size is reached at a trend score of **2,000**.\n- Examples: 0 → 30px, 100 → 44px, 300 → 71px, 1,000 → 165px, 2,000 or more → 300px.\n- Size has nothing to do with speed, and fights are decided by **trend score, not size**.",
+    "slug": "score-and-size-8",
+    "summary": "The keyword score and orb size formulas, explained.",
+    "icon": "🧮",
+    "level": "normal"
+   },
+   {
+    "title": "Health, damage and flame math",
+    "body": "Every collision costs **health (HP)**. You can see it as the **red bar** at the bottom of the screen (`HP 82%`) and the health bar above your orb. **At 0% you are knocked out.**\n\n## How damage is calculated\n\n**Damage (%) = 100 × attack power ÷ (attack power + the victim's trend score)**\n\n- **Attack power** is the attacker's current trend score. **With a 🔥 flame, attack power is 5x.**\n- Both sides hit each other. Example: with a trend score of 300 against 100, the other player takes **75%** and you take **25%** (the two always add up to 100%).\n- If you have a 🔥 flame, your attack power is 300×5 = 1,500, so the opponent takes about **94%**. You still take 25% from their counter (a normal attack).\n- The bigger the gap, the less the stronger side takes and the more the weaker side takes.\n- Damage between the same two players lands **once per second**. Inside a safe zone, or while invincible ([[icon invincibility]] skill, or 3 seconds after losing a keyword), colliding does no damage.\n- If both reach 0% at the same moment, only the one who was hit harder is knocked out.\n\n## 🔥 Flame in short\n\n- With a flame (combo 5) you have **5x attack power**. A flame player hitting someone without a flame wins regardless of score, and the other player loses **half** of their keywords.\n- Between two flames, the higher trend score wins as usual.\n- Losing once removes your combo and flame.\n\n## Knocked out, and healing\n\n- At 0% you are knocked out and lose **half** of your keywords (at least 1). You return with full HP.\n- **Healing**: gaining a **new** keyword heals by that score's share of your trend score. **Knocking someone out** heals 100 × their trend score ÷ (theirs + yours)% (more for stronger opponents). The **safe zone** in the middle refills 2% per second. **Leveling up** fills you up, and there is also the ➕ **Heal skill**.",
+    "slug": "score-and-size-9",
+    "summary": "How health damage is calculated and how you recover.",
+    "icon": "❤️",
+    "level": "advanced"
+   }
+  ]
+ },
+ {
+  "code": "keywords",
+  "name": "🔎 Keywords",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Finding and adding keywords",
+    "body": "1. Type a word into **Search** on the right.\n2. On the result card, check its points, how many people hold it now, and its hourly activity chart.\n3. Press **Add** and it goes into your stash and your orb grows.\n\n- You can only hold one of each keyword. For a keyword you already hold, the remaining time is shown.\n- There's no autocomplete or suggested searches. Spotting trends on your own is the fun of this game.",
+    "slug": "keywords-1",
+    "summary": "Find a trending keyword and put it in your stash.",
+    "icon": "🔎",
+    "level": "beginner"
+   },
+   {
+    "title": "🔥 Active, 💤 Inactive, ⛔ Banned",
+    "body": "[[키워드 상태]]\n\n- **🔥 Active**: A keyword picked up by real search trends or held by several people. You earn points when you add it.\n- **💤 Inactive**: A keyword that hasn't taken off yet. You can add it, but it's worth 0 points. It wakes up as 🔥 once holders gather or it shows up in trends.\n- **⛔ Banned**: A keyword that can't be used under the operating policy.",
+    "slug": "keywords-2",
+    "summary": "What the 🔥 💤 ⛔ keyword states mean.",
+    "icon": "🚦",
+    "level": "beginner"
+   },
+   {
+    "title": "Stash",
+    "body": "- A keyword you add stays in your stash for **24 hours** and then disappears.\n- By default they're listed with the most time left first. Use the sort chips at the top to sort by newest, keyword, state, or points.\n- Keywords with less than 1 hour left are highlighted.\n\n> To keep your size, you need to find new trends every day. Stealing the same keyword from someone resets its time.",
+    "slug": "keywords-3",
+    "summary": "How long keywords stay and how to sort them.",
+    "icon": "📦",
+    "level": "beginner"
+   },
+   {
+    "title": "You can add new words too",
+    "body": "Slang and memes that don't show up in search can be added as they are. They start as 💤, and become 🔥 as more people add the same word.\n\nIf a trend you spotted before anyone else takes off, you get to grow bigger before everyone else.",
+    "slug": "keywords-4",
+    "summary": "You can add new slang and memes nobody has searched yet.",
+    "icon": "✨",
+    "level": "normal"
+   },
+   {
+    "title": "Keyword cards and comments",
+    "body": "Tap anywhere a keyword name appears (search results, your stash, `#keyword` in chat) to open its keyword card.\n\n- You can leave a comment explaining why a keyword is trending or what it means.\n- Upvoting a good comment raises the author's **comment score**. The top 3 most upvoted comments are pinned at the top with 🥇🥈🥉.",
+    "slug": "keywords-5",
+    "summary": "Read keyword cards, comments and upvotes.",
+    "icon": "💬",
+    "level": "normal"
+   },
+   {
+    "title": "Merging keywords",
+    "body": "Combine **two 🔥 active keywords from your stash into one ★ merged keyword.** A merged keyword is worth more, and its timer restarts at **{{merge_expire_hours}} hours**.\n\n## How to merge\n\n1. Open the **📦 Stash** on the right.\n2. Press the **🔗 button** at the right end of the card you want to merge. Only cards that can be merged light up.\n3. Press another card to be the partner and they merge right away. Press `Esc` or click outside to leave merge mode.\n\n- **Drag and drop**: you can also drag the 🔗 button onto another card to merge at once.\n- **Auto merge**: the **Auto merge** button merges every pair it can find in the list you see, until nothing more can be merged, and shows the results in a popup.\n- There is no confirmation window and it **can't be undone.** If a pair can't be merged, the reason is shown.\n\n## What can be merged\n\n- You need **two different 🔥 active keywords** from your stash. Normal keywords and already merged ones both work. 💤 keywords can't be merged.\n- It can't be merged if the combined text goes over **20 characters** or if the two share a keyword.\n- The same parts always make the **same merged keyword**, in any order. The name is shown joined with ` + `, like `Beer + Chicken`.\n\n## What a merged keyword is like\n\n- It can **only be made by merging.** You can't search for it or add it directly.\n- Its score is the **sum of its parts' scores × the number of stars (★).** When you merge, the two ingredients' scores are replaced by the merged score.\n- Holding a merged keyword counts as **holding all of its parts**, so it also adds to how many people hold the original keywords.\n- While you hold a merged keyword, you can't add its parts directly.\n- Press a merged keyword to open its **detail window** with the parts, score breakdown, time left and a combined activity chart.\n\n> Merging gives no EXP. It is a way to raise your score and your star (★) tier. For failure chances and the bonus, see \"Merge odds and ★ stars\".",
+    "slug": "keyword-merge",
+    "summary": "Combine two keywords into a ★ merged keyword.",
+    "icon": "🔗",
+    "level": "normal",
+    "added": "2026-11-30"
+   },
+   {
+    "title": "Merge odds and ★ stars",
+    "body": "A merge can **succeed or fail.** The server decides the result the moment you merge, and the preview only shows the chances.\n\n## What a star means\n\n**Stars (★) = how many original keywords a merged keyword is made of.** A normal 🔥 active keyword is 1★, so 1★ + 1★ = 2★ and 2★ + 1★ = 3★.\n\n## Failing\n\n- The higher the resulting star count, the easier it is to fail: **{{merge_fail_per_star_percent*2}}% for 2★, {{merge_fail_per_star_percent*3}}% for 3★, {{merge_fail_per_star_percent*4}}% for 4★**, and so on, up to **{{merge_fail_max_percent}}%**.\n- On a failure no merged keyword is made, and **the lower-scoring ingredient disappears.**\n\n## +1★ bonus\n\n- When a merge succeeds there is a chance that **one more part is attached and you get +1★.** It can happen at most once per merge.\n- The chance is **{{merge_bonus_base_percent}}%** for a merge that ends at 2★. Each extra star multiplies it by **{{merge_bonus_decay_percent}}%**, and it never drops below **{{merge_bonus_min_percent}}%**.\n- The extra keyword is picked at random from 🔥 active keywords of the same country. Keywords you already hold, or that would push the text past 20 characters, are skipped. With no candidate the merge ends without a bonus (the preview shows \"No bonus\").\n- The extra keyword doesn't have to be in your stash.\n\n## Star tiers and border colors\n\nA card's border color depends on its **number of stars.** Normal keywords are always Normal; only merging raises the tier.\n\n- **1-2★** Normal (gray), **3-4★** Rare (blue), **5-6★** Epic (purple)\n- **7-8★** Unique (yellow), **9-10★** Legendary (green), **11★ and up** Mythic (red)\n\n## When you lose keywords\n\n- When you lose one in a fight or to a skill, the merged keyword doesn't vanish. **Only one of its parts is taken,** the stars drop by one and the time left stays. The winner takes that part as a **normal keyword.**\n- When only one part is left, it turns back into that normal keyword.\n- If a part turns 💤, only that part drops out and the stars go down. It doesn't come back when it turns 🔥 again.\n\n> A merged keyword disappears **{{merge_expire_hours}} hours** after it was made, whatever its stars.",
+    "slug": "merge-odds",
+    "summary": "Fail and bonus chances, star tiers, and what happens when you lose a part.",
+    "icon": "🎲",
+    "level": "advanced",
+    "added": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "code": "arena",
+  "name": "🗺️ Arena",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Safe zones",
+    "body": "[[아레나 표시]]\n\n- **Blue square**: The safe zone that's always in the middle of the map. You start here when you join or respawn.\n- **Green squares**: Safe zones that pop up here and there and disappear after 5 minutes. The time left is shown, and they blink for the last 30 seconds.\n- While the center of your orb is inside a safe zone, you can't collide with anyone. You won't lose keywords either.",
+    "slug": "arena-1",
+    "summary": "Where you are safe from collisions.",
+    "icon": "🛡️",
+    "level": "beginner"
+   },
+   {
+    "title": "? orbs",
+    "body": "Touch a **?** orb floating around the arena to eat it. The result is decided by the odds below.\n\n[[orb odds]]\n\n- **Gain**: One of the currently 🔥 keywords is added to your stash at random. If it is one you already hold, its remaining time is reset to 24 hours.\n- **Lose**: You lose one of your keywords at random, active or inactive alike. If you hold none, it is a miss.\n- The odds can change while the game runs. The bar above shows the values in use right now.\n\n## ! orbs\n\nA red orb that drops around someone who lost all their keywords to a flame player.\n\n- Eating one **always** gives you a 🔥 keyword. Never a miss, never a loss. (If possible you get one you don't hold yet.)\n- It has no owner, so anyone can eat it. It disappears if left too long.\n\n> Eat lots of orbs to earn titles.",
+    "slug": "arena-2",
+    "summary": "What happens when you eat a ? orb.",
+    "icon": "❓",
+    "level": "beginner"
+   },
+   {
+    "title": "Minimap and other players' info",
+    "body": "- **Minimap**: Shows the whole map, big orbs, safe zones and your position at the bottom right (top left on mobile, in portrait and landscape). Turn it on or off with the 🗺 button at the top; click or tap the minimap, or press `M`, to enlarge it.\n- **Other players' info**: Tap an orb once to see its name, level, trend score and keywords in a small card at the top left. Tap the name for details (trend score, level, popularity, creation date, top 3 keywords, popularity +/−, 💬 Share, 🚩 Report); `Shift`+click also works on PC. If you are not following that player, the card closes after 10 seconds, or dismiss it with ✕ or by swiping left.",
+    "slug": "arena-3",
+    "summary": "Use the minimap and check other players.",
+    "icon": "🗺️",
+    "level": "beginner"
+   },
+   {
+    "title": "Chat",
+    "body": "You can talk with people in the same room. Turn it on or off with the 💬 button at the top, and press `Enter` to type. Writing `#keyword` makes a tappable keyword.\n\n- Press **💬 Share** in a player's info and that player appears in chat as `@nickname`. Tap it to open their info.\n- On mobile in portrait, tapping 💬 opens it at 2 lines by default; drag its top edge to change the height.\n\n> Abuse or spam may get you sanctioned. Please report uncomfortable chat.",
+    "slug": "arena-4",
+    "summary": "Chat with the room and share keywords.",
+    "icon": "💬",
+    "level": "beginner"
+   },
+   {
+    "title": "Emotes",
+    "body": "Show how you feel with an emoji above your orb, no chat needed.\n\n- Tap the **😀** button in the bottom center bar, or press `E` on PC, to open the emote window, then tap one or press `1`–`8`. The window folds after you send one.\n- There are eight (👋 😂 😎 😭 😡 👍 ❤️ 🔥), shown briefly to everyone in the room.",
+    "slug": "arena-5",
+    "summary": "Show how you feel with emojis, no typing needed.",
+    "icon": "😀",
+    "level": "beginner"
+   },
+   {
+    "title": "Player search and popularity",
+    "body": "In the **👥 Players** tab (right panel; on mobile, a tab inside 🔍) you can find players in your country by part of a nickname. They are found even when they are offline.\n\n- Tap a name in the results to open the **player info**: trend score, level, **popularity**, **creation date**, and their top 3 keywords.\n- **Popularity**: In the player info, press **+** or **−** to raise or lower it. You can give each player a vote **once a day** (a day follows your country's time), and you can't vote for yourself. Popularity does not affect score or size. You can see your own popularity in **My info**.\n- Press **💬 Share** and that player appears in chat; anyone can tap the name there to open their info.\n- You can **🚩 report** players who break the rules.",
+    "slug": "arena-6",
+    "summary": "Find other players and give popularity.",
+    "icon": "🔍",
+    "level": "normal"
+   },
+   {
+    "title": "🎡 Daily Wheel",
+    "body": "Spin the **🎡 Daily Wheel** in the menu (☰) **once every {{wheel_cooldown_minutes}} minutes**. It unlocks at **level {{wheel_unlock_level}}**.\n\n- The slices read **1, 2, 3, 4, 5, 6, 8, 10, 15, 20**. You get that many 🔥 active keywords **right away** (up to 20).\n- Which slice it stops on is decided by **chance**. Every slice has the **same chance**.\n- The keywords go straight into your **stash**. If you land on one you already hold, its remaining time resets to 24 hours.\n- You can spin again **{{wheel_cooldown_minutes}} minutes** after your last spin. A red dot appears on the menu while the wheel is ready.",
+    "slug": "arena-7",
+    "summary": "A wheel you can spin on a cooldown to win keywords.",
+    "icon": "🎡",
+    "level": "beginner"
+   }
+  ]
+ },
+ {
+  "code": "icons-and-titles",
+  "name": "🐢 Growth and customizing",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Levels and growth icons",
+    "body": "Every time you add a keyword you earn experience and level up. As you level up, your turtle grows new parts one by one and gets more defined.\n\n[[성장 아이콘]]\n\n- **Levels 2-4**: A shell and its pattern appear.\n- **Levels 5-6**: A head appears and opens its eyes.\n- **Levels 7-8**: Front feet, back feet, and a tail appear.\n- **Level 9**: It gets a smiling face.\n- **Level 10**: The shell sparkles and it's complete.",
+    "slug": "icons-and-titles-1",
+    "summary": "See how your turtle grows as you level up.",
+    "icon": "🐢",
+    "level": "beginner"
+   },
+   {
+    "title": "Icon color next to your level",
+    "body": "In the info bar at the bottom, your info, and other players' info, a small growth turtle for that level sits **next to the level number**. Its background color changes with your level. Hover over a cell to see its level.\n\n[[레벨 아이콘]]\n\n- **Levels 1-10**: The default green background.\n- **From level 11**: The background color changes every 10 levels. The 10s are blue, 20s teal, 30s green, 40s lime, 50s yellow, 60s orange, 70s red, 80s pink, and 90s purple.\n- **Within the same range**, the same color gets deeper from light to dark as the last digit goes from 0 to 9. For example, level 11 is light blue and level 19 is the deepest blue.\n- **Level 100** has a rainbow gradient background.\n\n> The picture above shows the colors currently set in the game. These colors can change during operation.",
+    "slug": "icons-and-titles-2",
+    "summary": "How the icon background color changes with your level.",
+    "icon": "🎨",
+    "level": "normal"
+   },
+   {
+    "title": "Titles",
+    "body": "You receive titles automatically when you meet their conditions. They cover adding keywords, levels, trend score, the leaderboard, comments, searching, stealing, combos and putting out flames, bots, orbs, knockouts, getting back up after defeats, days played, and more.\n\n- The moment you earn a title, a **🏅 New title alert** pops up at the top of the screen. It disappears on its own after 6 seconds, and pressing **Equip** puts that title right under your name.\n- In **My info → 🏅 Titles** you can pick one of your titles and **equip** it. The equipped title shows at the top of the list as \"Equipped\", and appears in yellow under your nickname in the arena. **Unequip** it to hide it.\n- You can also check the conditions and progress bars of titles you haven't earned yet.",
+    "slug": "icons-and-titles-3",
+    "summary": "How to earn titles and equip one.",
+    "icon": "🏅",
+    "level": "beginner"
+   },
+   {
+    "title": "Customizing your orb (from level 10)",
+    "body": "Customize your orb in **My info → 🎨 Customize**. Your looks are saved separately in **3 profiles**, and you **equip** one of them. At first, profile 1 (the default look) is equipped.\n\n- **Fill and border**: Besides the 24 suggested colors, you can pick any color you like. Dark colors too close to the floor can't be chosen.\n- **Name tag**: Pick your nickname's text color and style (ribbon or glow).\n- **What's inside the orb**: A 🐢 growth character or a 🎨 drawing of your own.\n- **Border effect**: Soft glow, rotating dashes, gradient, pulse, rainbow.\n- **Trail effect**: An effect left behind your orb as you move.\n\nWhile you choose, the preview at the top shows your orb moving. Your changes go into that profile only when you press **Save**, and if it's the equipped profile, your orb in the arena changes right away. You can also use **Save and equip** to do both at once.\n\n## Drawing your own\nIn **✏️ Draw**, you draw on a 32×32 grid. You have a pen, eraser, fill, eyedropper, horizontal mirror, and undo (`Ctrl`+`Z`). Cells outside the dotted circle aren't shown, and empty cells show the fill color. After saving a drawing, you have to wait a bit before changing it again.\n\n> Drawings and effects are only for players who are **signed in with Google**. Don't draw other people's faces or characters, or anything offensive. If you're reported, your drawing may be deleted and your saving may be suspended.",
+    "slug": "icons-and-titles-4",
+    "summary": "Customize your orb with colors, art and borders.",
+    "icon": "✏️",
+    "level": "normal"
+   },
+   {
+    "title": "Trail effects",
+    "body": "These are effects left behind your orb as you move. Pick one in a profile under **My info → 🎨 Customize** and save it.\n\n- Choose from afterimage, stardust, flame, bubbles, rainbow, footprints (turtle, cat, dog, bird, bear, rabbit), petals, hearts, music notes, lightning, smoke, and snowflakes.\n- When you pick one, the preview shows your orb moving with the effect. Save it to the equipped profile and everyone in the room sees it.\n- Available from level 10, when customization unlocks, and only for players **signed in with Google**.",
+    "slug": "icons-and-titles-5",
+    "summary": "Pick a trail effect that follows you as you move.",
+    "icon": "✨",
+    "level": "normal"
+   },
+   {
+    "title": "Bragging card",
+    "body": "In **My info → 📸 Bragging card**, you can turn your record into a single image.\n\n- It includes your orb (with your customization and trail effect), nickname, equipped title, level, current trend score, leaderboard rank (when you're in the TOP 10), a 7-day chart, 3 of your 🔥 keywords, and your totals (adds, steals, bot wins, days active).\n- On a phone, use **Share** to send it straight to messengers or social media. On PC, use **Save image** and **Copy link**.",
+    "slug": "icons-and-titles-6",
+    "summary": "Turn your stats into an image card to share.",
+    "icon": "📸",
+    "level": "beginner"
+   },
+   {
+    "title": "EXP needed per level",
+    "body": "Your level goes up as you collect **experience (EXP)**. The table below shows the **EXP needed to reach each level from the one before it**.\n\n[[level exp table]]\n\n- You earn EXP each time you **add** a keyword, each time an attack **succeeds**, and each time you **take someone down** (defaults: add 1, successful attack 1, takedown 5).\n- Levels 1–10 come quickly; from level 11 on, higher levels need more and more.\n- The values in the table are the ones **in use right now**. They can change while the game runs.\n- When you level up, the EXP it needed is spent and **any leftover EXP carries over** to the next level. Levels are tracked separately for each country.\n\n> Your level adds just **1 point per level** to your trend score (barely changing circle size). It makes your turtle icon grow and unlocks customizing and skills.",
+    "slug": "icons-and-titles-7",
+    "summary": "Check how much EXP each level needs.",
+    "icon": "📊",
+    "level": "normal"
+   }
+  ]
+ },
+ {
+  "code": "skills",
+  "name": "⚔️ Skills",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Skills at a glance",
+    "body": "As your level rises, you can use more **skills**. **[[icon dash]]** is the default skill you have from the start; the others need the levels below. Use the buttons in the bottom center bar, or press the keys. Choose which skill goes in which slot in the **skill window (K key)** (see the \"Equipping skills\" article).\n\n[[skill unlock table]]\n\n- **EXP needed** is the **experience** you must collect to move up to that level (the same value as in the \"EXP needed per level\" table; after each level-up you start again from 0). You earn EXP each time you **add** a keyword, each time an attack **succeeds**, and each time you **take someone down** (defaults: add 1, successful attack 1, takedown 5).\n- The values in the table (level, EXP needed, key, cooldown) are the ones **in use right now**. They can change while the game runs.\n- Skills you haven't unlocked yet show a **🔒 and the level you need** on the button. When you reach it, a \"You can now use a skill!\" notice appears.\n- Each skill has a **cooldown**. After using one, the button shows the seconds left, and it carries over even if you refresh.\n- On PC, hover a button to see its description, cooldown and whether it is ready.\n- Skills come in **four types**: **Attack** (Hook, Poison, Fireball, Shockwave, Absorb, Zone, Bursting Bullet: they directly take or make you lose keywords; **each hit gives +1 combo**. Empower and Berserk make you stronger), **Defense** (Invincible, Repel, Damage Reduction, Barrier: block, push away or cut damage), **CC** (Darkness, Stun, Slow, Root, Silence, Confuse: they disrupt sight, movement or skills) and **Utility** (Dash, Stealth, Heal, Cleanse). The colors of the skill window and buttons tell them apart.\n- **Hook, Repel, Shockwave, Slow, Stun, Fireball, Absorb, Poison, Darkness, Root, Silence, Confuse, Zone and Bursting Bullet can't be used inside safe zones.** Invincible, Stealth, Dash, Cleanse and Heal can be used.\n- The **range of Hook, Repel, Shockwave, Slow, Stun, Fireball, Absorb, Poison, Darkness, Root, Silence and Confuse is measured as a length on your screen from your circle's edge**, so it looks about the same whether your circle is small or large.\n\n> Your level adds just **1 point per level** to your trend score (barely changing circle size). It is the key that unlocks skills. Each article below shows, with a moving picture, how the skill looks on your screen and on the other player's screen.",
+    "slug": "skills-1",
+    "summary": "Unlock levels, cooldowns and the rules every skill shares.",
+    "icon": "⚔️",
+    "level": "beginner"
+   },
+   {
+    "title": "Dash",
+    "body": "Dash in the direction you are moving at **twice your normal speed for a moment**. It is the default skill, and only usable while moving.\n\n[[skill dash]]\n\n- **When to use it**: Escape a bigger circle chasing you, catch up to someone running away, or beat others to an orb.\n- **Your screen**: A light-blue glow and trail follow you as you speed ahead.\n- **The other player's screen**: You get away in an instant. Since there is a cooldown, you can catch up after the dash ends.\n- You can't dash again during the cooldown. The seconds left show on the button.",
+    "slug": "dash",
+    "skill": "dash",
+    "summary": "The default skill: a short burst of speed while moving.",
+    "level": "beginner"
+   },
+   {
+    "title": "Invincible",
+    "body": "**Briefly pass through other circles without colliding.** See the table above for the unlock level. It works like the invulnerability you get after losing a keyword.\n\n[[skill invincible]]\n\n- **When to use it**: Slip away when a high-scoring big circle gets right in front of you, or when you must pass by without losing a keyword.\n- **Your screen**: A golden dashed ring and the seconds left appear on your circle. Circles coming at you simply pass through.\n- **The other player's screen**: An invincible circle also shows its ring. You are not pushed or robbed by it, but you can't attack it either.\n- When the ring ends, collisions work as usual again.",
+    "slug": "invincibility",
+    "skill": "invincibility",
+    "summary": "A defense skill that lets you pass through other circles for a moment.",
+    "level": "beginner"
+   },
+   {
+    "title": "Hook",
+    "body": "**Throw a hook** toward your aim. The circle it hits **loses one keyword and is pulled to you.** See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill hook]]\n\n- **Aiming**: Toward the mouse on PC; on mobile toward the direction you hold on the joystick (or the direction you were heading). The range is the same as the bolts: up to the edge of your screen in the aimed direction (a bigger screen means a longer reach), and it is shown first as a dotted line.\n- **Your screen**: The hook line shoots out, catches the circle and pulls it in. The pulled circle collides with you right away and is settled by the normal rules.\n- **The other player's screen**: You see a red dotted line and the rope flying at you. If hit you **lose one keyword**, and while being pulled you can't move, use skills, or touch other circles. Move sideways to dodge.\n- After being pulled you always collide with the user. The lower-scoring side can lose one more keyword, so be careful against higher-scoring players.",
+    "slug": "hook",
+    "skill": "hook",
+    "summary": "Throw it to steal a keyword and pull the target to you.",
+    "level": "normal"
+   },
+   {
+    "title": "Shockwave",
+    "body": "**Spread a shockwave around your circle that makes touched circles lose {{quake_drop_keywords}} keywords.** Lost keywords are **taken by no one.** See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill quake]]\n\n- **When to use it**: When several circles are bunched up and you want them all to lose keywords at once.\n- **Your screen**: A red wave ring spreads out from your circle with cracks. The dotted outer line shows the reach. Circles it touches lose keywords (they are not pushed).\n- **The other player's screen**: If the spreading red ring touches you, **{{quake_drop_keywords}} random keywords** disappear. Move out of its range before it reaches you to dodge. Losing keywords breaks your combo and flame.\n- **Only once**: The same circle is hit only once per shockwave. You get **+1 combo** for each circle it hits.\n- Circles in safe zones, or invincible circles, are not hit. Unlike **[[icon repel]]**, it doesn't push; it only makes you lose keywords.",
+    "slug": "quake",
+    "skill": "quake",
+    "summary": "A shockwave that makes nearby orbs lose keywords.",
+    "level": "normal"
+   },
+   {
+    "title": "Stealth",
+    "body": "**Briefly blend into the background for other players.** See the table above for the unlock level. Using an attack skill (Hook, Repel, Shockwave, Slow, Stun, Fireball, Absorb, Poison, Darkness) ends it.\n\n[[skill stealth]]\n\n- **When to use it**: Sneak past a big circle, or avoid the eyes of someone after the same orbs and keywords.\n- **Your screen**: Your circle looks faint, with a dashed ring and the seconds left. It fades gradually and the rings gather in as you vanish.\n- **The other player's screen**: A stealthed circle gradually disappears, name, border and effects included, and looks just like the background (it also drops off the minimap). But **when it comes near, a red ! appears above your circle** to warn you.\n- You are only unseen: your body is still there, so a collision pushes you as usual and you can lose keywords. The ! warning doesn't appear while you stand in a safe zone.",
+    "slug": "stealth",
+    "skill": "stealth",
+    "summary": "Vanish from other players' screens.",
+    "level": "normal"
+   },
+   {
+    "title": "Equipping skills",
+    "body": "You can only use skills you have put in one of the **5 equip slots** ([[icon dash]] is always usable). All slots are open from the start, and you can only equip skills you have unlocked by level. Open the **skill window** with the **K key** or the skill-window button in the bottom center bar.\n\n- **Putting a skill in a slot**: Tap a skill in the list on the right and the slots are **highlighted in yellow** to show where it can go. Tap the slot you want and it goes in, and the highlight and selection both disappear. Tap the slot the chosen skill was already in to cancel.\n- **Swapping places**: Tap an equipped slot and all the other slots are highlighted in yellow. Tap another slot and the two swap (or the skill moves, if it was empty), and the highlight disappears. Tap the first slot again to cancel. On PC you can also drag and drop.\n- **[Equip] / [Unequip] button**: When you pick a skill, a button appears next to its description. Press [Equip], then the slots blink and you tap the one you want.\n- **[Auto equip] / [Clear all]**: Fill the slots with your unlocked skills in unlock order, or empty them all. If you have never chosen, your unlocked skills are filled in automatically in order.\n- **Changing keys**: Press the key-shaped button under a slot, then press the key you want. Keys belong to the **slot**, not the skill (defaults: Space for slot 1, keys 1–4 for slots 2–5; Dash starts in slot 1). A key already in use can't be taken. Press [Reset keys] to restore the defaults.\n- Locked skills (🔒) can only be equipped once you reach the level.",
+    "slug": "skills-7",
+    "summary": "Slot skills into your bar and rebind keys.",
+    "icon": "🎛️",
+    "level": "beginner"
+   },
+   {
+    "title": "Darkness",
+    "body": "**Throw a dark bolt** toward your aim. The circle it hits **can only see around its own circle for {{darkness_seconds}} seconds** and the rest of the map goes dark. See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill darkness]]\n\n- **Aiming**: Same as Hook. Toward the mouse on PC; on mobile toward the direction you hold on the joystick (or the direction you were heading). The bolt flies {{bolt_speed_multiplier}}x as fast as you are moving when you fire (never slower than {{bolt_speed_multiplier}}x your top speed even when standing still), and its range is up to the edge of your screen in the aimed direction (a bigger screen means a longer shot).\n- **When to use it**: Blind someone running away, or someone after the same orbs and keywords.\n- **Your screen**: When it hits, the target circle shows dark fog, 🕶️ and a shrinking countdown ring.\n- **The other player's screen (the one hit)**: For {{darkness_seconds}} seconds you only see within 1.5 radii of your circle's center, plus your own nickname; the rest goes dark and the minimap disappears. Move sideways to dodge the bolt.\n- **Everyone can see it**: A darkened circle, player or **bot**, shows the fog, 🕶️ and countdown ring, so you can tell who can't see. Bots that get hit also only see that same range for {{darkness_seconds}} seconds, which limits their fleeing, chasing and orb hunting to it.\n- **[[icon cleanse]]** removes it at once. The bolt passes through circles in safe zones and invincible circles.",
+    "slug": "darkness",
+    "skill": "darkness",
+    "summary": "Darken the view of the orb you hit.",
+    "level": "normal"
+   },
+   {
+    "title": "Poison",
+    "body": "**Throw a poison bolt** toward your aim. The circle it hits **loses a keyword every {{poison_tick_seconds}} seconds for {{poison_ticks*poison_tick_seconds}} seconds** ({{poison_ticks}} times in total). See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill poison]]\n\n- **Aiming**: The same bolt as Darkness (same speed and range).\n- **Stacks**: If you are hit again before the poison ends, the **stacks rise (up to {{poison_max_stacks}})** and the {{poison_ticks*poison_tick_seconds}} seconds start over. 1 stack loses 1 keyword per tick, 2 stacks lose 2 per tick.\n- **Your screen**: When it hits, ☠ ×stacks and the seconds left appear above the target. Keywords lost to poison **can't be stolen** (nobody takes them).\n- **The other player's screen (the one hit)**: You lose keywords every {{poison_tick_seconds}} seconds, and which ones is **random**. If you lose several at once, the result card only tells you **\"N keywords\"**, not which ones. Losing keywords to poison breaks your combo and flame.\n- **Combo**: Each time the poison makes the target lose keywords (every tick) you get **+1 combo**.\n- **[[icon cleanse]]** removes it. The bolt passes through circles in safe zones and invincible circles, and the invulnerability after losing a keyword does not block poison.",
+    "slug": "poison",
+    "skill": "poison",
+    "summary": "Poison a target so it loses keywords over time.",
+    "level": "normal"
+   },
+   {
+    "title": "Cleanse",
+    "body": "**Remove every effect on you at once.** Being pulled by a hook, [[icon poison]], [[icon darkness]], [[icon slow]], [[icon stun]], [[icon root]], [[icon silence]], [[icon confuse]] or a [[icon absorb]] line, all of it disappears. See the table above for the unlock level. Unlike the other attack skills, **it can be used inside safe zones.**\n\n[[skill cleanse]]\n\n- **When to use it**: When poison is stacking up, when darkness hides everything, when a hook has caught you and is pulling you in, or when you are rooted, silenced or confused, use it to get free at once. You can use it even while being pulled.\n- **Your screen**: The sky-blue outline around your circle shakes taut, then breaks into irregular pieces that scatter and fall away.\n- **The other player's screen**: You see the same effect, so you can tell the effects you applied are gone. There is no immunity afterward, so you can apply them again right away (default).\n- Cleanse doesn't touch anyone else. It doesn't steal or make anyone lose keywords; it is only for protecting yourself.",
+    "slug": "cleanse",
+    "skill": "cleanse",
+    "summary": "Remove harmful effects like poison and slow.",
+    "level": "beginner"
+   },
+   {
+    "title": "Heal",
+    "body": "**Refill your health at once.** Restores **{{skill_heal_percent}}%** of your max HP in one go. You can use it anywhere outside the safe zone as well.\n\n- **When to use it**: when a fight has worn you down, after getting hit by a boss, or when the safe zone is too far away.\n- If your HP is **already full**, it isn't used, and no cooldown is spent.\n- When used, **green ➕ icons** float up inside your orb. Other players see them too.\n- See the table above for the unlock level, key and cooldown. Only equipped skills can be used.\n\n> You also heal when you gain a new keyword, take someone down, or level up. (See 'Health, damage and flame math'.)",
+    "slug": "heal",
+    "skill": "heal",
+    "summary": "A skill that restores your health.",
+    "level": "beginner"
+   },
+   {
+    "title": "Repel",
+    "body": "**Spread a protective ripple around your circle that pushes touched circles outward.** They do not lose keywords. See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill repel]]\n\n- **When to use it**: Open some distance when surrounded by several circles, or shake off someone stuck to you. It is a defensive skill.\n- **Your screen**: A teal ripple spreads out from your circle. The dotted outer line shows the reach. Circles it touches are pushed outward.\n- **The other player's screen**: If the spreading teal ripple touches you, you are pushed outward. You don't lose keywords. Move out of its range before it reaches you to dodge.\n- **Range**: It reaches about 300 px on screen from your circle's edge (a setting), so even the smallest circle reaches far enough.\n- Circles in safe zones, or invincible circles, are not pushed.",
+    "slug": "repel",
+    "skill": "repel",
+    "summary": "A defense skill that pushes nearby orbs away.",
+    "level": "beginner"
+   },
+   {
+    "title": "Slow",
+    "body": "**Throw an ice bolt** toward your aim. The circle it hits **moves {{100-slow_percent}}% slower for {{slow_seconds}} seconds.** Hits stack, slowing it even more. See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill slow]]\n\n- **Aiming**: The same bolt as Darkness and Poison (same speed and range).\n- **Stacks**: If you are hit again before it wears off, it **stacks one more layer (up to {{slow_max_stacks}})**. Each layer leaves {{slow_percent}}% of the speed, so 2 layers is {{slow_percent*slow_percent/100}}% and 3 layers about {{slow_percent*slow_percent*slow_percent/10000|floor}}%, and the time goes back to {{slow_seconds}} seconds.\n- **Your screen**: When it hits, 🧊 ×layers and the seconds left appear above the target.\n- **The other player's screen (the one hit)**: Your movement speed drops (it multiplies with Dash). You can still use skills.\n- **[[icon cleanse]]** removes it. The bolt passes through circles in safe zones and invincible circles.",
+    "slug": "slow",
+    "skill": "slow",
+    "summary": "Slow down the orb you hit.",
+    "level": "normal"
+   },
+   {
+    "title": "Stun",
+    "body": "**Throw a lightning bolt** toward your aim. The circle it hits **can neither move nor use skills for {{stun_seconds}} s.** See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill stun]]\n\n- **Aiming**: The same bolt as Darkness and Poison (same speed and range).\n- **Your screen**: When it hits, stars spin above the target.\n- **The other player's screen (the one hit)**: You stop in place for {{stun_seconds}} s. Your input is received but you don't move, and you can't use skills except Cleanse. Collisions with other circles are settled as usual.\n- **[[icon cleanse]]** frees you at once. The bolt passes through circles in safe zones and invincible circles.",
+    "slug": "stun",
+    "skill": "stun",
+    "summary": "Stop the orb you hit in its tracks for a moment.",
+    "level": "normal"
+   },
+   {
+    "title": "Fireball",
+    "body": "**Throw {{fireball_count}} fireballs at the nearest opponent to your aim.** The fireballs **always hit**, and each takes **one keyword, {{fireball_count}} in total.** Lost keywords are **taken by no one.** See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill flame]]\n\n- **Aiming**: On PC it picks the opponent near the mouse; on mobile near the joystick direction. If no one is on your screen, it isn't used and the cooldown isn't spent. Fireballs fly {{bolt_speed_multiplier}}x as fast as you are moving when you throw them (never slower than {{bolt_speed_multiplier}}x your top speed).\n- **Your screen**: {{fireball_count}} fireballs fly out {{fireball_interval_seconds}} seconds apart, following the target. Each hit gives you **+1 combo**, so all {{fireball_count}} hitting gives +{{fireball_count}}.\n- **The other player's screen (the one hit)**: You can't dodge the fireballs. Each one takes **one random keyword**. Losing keywords breaks your combo and flame.\n- If the target enters a safe zone or becomes invincible while a fireball is in flight, it goes out. **[[icon cleanse]]** can't bring back keywords already lost.",
+    "slug": "fireball",
+    "skill": "fireball",
+    "summary": "Throw fireballs that always hit the nearest opponent.",
+    "level": "advanced"
+   },
+   {
+    "title": "Absorb",
+    "body": "**Link a line to every circle within range.** You **steal 1 keyword the moment it connects, then 1 more every {{absorb_tick_seconds}} s**: {{absorb_seconds/absorb_tick_seconds|floor}} from each circle. The line to a circle breaks if it gets out of range. See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill absorb]]\n\n- **Using it**: You don't aim. If no circle outside safe zones is within about {{bolt_reach_px}} px on screen from your circle's edge, it isn't used and the cooldown isn't spent.\n- **Your screen**: A purple line connects to each circle in range and flashes each time a keyword is stolen (when it connects, then every {{absorb_tick_seconds}} s). Stolen keywords go into your collection.\n- **The other player's screen (the one hit)**: You lose a keyword the moment the line connects, then another every {{absorb_tick_seconds}} s. **If you get out of range, that line breaks.** You get no invulnerability after losing a keyword while the line holds.\n- **Combo**: Each steal gives **+1 combo**. Stealing from three circles to the end gives +{{3*absorb_seconds/absorb_tick_seconds|floor}}.\n- **When it breaks**: When the target leaves the range, enters a safe zone or is defeated, when you are pulled by a hook, or when the target uses **[[icon cleanse]]**. Using it again breaks the old lines and links new ones.",
+    "slug": "absorb",
+    "skill": "absorb",
+    "summary": "Steal keywords from the orbs around you.",
+    "level": "advanced"
+   },
+   {
+    "title": "Root",
+    "body": "**Throw an iron-stake bolt** toward your aim. The circle it hits **cannot move for {{root_seconds}} seconds** (no walking, no dashing). It can still use skills. See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill root]]\n\n- **Aiming**: The same bolt as Poison and Darkness (same speed and range).\n- **Your screen**: Four stakes are driven into the ground around the target, four chains pull taut, and an iron shackle ring closes around it.\n- **The other player's screen (the one hit)**: Your movement speed becomes 0 for {{root_seconds}} seconds. You can still use skills, so hold on with Cleanse or Invincible.\n- **[[icon cleanse]]** frees you at once. The bolt passes through circles in safe zones and invincible circles. If already rooted, it doesn't stack; the longer one is kept.",
+    "slug": "root",
+    "skill": "root",
+    "summary": "Pin the orb you hit in place.",
+    "level": "normal"
+   },
+   {
+    "title": "Silence",
+    "body": "**Throw a silence bolt** toward your aim. The circle it hits **cannot use skills for {{silence_seconds}} seconds.** It can still move and dash. See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill silence]]\n\n- **Aiming**: The same bolt as Poison and Darkness.\n- **Your screen**: A red seal circle is carved under the target, and a locked skill slot rattles above its head.\n- **The other player's screen (the one hit)**: Skill buttons are blocked for {{silence_seconds}} seconds. Trying to use one shows a \"Silenced\" notice. **Only [[icon cleanse]]** still works.\n- **[[icon cleanse]]** frees you. The bolt passes through circles in safe zones and invincible circles.",
+    "slug": "silence",
+    "skill": "silence",
+    "summary": "Stop the orb you hit from using skills.",
+    "level": "normal"
+   },
+   {
+    "title": "Confuse",
+    "body": "**Throw a confusion bolt** toward your aim. The circle it hits has **reversed controls for {{confuse_seconds}} seconds.** Press left and it goes right. See the table above for the unlock level. **It can't be used inside safe zones.**\n\n[[skill confuse]]\n\n- **Aiming**: The same bolt as Poison and Darkness.\n- **Your screen**: A pink spiral and question marks spin above the target, with two arrows circling in opposite directions around it.\n- **The other player's screen (the one hit)**: Your movement direction is flipped for {{confuse_seconds}} seconds, and a \"Your controls are reversed\" notice appears.\n- **[[icon cleanse]]** frees you at once. The bolt passes through circles in safe zones and invincible circles.",
+    "slug": "confuse",
+    "skill": "confuse",
+    "summary": "Scramble the movement direction of the orb you hit.",
+    "level": "normal"
+   },
+   {
+    "title": "Empower",
+    "body": "When used, **the HP damage you deal is multiplied by {{amplify_multiplier}} for {{amplify_seconds}} seconds.** See the table above for the unlock level.\n\n[[skill amplify]]\n\n- **When to use it**: Turn it on just before an HP fight, when you want to press an opponent hard.\n- **Your screen**: A red arrow bobs up and down at the upper right of your circle.\n- **The other player's screen**: You see the same arrow, so you know that being hit by this circle takes {{amplify_multiplier}}x HP.\n- It applies **only to HP damage**. It does not change keyword losses.\n- Using it again doesn't stack; the remaining time restarts. It can be used **together with other skills** (Damage Reduction, Barrier, Berserk and so on).",
+    "slug": "amplify",
+    "skill": "amplify",
+    "summary": "Briefly boost the health damage you deal.",
+    "level": "advanced"
+   },
+   {
+    "title": "Damage Reduction",
+    "body": "When used, **the HP damage you take is reduced by {{fortify_percent}}% for {{fortify_seconds}} seconds.** See the table above for the unlock level.\n\n[[skill damage reduction]]\n\n- **When to use it**: Turn it on before colliding with someone stronger, to save your HP.\n- **Your screen**: A navy shield (with a gold gem) bobs up and down at the upper left of your circle.\n- **The other player's screen**: You see the same shield, so you know this circle takes less HP damage.\n- It applies **only to HP damage** (boss attack damage is reduced too). It does not change keyword losses.\n- Using it again doesn't stack; the remaining time restarts. It can be used **together with other skills**.",
+    "slug": "fortify",
+    "skill": "fortify",
+    "summary": "Briefly reduce the health damage you take.",
+    "level": "normal"
+   },
+   {
+    "title": "Barrier",
+    "body": "When used, **a shield worth {{barrier_hp_percent}}% of your max HP stacks on top of your health for {{barrier_seconds}} seconds** (even at full HP). See the table above for the unlock level.\n\n[[skill barrier]]\n\n- **The shield goes first**: Damage hits the shield first, and only the rest reaches your HP. It disappears when used up or after {{barrier_seconds}} seconds.\n- **Your screen**: A hexagon barrier sphere wraps your circle, and a **white shield piece** is attached to the end of your HP bar. The sphere fades as the shield shrinks.\n- **The other player's screen**: You see the same sphere, so you know this circle's HP isn't dropping. Hits shrink the shield, and it vanishes when it breaks.\n- Absorbed damage still shows as the usual **total damage number**. Using it again doesn't stack; it refills.\n- Unlike Invincible: Invincible avoids collisions altogether, while a Barrier still collides and just takes the damage first.",
+    "slug": "barrier",
+    "skill": "barrier",
+    "summary": "A shield on top of your health that soaks up damage.",
+    "level": "normal"
+   },
+   {
+    "title": "Berserk",
+    "body": "A **toggle skill**. While on, you **lose {{berserk_drain_percent}}% of your max HP every second, but your trend-score comparison and movement speed rise** by the share of HP you have lost (at 70% HP, both are +30%). Press again to turn it off. See the table above for the unlock level.\n\n[[skill berserk]]\n\n- **The cooldown is 1 second**, so switching it on and off is easy. While it is on, a **yellow light circles the skill slot.**\n- **It switches off by itself**: If your HP would drop below {{berserk_min_hp_percent}}%, it stops draining and turns off (Berserk can't kill you). You can't turn it on at or below that HP.\n- **Your screen**: Dark red smoke rises and red shockwave rings spread. The more HP you have lost, the more smoke and the more frequent the shockwaves.\n- **The other player's screen**: You see the same smoke and shockwaves, so you know this circle is berserk.\n- The score boost applies **only to collision comparisons and HP damage calculations** (the trend score shown on screen doesn't change). A shield doesn't block the HP Berserk burns.",
+    "slug": "berserk",
+    "skill": "berserk",
+    "summary": "A toggle skill that grows stronger the more health you lose.",
+    "level": "advanced"
+   },
+   {
+    "title": "Zone",
+    "body": "Spreads a **round zone that follows your circle.** It lasts **{{zone_seconds}} seconds** and **hits every circle on it once every {{zone_tick_seconds}} seconds**, starting the moment you use it. A circle that is hit takes HP damage and **loses 1 keyword** (nobody picks it up). See the table above for the unlock level. **It can't be used inside a safe zone.**\n\n- **When to use it**: When several players are bunched together, or when an opponent sticks close to you. The zone **moves with you**, so it works well on opponents who chase you.\n- **Who gets hit**: A circle is hit even if only its edge touches the zone. Circles **inside a safe zone, invincible, or just after a Cleanse** are not hit. You are not hit by your own zone.\n- **Each hit gives +1 combo** (consecutive steals, flame).\n- If **you fall or leave**, the zone disappears too.\n- **How to avoid it**: Step out of the zone, or hold on with a safe zone or [[icon invincibility]].",
+    "slug": "zone",
+    "skill": "zone",
+    "summary": "Leave a zone on the ground that keeps damaging whoever stands in it.",
+    "level": "advanced"
+   },
+   {
+    "title": "Bursting Bullet",
+    "body": "Throws a **bullet with a lit fuse** in the direction you aim. A circle it hits **takes a hit right away**, and **{{burst_fuse_seconds}} seconds later the bullet bursts and hits it again.** Each hit does HP damage and makes it **lose 1 keyword** (nobody picks it up). See the table above for the unlock level. **It can't be used inside a safe zone.**\n\n- **It knocks you around when it bursts**: the circle is thrown in a **random direction**. As when a bigger circle pushes a smaller one, **the smaller one flies farther the bigger the size gap.**\n- If you reach a safe zone or use [[icon invincibility]] **before it bursts**, **the burst doesn't hit you.**\n- Hitting the same circle **again** restarts the fuse. [[icon cleanse]] **does not remove it.**\n- **Each hit gives +1 combo.**\n- **How to avoid it**: Step out of the aimed direction when it is thrown, and if you are already hit, get through the burst moment with a safe zone or invincibility.",
+    "slug": "burst",
+    "skill": "burst",
+    "summary": "A bullet that hits, then bursts for extra damage.",
+    "level": "advanced"
+   }
+  ]
+ },
+ {
+  "code": "boss",
+  "name": "👑 Boss",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Elder Turtle (boss)",
+    "body": "Every hour **on the hour**, one boss appears. Several bosses take turns, and this article is about the **🐢 Elder Turtle** (when at least 1 player is online; a notice shows 1 minute before). Defeat it together within **10 minutes** to earn rewards. It appears outside the safe zone.\n\n## Attacking\n\n- **Colliding** with the boss deals damage equal to your **trend score**, **5x with a 🔥 flame**. You get knocked back and lose **5% HP** (once per second).\n- The boss's HP is set from how many players are online and their trend scores, so it can just barely be beaten within 10 minutes.\n- The boss card at the top of the screen shows its **remaining HP** and **your damage (as a % of its total HP)**. Pink numbers are 🔥 flame hits.\n- The boss is **not invincible.** When it falls, it slowly fades away.\n\n## The boss's attacks\n\n- **Chasing**: it follows the nearest player. It does not follow anyone inside a safe zone or in stealth. Its speed equals yours.\n- 💨 **Dash**: when a red path appears on the floor, step aside. Getting hit costs **10% HP**.\n- 🌊 **Shock ring**: after a 3-second warning it spreads from its body across the whole map. It costs **up to 33% when close** and less when far (down to 5%). If your HP is lower than that, you are knocked out.\n- After an attack it **freezes for 1 second**. That is your opening.\n- Inside a **safe zone**, or while **[[icon invincibility]]**, the boss's attacks don't hit you.\n\n## Rage and flame\n\n- When its HP drops to **20% or less**, or **2 minutes or less** remain, it goes into **rage**. It attacks more often, and **contact and attack damage doubles** (Dash 20%, Shock ring up to 66%).\n- In rage the boss gets a **🔥 flame**. **Colliding without a flame kills you instantly** (you still damage it). **With a 🔥 flame** you survive and can fight it head-on.\n\n> It's hard alone. Gather together, light your flames, and remember the shock ring hurts less from far away.",
+    "slug": "elder-turtle",
+    "boss": "elder-turtle",
+    "summary": "Shared boss rules plus a guide to the first boss.",
+    "level": "beginner"
+   },
+   {
+    "title": "Boss rewards",
+    "body": "**Defeat the boss** and you earn rewards. Everyone who dealt **at least 0.5%** of its total damage gets them.\n\n## Base reward\n\n- You get **10 🔥 active keywords**. They are random keywords added to your stash, using the same rules as orbs.\n\n## Contribution reward\n\n- Your **share of the total damage** fills your **level bar**. A 30% share gives you **30% of your current level's bar (the EXP it took to reach this level)**.\n- Since each player is at a different level, the same 30% is calculated **from your own current level**. (At level 1 the bar to the next level is used.)\n- If you dealt nearly all the damage by yourself, you could even gain a whole level.\n\n## If it got away\n\n- If the boss isn't defeated within 10 minutes, there is no reward, and your boss defeat count does not go up.\n\n> Your number of boss defeats also earns **titles** (Boss Hunt Rookie → Boss Hunter → Boss Slayer → Boss Conqueror).",
+    "slug": "boss-rewards",
+    "summary": "The keywords and EXP you earn for beating a boss.",
+    "icon": "🎁",
+    "level": "beginner"
+   },
+   {
+    "title": "Moon Rabbit (boss)",
+    "body": "The **🐰 Moon Rabbit** came down from the moon. It looks gentle, but its attacks are dangerous. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.\n\n## Attacks\n\n- 🌙 **Hop**: A **moon-shaped shadow** on the floor grows darker. Soon the boss leaps up and lands on it. **Step outside the circle** and you are safe. While it is in the air, touching its body deals no damage.\n- 🍡 **Sticky rice cake**: Dotted circles show where rice cakes will fall. Afterwards a **sticky patch** stays for a while, and **stepping on it slows you.** It does no damage, but a slowed player is in trouble if another attack comes. The first cake lands on **the player the boss is chasing**, so if that is you, get out during the warning.\n- 🥕 **Carrot fan**: It glares, then **fires carrots in a fan.** Once the direction is locked it doesn't change, so move **to the side of the fan.**\n\n## How to take it down\n\n- **Right after a hop is your chance.** After landing the boss is briefly **defenseless**. Rush it together.\n- In rage it hops **twice in a row.** Don't relax after the first shadow.\n- Inside a **safe zone**, or while **[[icon invincibility]]**, the boss's attacks don't hit you.\n- If you are caught in a patch, step out and wait for the slow to wear off.\n\n> For the shared rules (HP, rage and 🔥 flame, rewards) see the \"Elder Turtle (boss)\" and \"Boss rewards\" articles.",
+    "slug": "moon-rabbit",
+    "boss": "moon-rabbit",
+    "summary": "Dodge the hop, mochi and carrot patterns.",
+    "level": "normal"
+   },
+   {
+    "title": "Abyssal Octopus (boss)",
+    "body": "The **🐙 Abyssal Octopus** woke in the deep sea. It is a bit slow, but it harasses your sight and movement. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.\n\n## Attacks\n\n- 🦑 **Tentacle sweep**: The **fan the tentacles will sweep** shows in red. There are several tentacles, so there are **gaps** between them. Stay **outside the red area or in a gap.** Getting hit costs HP and knocks you back. In rage there are more tentacles.\n- 🖤 **Ink**: Ink falls on the target and around it, leaving **patches.** **Stepping on one puts [[icon darkness]] on you** and darkens your screen. Step out of it, or remove it with **[[icon cleanse]]**.\n- 🌀 **Suction pull**: After the body curls up it **pulls everyone in range toward the boss.** If you are dragged up to its body you take damage. When the pull ends, the boss is **frozen** for a while.\n\n## How to take it down\n\n- **Inside a safe zone** you aren't pulled. **[[icon invincibility]]** also protects you. Holding on with **[[icon dash]]** can stop you before you touch the body and reduce the damage.\n- **The freeze right after the pull is your opening.** Everyone gathered strikes together.\n- If you are caught by ink, save **[[icon cleanse]]** for it.\n\n> For the shared rules (HP, rage and 🔥 flame, rewards) see the \"Elder Turtle (boss)\" and \"Boss rewards\" articles.",
+    "slug": "deep-octopus",
+    "boss": "deep-octopus",
+    "summary": "Dodge the tentacle, ink and pull patterns.",
+    "level": "normal"
+   },
+   {
+    "title": "Electric Eel (boss)",
+    "body": "The **⚡ Electric Eel** gathers lightning as it swims. It is small and very fast, so you end up being chased. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.\n\n## Attacks\n\n- ⚡ **Lightning lanes**: Several **horizontal lanes** flash yellow, centered on the target. When it flashes, anyone on a lane takes damage and is **stunned briefly.** Stay **between the lanes** or outside them. In rage there are more lanes.\n- 🔗 **Chain shock**: Lightning strikes the player with the **lightning mark** over their head, then **jumps to nearby players one after another.** The more you bunch up, the more people get hit, so **spread far apart.** If you are marked, leave the crowd.\n- 🌩 **Lightning storm**: **Yellow circles** appear one after another around the map. Lightning falls on them a moment later. **Keep moving as if dodging bullets.**\n\n## How to take it down\n\n- It swims fast, so strike it **on its way past** rather than chasing it.\n- Each hit is small, but it is hectic. Inside a **safe zone**, or while **[[icon invincibility]]**, you aren't hit.\n- The stun is short, but it is dangerous if the next bolt lands on top of it. Step aside early when you see the lanes.\n\n> For the shared rules (HP, rage and 🔥 flame, rewards) see the \"Elder Turtle (boss)\" and \"Boss rewards\" articles.",
+    "slug": "electric-eel",
+    "boss": "electric-eel",
+    "summary": "Dodge the lightning lanes and the chain lightning.",
+    "level": "normal"
+   },
+   {
+    "title": "Puffer King (boss)",
+    "body": "The round and cute **🐡 Puffer King**. When angry it swells like a balloon and shoots spikes in every direction. If you are new to bosses, this is **the friendliest one.** It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.\n\n## Attacks\n\n- 🎈 **Inflate**: Its body swells like a balloon and a **wide dotted circle** shows. Soon it bursts, shooting spikes, and **anyone inside the circle takes damage and is knocked back.** **Get well outside the circle.** After the burst the boss shrinks and is **defenseless for a while.**\n- 📌 **Spike shot**: **Guide lines spread in every direction** from its body, then spikes fly out all at once. Slip **through the gaps between spikes.** If you are hit you get **poisoned** and lose HP over time. **[[icon cleanse]]** removes it.\n- 🫧 **Chasing bubbles**: One bubble per player **slowly follows you.** When it touches you or time runs out, it bursts and hurts everyone nearby. **Keep moving**, and lead the bubble **away from other players** before it bursts.\n\n## How to take it down\n\n- **The defenseless moment after inflating is your main opening.** When it ends, rush it together.\n- Spikes and bubbles don't hit you inside a **safe zone** or while **[[icon invincibility]]**.\n- In rage the spikes come denser and the inflate repeats twice.\n\n> For the shared rules (HP, rage and 🔥 flame, rewards) see the \"Elder Turtle (boss)\" and \"Boss rewards\" articles.",
+    "slug": "puffer-king",
+    "boss": "puffer-king",
+    "summary": "Dodge the inflate, spike and bubble patterns.",
+    "level": "beginner"
+   },
+   {
+    "title": "Great Shark (boss)",
+    "body": "The sea's predator, the **🦈 Great Shark**. It smells blood and goes after **the player with the lowest HP** first. It is one of the bosses that appear on the hour, taking turns. Defeat it together within **10 minutes** to earn rewards.\n\n## Attacks\n\n- 🎯 **Hunting charge**: A red path stretches to **the player with the lowest HP**, and the shark **charges several times in a row.** Stay **off the red path.** The marked player should keep moving or use **[[icon invincibility]]**, while everyone else just stands aside.\n- 🌊 **Ambush**: The shark **dives underwater** and only its fin shows, then a **dotted circle** appears on the target and it leaps up to bite. You can still escape for a moment after the circle appears. **Get out of the circle.** After the bite it is **defenseless for a while.**\n- 🐟 **Tail swipe**: The **half-circle behind the shark** shows in red. The back is dangerous, so attack from **the front or the side.**\n\n## How to take it down\n\n- Both the front (charge) and the back (tail) are dangerous, so **where you strike from** matters.\n- A low-HP player who is the target buys time with **[[icon dash]]** or invincibility, and everyone else **hits during that time.** It is easiest when you help each other.\n- Inside a **safe zone**, or while **[[icon invincibility]]**, the boss's attacks don't hit you. Don't miss the defenseless moment after the ambush.\n\n> For the shared rules (HP, rage and 🔥 flame, rewards) see the \"Elder Turtle (boss)\" and \"Boss rewards\" articles.",
+    "slug": "great-shark",
+    "boss": "great-shark",
+    "summary": "Dodge the hunting charges, ambush and tail swipe.",
+    "level": "advanced"
+   },
+   {
+    "title": "Great Whale (boss)",
+    "body": "The biggest and slowest creature of the sea, the **🐋 Great Whale**. The whole arena becomes a big raid. It is one of the bosses that appear on the hour, taking turns. It has lots of HP, so the fight is **long, but you still have 10 minutes** to defeat it together and earn rewards.\n\n## Attacks\n\n- 💦 **Water spout**: **Dotted circles** appear in several places around the target. Soon water shoots up, and **anyone inside takes damage and is thrown high into the air.** Get outside the circles.\n- 🌊 **Giant wave**: The whale leans back, and a **wide red band** flashes toward the target all the way to the edge of the map. Soon the wave rushes in, and **anyone it touches takes damage and is pushed far away.** Step **to the side of the band.** In rage two waves come from different directions.\n- 🎵 **Whale song**: Concentric ripples spread from its body, and anyone inside gets **[[icon confuse]]**, which reverses your controls. It does no damage, but it is dangerous if another attack comes during the confusion. Leave **the circle**, or remove it with **[[icon cleanse]]**.\n\n## How to take it down\n\n- It is slow, so if you **read the positions** the spouts and waves are easy to dodge. The important thing is **not getting caught by the song.**\n- Inside a **safe zone**, or while **[[icon invincibility]]**, the boss's attacks don't hit you.\n- Its body is huge, so it is easy to hit. **The side that lasts longer wins,** so save your HP and cooldowns and keep striking steadily.\n\n> For the shared rules (HP, rage and 🔥 flame, rewards) see the \"Elder Turtle (boss)\" and \"Boss rewards\" articles.",
+    "slug": "great-whale",
+    "boss": "great-whale",
+    "summary": "Dodge the water spouts, giant wave and song.",
+    "level": "normal"
+   }
+  ]
+ },
+ {
+  "code": "systems",
+  "name": "⚙️ Settings and records",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Screen, sound and alert settings",
+    "body": "Use the buttons at the top of the screen (**☰ Menu** on mobile) to turn on only what you need. Anything that is on has a green outline.\n\n- 🗺️ **Minimap**: shows the whole map and where you are. Press it to enlarge.\n- 🏆 **Leaderboard**: the ranking of players who are online.\n- 💬 **Chat**: talk with the others in your room. Choose open, collapsed or off.\n- 🔔 **Keyword alerts**: a card pops up on screen whenever you gain or lose keywords. Turn it off if it is too busy.\n- 🔊 **Sound settings**: set on/off and volume for master, effects and music. Music is off by default.\n\n## Your settings are saved to your account\n\nThe minimap, leaderboard, chat, controls help, sound settings and the right panel size are **saved to your account,** so they follow you when you sign in on another device. They are saved even if you started as a guest. Only the keyword alert switch stays in this browser.\n\n## Resizing the right panel\n\nOn PC and in landscape on a phone, drag the panel's **left edge.** In portrait on mobile, drag the **top edge** of the sheet. Double-click to go back to the default size. You can also hide the whole panel.\n\n## Full screen on mobile\n\nOn mobile the game opens in full screen when you press **Start.** If you turn it off yourself, it stays off from then on.\n\n> Because of browser rules, sound only starts after you have tapped the screen once.",
+    "slug": "view-settings",
+    "summary": "Turn the minimap, leaderboard, chat and sound on or off.",
+    "icon": "🎚️",
+    "level": "beginner",
+    "added": "2026-11-30"
+   },
+   {
+    "title": "My info and records",
+    "body": "Press **your portrait or nickname** in the bottom middle bar to open the **My info** window.\n\n## What you can see\n\n- 📊 **Basics**: nickname, level and EXP left to the next level, your current trend score, and the keywords you hold\n- 🔢 **Activity stats**: adds, searches, steals, bot hunts, knockouts, deaths and days active\n- 🏅 **Titles**: equip the titles you have, and check the conditions and progress bars of the ones you don't\n- 📈 **Score trend**: pick a period and see how your trend score changed in a chart. The moments you earned titles are marked\n- 🎨 **Customize**: decorate your orb with colors, art and effects\n- 📸 **Bragging card**: turn your stats into an image to share\n- 🔐 **Account**: Google sign-in, sign-out and deleting your account\n\n## What about other players?\n\nYou can't see other players' score trend charts. Instead, tap an orb in the arena to see a small card with name, level, score and keywords, and press the name for details.\n\n> Knockouts, deaths and days active also count toward titles. Keep playing and the titles pile up.",
+    "slug": "my-records",
+    "summary": "See your activity stats and score trend in My Info.",
+    "icon": "📈",
+    "level": "beginner",
+    "added": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "code": "glossary",
+  "name": "📖 Glossary",
+  "displayType": "ARTICLE",
+  "articles": [
+   {
+    "title": "Basic terms",
+    "body": "- 🔑 **Keyword**: a word that is trending right now. Find one and put it in your stash to earn points.\n- 🔥 **Active**: a keyword that is caught in the trends or held by many players. It gives points.\n- 💤 **Inactive**: a keyword that hasn't taken off yet. You can add it, but it is worth 0 points.\n- ⛔ **Banned**: a keyword that can't be used under the service rules.\n- 📦 **Stash**: where an added keyword stays for **{{plus_ttl_hours}} hours.**\n- ➕ **Add**: putting a keyword you searched for into your stash.\n- ⭕ **Trend score**: your score. It is the points of the 🔥 active keywords you hold plus your level, and it decides your orb size and who wins a fight.\n- 🏟️ **Arena**: the map everybody moves around on together.\n- 🛡️ **Safe zone**: a square where you don't collide and can't lose keywords.\n- 🤖 **Bot**: a red orb that fills rooms with few players. It collects keywords like a player.\n- ❓ **? orb**: an orb that can give you or take away a keyword when you eat it.\n- ❗ **! orb**: an orb that drops where someone lost all their keywords to a flame. You always gain when you eat it.\n\n> Each term is explained in detail in the Getting started, Keywords and Arena categories.",
+    "slug": "glossary-basics",
+    "summary": "Quick definitions of the words you will meet first.",
+    "icon": "📖",
+    "level": "beginner",
+    "added": "2026-11-30"
+   },
+   {
+    "title": "Fight and skill terms",
+    "body": "- 💥 **Collision**: two orbs bumping into each other. The one with the lower trend score loses a keyword and the winner takes it.\n- ❤️ **Health (HP)**: it drops with every collision. At 0% you are knocked out.\n- ⚔️ **Combo**: goes up by 1 each time you land an attack.\n- 🔥 **Flame**: lights up at 5 combo. Against someone without a flame you win whatever the scores, and they lose half of their keywords. It goes out when you lose once.\n- 🛡️ **Invincible**: right after you lose a keyword, or while using the Invincible skill, collisions can't hurt you.\n- ⏱️ **Cooldown**: the wait before you can use a skill again.\n- 🧩 **CC**: a type of skill that interferes with an opponent's view, movement or skills.\n- 💪 **Buff**: an effect that makes you stronger for a while, such as Empower, Damage Reduction and Barrier.\n- 💀 **Respawn**: coming back with full health in the middle safe zone after being knocked out.\n- 🎯 **Knockout**: beating an opponent. It earns extra EXP.\n- 👑 **Boss**: a big monster that appears on the hour. Beat it together in time for rewards.\n- 😡 **Rage**: the state a boss enters when it is in trouble and gets stronger.\n- 🎬 **Damage window**: when a boss freezes or is defenseless and everyone attacks at once.\n\n> Each skill is explained with moving pictures in the Skills codex.",
+    "slug": "glossary-battle",
+    "summary": "The words you will see in fights, skills and boss battles.",
+    "icon": "⚔️",
+    "level": "normal",
+    "added": "2026-11-30"
+   },
+   {
+    "title": "Growth and customizing terms",
+    "body": "- 🆙 **Level**: goes up as you play. Each level adds 1 point to your trend score, and unlocks skills and customizing.\n- ✨ **EXP**: earned by adding keywords, landing attacks and knockouts. It doesn't count toward your trend score.\n- 🔓 **Unlock**: becoming able to use something once your level is high enough.\n- 🐢 **Growth icon**: your turtle, which grows as you level up.\n- 🏅 **Title**: a name tag you earn by meeting a condition. You can pick one to show under your nickname.\n- 🎨 **Customize**: decorate your orb with colors, art and effects. It is saved in 3 separate profiles.\n- 🔗 **Merge**: combining two keywords into a ★ merged keyword.\n- ⭐ **★ Stars**: the number of original keywords a merged keyword is made of. It decides the card border tier.\n- 🎡 **Daily Wheel**: a wheel you can spin on a cooldown to win 🔥 active keywords.\n- 📸 **Bragging card**: an image card made from your stats.\n\n> You can see the EXP each level needs in the \"EXP needed per level\" table under Growth and customizing.",
+    "slug": "glossary-growth",
+    "summary": "The words about levels, titles, merging and more.",
+    "icon": "🌱",
+    "level": "normal",
+    "added": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "code": "faq",
+  "name": "❓ FAQ",
+  "displayType": "FAQ",
+  "articles": [
+   {
+    "title": "Where can I see notices?",
+    "body": "You can see them under **📢 Notices** on the game screen. When a new notice is posted, a red dot lights up on the button (in the ☰ menu on mobile).\n\nImportant notices pop up once as a **📢 What's new** window when you enter the game. If there are several, flip through them with the ‹ › buttons or arrow keys, and close with **OK** or `Esc`.",
+    "slug": "faq-1",
+    "summary": "Where to read notices and the news popup.",
+    "icon": "📢",
+    "level": "beginner"
+   },
+   {
+    "title": "Why isn't there a list of rising keywords?",
+    "body": "If we showed everyone what's trending right now, everyone would just add the same keywords. This game is about competing on your own eye for trends, so we deliberately don't show it.",
+    "slug": "faq-2",
+    "summary": "Why there is no list of rising keywords.",
+    "icon": "📈",
+    "level": "beginner"
+   },
+   {
+    "title": "My added keyword disappeared.",
+    "body": "Keywords you add disappear after 24 hours. You may also have lost it by colliding with another player or a bot. Either way, you can search for it and add it again.",
+    "slug": "faq-3",
+    "summary": "The two reasons a keyword can disappear.",
+    "icon": "⏳",
+    "level": "beginner"
+   },
+   {
+    "title": "I added a keyword but my score didn't go up.",
+    "body": "💤 Inactive keywords are worth 0 points even when you add them. You still earn experience, and the points start coming in once the keyword becomes 🔥 Active.",
+    "slug": "faq-4",
+    "summary": "What to check when your score does not rise.",
+    "icon": "❓",
+    "level": "beginner"
+   },
+   {
+    "title": "My orb suddenly got smaller.",
+    "body": "Your orb shrinks when other people hold fewer of your keywords, when a keyword expires after 24 hours, or when one is stolen in a collision. Find and add new trends and it grows again.",
+    "slug": "faq-5",
+    "summary": "Why your orb can suddenly get smaller.",
+    "icon": "📉",
+    "level": "beginner"
+   },
+   {
+    "title": "I keep getting my keywords stolen.",
+    "body": "- Near big orbs, escape to a safe zone (blue or green squares). Nobody collides inside them.\n- You're invincible for 3 seconds right after losing a keyword, so slip away during that time.\n- The [[icon invincibility]] skill lets you pass through other circles for a moment.\n- If you beat a bot or an orb smaller than you, you can get keywords back.",
+    "slug": "faq-6",
+    "summary": "What to do when your keywords keep getting stolen.",
+    "icon": "😤",
+    "level": "beginner"
+   },
+   {
+    "title": "Can I continue on another device?",
+    "body": "If you sign in with Google under **My info → Account**, you can continue with the same progress on other devices. Your guest progress carries over to that account too.",
+    "slug": "faq-7",
+    "summary": "How to continue on another device.",
+    "icon": "📱",
+    "level": "beginner"
+   },
+   {
+    "title": "What happens to my orb if I refresh or disconnect?",
+    "body": "If you leave, refresh or lose your connection, your orb **stays where it was for 1 minute.** If another player or a bot hits it in the meantime, you can lose keywords.\n\n- If you come back within 1 minute, you take that orb over. Your **combo and flame start again from 0**, but skill cooldowns carry on.\n- After 1 minute the orb is gone, and when you come back you start in the blue safe zone in the middle.",
+    "slug": "faq-8",
+    "summary": "What happens to your orb when you disconnect.",
+    "icon": "🔄",
+    "level": "beginner"
+   }
+  ]
+ },
+ {
+  "code": "account",
+  "name": "👤 Account and reports",
+  "displayType": "FAQ",
+  "articles": [
+   {
+    "title": "Where is my progress saved?",
+    "body": "If you start without signing in, your progress stays in this browser. If you clear your browser data or switch browsers, you'll start over, so sign in with Google if you plan to play for a while.",
+    "slug": "account-1",
+    "summary": "Where your progress is stored.",
+    "icon": "💾",
+    "level": "beginner"
+   },
+   {
+    "title": "I want to change my nickname.",
+    "body": "You can change it in **My info**. After changing it once, you can change it again after 5 minutes.\n\nYou can mix English letters and numbers with one other writing system (for example, Korean). If there are characters you can't use, we'll tell you which ones.",
+    "slug": "account-2",
+    "summary": "How to change your nickname and its limits.",
+    "icon": "✍️",
+    "level": "beginner"
+   },
+   {
+    "title": "I saw an inappropriate nickname, comment, or chat.",
+    "body": "- **Comments**: Press 🚩 Report on the comment.\n- **Players**: Press 🚩 Report in the other player's info window (open it by tapping an orb in the arena, or by tapping a nickname in the 👥 Players search). Pick a reason (cheating with hacks, macros or tools; bug or exploit abuse; inappropriate nickname; abuse; other) and describe what happened. You can report the same target only once a day, and you can't report yourself.\n- **Chat**: Press report on the chat message.\n\nOperators review and handle reports. Operators keep checking and banning inappropriate keywords.",
+    "slug": "account-3",
+    "summary": "How to report inappropriate names, comments or chat.",
+    "icon": "🚩",
+    "level": "beginner"
+   },
+   {
+    "title": "What happens if I delete my account? Can I restore it?",
+    "body": "If you signed in with Google, you can delete your account at **My info → Account → Delete account**. You must type the confirmation phrase yourself to delete it.\n\nIf you sign in again with the same Google account, you can choose **Restore account**. Your nickname, level, titles, customization, and comments come back as they were.",
+    "slug": "account-4",
+    "summary": "What happens to your data after deleting, and how to restore.",
+    "icon": "🧹",
+    "level": "beginner"
+   }
+  ]
+ }
+]

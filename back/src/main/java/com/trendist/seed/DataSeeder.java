@@ -3,10 +3,6 @@ package com.trendist.seed;
 import com.trendist.common.code.CodeTables;
 import com.trendist.country.entity.Country;
 import com.trendist.country.repository.CountryRepository;
-import com.trendist.guide.entity.Guide;
-import com.trendist.guide.entity.GuideCategory;
-import com.trendist.guide.repository.GuideCategoryRepository;
-import com.trendist.guide.repository.GuideRepository;
 import com.trendist.keyword.entity.DataSource;
 import com.trendist.keyword.entity.KeywordState;
 import com.trendist.keyword.repository.DataSourceRepository;
@@ -29,8 +25,8 @@ import com.trendist.title.repository.TitleRepository;
 import com.trendist.user.entity.User;
 import com.trendist.user.entity.SanctionType;
 import com.trendist.user.repository.SanctionTypeRepository;
-import com.trendist.user.entity.UserState;
 import com.trendist.user.repository.UserRepository;
+import com.trendist.user.entity.UserState;
 import com.trendist.user.repository.UserStateRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -45,7 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 시작할 때마다 초기 데이터를 채운다(11.3).
- * 코드가 이름으로 찾는 테이블은 없는 행만, 운영에서 고치는 테이블(titles, guide_categories, guides)은 비어 있을 때만 넣는다.
+ * 코드가 이름으로 찾는 테이블은 없는 행만, 운영에서 고치는 테이블(titles)은 비어 있을 때만 넣는다.
  */
 @Component
 @Order(0)
@@ -55,6 +51,7 @@ public class DataSeeder implements ApplicationRunner {
 
     private final CountryRepository countries;
     private final UserStateRepository userStates;
+    private final UserRepository users;
     private final KeywordStateRepository keywordStates;
     private final ReportTypeRepository reportTypes;
     private final SanctionTypeRepository sanctionTypes;
@@ -66,9 +63,6 @@ public class DataSeeder implements ApplicationRunner {
     private final com.trendist.skill.repository.SkillRepository skills;
     private final EffectRepository effects;
     private final EffectTypeRepository effectTypes;
-    private final GuideCategoryRepository guideCategories;
-    private final GuideRepository guides;
-    private final UserRepository users;
     private final CodeTables codeTables;
     private final com.trendist.keybinding.service.KeybindingSeeder keybindingSeeder;
     private final com.trendist.monster.service.MonsterSeeder monsterSeeder;
@@ -185,194 +179,13 @@ public class DataSeeder implements ApplicationRunner {
             }
         }
         codeTables.clear();
-        added += seedGuides();
+        operator(); // 공지 작성자로 쓰는 운영자 계정
         added += keybindingSeeder.seed(); // 키 바인딩 목록: 키·동작(4.33)
         added += monsterSeeder.seed(); // 몬스터 종류와 설정값(4.35)
         log.info("seed done, {} rows added", added);
     }
 
-    /**
-     * 가이드 카테고리와 글(4.17). 운영에서 고치는 데이터라 각 테이블이 비어 있을 때만 넣는다.
-     */
-    private int seedGuides() {
-        int added = 0;
-        if (guideCategories.count() == 0) {
-            int order = 1;
-            for (GuideSeed.Category c : GuideSeed.CATEGORIES) {
-                guideCategories.save(new GuideCategory(c.code(), c.name(), c.displayType(), order++));
-                added++;
-            }
-        }
-        if (guides.count() == 0) added += insertGuideArticles();
-        added += insertAddedGuideCategories();
-        added += insertAddedGuideArticles();
-        added += applyGuideFixes();
-        added += syncGuideVersions();
-        return added;
-    }
-
-    /** 시드 본문(한·영)의 해시. 줄바꿈·앞뒤 공백 차이는 같게 본다 */
-    static String seedHash(String body, String bodyEn) {
-        try {
-            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest((norm(body) + "\u0000" + norm(bodyEn)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            return java.util.HexFormat.of().formatHex(d);
-        } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
-    }
-
-    /** 시드 글 하나: 카테고리 코드·제목·한영 본문 */
-    record SeedArticle(String categoryCode, String title, String body, String bodyEn) {}
-
-    static List<SeedArticle> seedArticles() {
-        List<SeedArticle> out = new java.util.ArrayList<>();
-        for (int ci = 0; ci < GuideSeed.CATEGORIES.size(); ci++) {
-            GuideSeed.Category c = GuideSeed.CATEGORIES.get(ci);
-            for (int ai = 0; ai < c.articles().size(); ai++)
-                out.add(new SeedArticle(c.code(), c.articles().get(ai).title(), c.articles().get(ai).body(), EnglishSeed.GUIDE.get(ci).articles().get(ai).bodyEn()));
-        }
-        for (GuideSeed.Added a : GuideSeed.ADDED) out.add(new SeedArticle(a.categoryCode(), a.title(), a.body(), a.bodyEn()));
-        return out;
-    }
-
-    /**
-     * 시드 글을 판 번호(GuideSeed.VERSIONS)로 맞춘다(4.17).
-     * - 판 번호가 아직 없는 행(이 방식 이전): 본문이 지금 시드와 같으면 그 판·해시를 적고, 다르면(관리자가 고친 글) 판만 적고 해시는 비워 앞으로 건드리지 않는다.
-     * - 판 번호가 코드보다 낮은 행: 본문 해시가 시더가 마지막으로 넣은 해시와 같을 때만 새 본문으로 바꾸고, 어느 쪽이든 판을 올린다.
-     * 지운 글도 판만 맞춘다(되살리지 않는다).
-     */
-    int syncGuideVersions() {
-        int n = 0;
-        java.util.Map<String, Long> categoryIds = new java.util.HashMap<>();
-        for (SeedArticle a : seedArticles()) {
-            Long cid = categoryIds.computeIfAbsent(a.categoryCode(), code -> guideCategories.findByCodeAndEnabledTrue(code).map(GuideCategory::getId).orElse(-1L));
-            if (cid < 0) continue;
-            int version = GuideSeed.version(a.categoryCode(), a.title());
-            String fresh = seedHash(a.body(), a.bodyEn());
-            for (Guide g : guides.findByGuideCategoryId(cid)) {
-                if (!g.getTitle().equals(a.title())) continue;
-                String now = seedHash(g.getBody(), g.getBodyEn());
-                if (g.getSeedVersion() == null) {
-                    g.markSeed(version, now.equals(fresh) ? fresh : null);
-                } else if (g.getSeedVersion() < version) {
-                    if (now.equals(g.getSeedHash()) && g.getDeletedAt() == null) {
-                        g.changeBody(a.body());
-                        g.changeEnglish(g.getTitleEn(), a.bodyEn());
-                        g.markSeed(version, fresh);
-                        n++;
-                    } else {
-                        g.markSeed(version, g.getSeedHash());
-                    }
-                }
-            }
-        }
-        return n;
-    }
-
-    /** 나중에 더한 카테고리(GuideSeed.ADDED_CATEGORIES): 같은 코드가 없을 때만, afterCode 카테고리 바로 뒤에 끼워 넣는다(뒤 카테고리는 순서를 하나씩 민다) */
-    private int insertAddedGuideCategories() {
-        int added = 0;
-        for (GuideSeed.AddedCategory c : GuideSeed.ADDED_CATEGORIES) {
-            if (guideCategories.existsByCode(c.code())) continue;
-            List<GuideCategory> all = guideCategories.findAllByOrderBySortOrderAscIdAsc();
-            GuideCategory after = all.stream().filter(x -> x.getCode().equals(c.afterCode())).findFirst().orElse(null);
-            long at = after != null ? after.getSortOrder() + 1 : all.stream().mapToLong(GuideCategory::getSortOrder).max().orElse(0) + 1;
-            for (GuideCategory x : all) if (x.getSortOrder() >= at) x.changeSortOrder(x.getSortOrder() + 1);
-            GuideCategory created = new GuideCategory(c.code(), c.name(), c.displayType(), (int) at);
-            created.changeNameEn(c.nameEn());
-            guideCategories.save(created);
-            added++;
-        }
-        return added;
-    }
-
-    private static String norm(String s) { return s == null ? "" : s.replace("\r\n", "\n").trim(); }
-
-    /**
-     * 가이드 글 고치기(GuideSeed.FIXES): DB의 본문이 처음 시드 그대로일 때만 새 본문(CATEGORIES·EnglishSeed의 같은 제목 글)으로 바꾼다. 영어도 함께.
-     * 관리자가 고친 글은 건드리지 않는다.
-     */
-    private int applyGuideFixes() {
-        int n = 0;
-        for (GuideSeed.Fix fix : GuideSeed.FIXES) {
-            GuideCategory category = guideCategories.findByCodeAndEnabledTrue(fix.categoryCode()).orElse(null);
-            if (category == null) continue;
-            int ci = -1;
-            for (int i = 0; i < GuideSeed.CATEGORIES.size(); i++) if (GuideSeed.CATEGORIES.get(i).code().equals(fix.categoryCode())) ci = i;
-            if (ci < 0) continue;
-            GuideSeed.Category koCat = GuideSeed.CATEGORIES.get(ci);
-            int ai = -1;
-            for (int i = 0; i < koCat.articles().size(); i++) if (koCat.articles().get(i).title().equals(fix.title())) ai = i;
-            if (ai < 0) continue;
-            String newBody = koCat.articles().get(ai).body();
-            String newBodyEn = EnglishSeed.GUIDE.get(ci).articles().get(ai).bodyEn();
-            for (com.trendist.guide.entity.Guide g : guides.findByGuideCategoryId(category.getId())) {
-                if (!plainTitle(g.getTitle()).equals(plainTitle(fix.title())) || !norm(g.getBody()).equals(norm(fix.oldBody()))) continue;
-                g.changeBody(newBody);
-                g.changeEnglish(g.getTitleEn(), newBodyEn);
-                n++;
-            }
-        }
-        return n;
-    }
-
-    /** 나중에 더한 글(GuideSeed.ADDED): 같은 카테고리에 같은 제목이 없을 때만 맨 뒤에 한 번 넣는다. 영어도 함께 넣는다 */
-    private int insertAddedGuideArticles() {
-        int added = 0;
-        User author = null;
-        for (GuideSeed.Added a : GuideSeed.ADDED) {
-            GuideCategory category = guideCategories.findByCodeAndEnabledTrue(a.categoryCode()).orElse(null);
-            if (category == null) continue;
-            List<com.trendist.guide.entity.Guide> existing = guides.findByGuideCategoryId(category.getId());
-            if (existing.stream().anyMatch(g -> g.getTitle().equals(a.title()))) continue;
-            if (author == null) author = operator();
-            int next = existing.stream().mapToInt(g -> (int) g.getSortOrder()).max().orElse(0) + 1;
-            com.trendist.guide.entity.Guide g = new com.trendist.guide.entity.Guide(category, author, a.title(), a.body(), next);
-            g.changeEnglish(a.titleEn(), a.bodyEn());
-            guides.save(g);
-            added++;
-        }
-        return added + applyAddedGuideFixes();
-    }
-
-    /**
-     * 나중에 더한 글(GuideSeed.ADDED) 고치기(GuideSeedOld.FIXES): DB의 본문이 그 글의 예전 시드 그대로일 때만 새 본문(영어 포함)으로 바꾼다.
-     * 관리자가 이미 고친 글은 건드리지 않는다. 새 글은 위에서 같은 제목이 없을 때 이미 넣었다.
-     */
-    /** 제목 앞의 이모지·기호·공백을 뗀 제목. 스킬 글 제목에서 이모지를 뺐으므로(V74) 예전 이모지 제목과 새 제목이 같은 글로 맞는다 */
-    static String plainTitle(String t) { return t.replaceFirst("^[^\\p{L}\\p{N}]+", ""); }
-
-    private int applyAddedGuideFixes() {
-        int n = 0;
-        for (GuideSeed.Fix fix : GuideSeedOld.FIXES) {
-            GuideSeed.Added fresh = GuideSeed.ADDED.stream()
-                    .filter(a -> a.categoryCode().equals(fix.categoryCode()) && plainTitle(a.title()).equals(plainTitle(fix.title()))).findFirst().orElse(null);
-            GuideCategory category = guideCategories.findByCodeAndEnabledTrue(fix.categoryCode()).orElse(null);
-            if (fresh == null || category == null) continue;
-            for (com.trendist.guide.entity.Guide g : guides.findByGuideCategoryId(category.getId())) {
-                if (!plainTitle(g.getTitle()).equals(plainTitle(fix.title())) || !norm(g.getBody()).equals(norm(fix.oldBody()))) continue;
-                g.changeBody(fresh.body());
-                g.changeEnglish(g.getTitleEn(), fresh.bodyEn());
-                n++;
-            }
-        }
-        return n;
-    }
-
-    private int insertGuideArticles() {
-        int added = 0;
-        User author = operator();
-        for (GuideSeed.Category c : GuideSeed.CATEGORIES) {
-            GuideCategory category = guideCategories.findByCodeAndEnabledTrue(c.code()).orElse(null);
-            if (category == null) continue; // 관리자가 지우거나 끈 카테고리
-            int order = 1;
-            for (GuideSeed.Article a : c.articles()) {
-                guides.save(new Guide(category, author, a.title(), a.body(), order++)); // 영어는 EnglishBackfill, 판 번호는 syncGuideVersions가 채운다
-                added++;
-            }
-        }
-        return added;
-    }
-
-    /** 공지·가이드 작성자로 쓰는 운영자 계정. 없으면 만든다. */
+    /** 공지 작성자로 쓰는 운영자 계정. 없으면 만든다. */
     private User operator() {
         return users.findFirstByRoleOrderByIdAsc(User.ROLE_ADMIN)
                 .orElseGet(() -> users.save(User.operator(userStates.findByName(CodeTables.USER_NORMAL).orElseThrow())));

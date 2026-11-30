@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
  * 모니터링(지금 상황을 본다) · 커뮤니티(사람과 신고) · 콘텐츠(글·키워드) · 게임 설정(밸런스·화면) · 시스템(연동·이력).
  * 탭 이름(id)은 그대로이고 묶음·아이콘·한 줄 설명만 더했다.
  */
-export type Tab = 'dashboard' | 'stats' | 'spectate' | 'users' | 'keywords' | 'ai' | 'add' | 'reports' | 'notices' | 'emergency' | 'guides' | 'share' | 'integrations' | 'skills' | 'monsters' | 'changes' | 'theme' | 'settings';
+export type Tab = 'dashboard' | 'stats' | 'spectate' | 'users' | 'keywords' | 'ai' | 'add' | 'reports' | 'notices' | 'emergency' | 'share' | 'integrations' | 'skills' | 'monsters' | 'changes' | 'theme' | 'settings';
 
 export interface NavItem { id: Tab; label: string; desc?: string }
 export interface NavGroup { title: string; items: NavItem[] }
@@ -26,7 +26,6 @@ export const NAV: NavGroup[] = [
     { id: 'add', label: '일괄 추가·금지', desc: '여러 키워드를 한 번에 추가하거나 막아요' },
     { id: 'notices', label: '공지', desc: '사용자에게 보이는 공지사항' },
     { id: 'emergency', label: '긴급 안내', desc: '게임 화면 맨 위에 흐르는 긴급 문구' },
-    { id: 'guides', label: '가이드', desc: '게임 가이드·FAQ 글' },
     { id: 'share', label: '공유', desc: '자랑하기 카드·공유 설정' },
   ] },
   { title: '게임 설정', items: [
@@ -57,7 +56,6 @@ const ICONS: Record<string, ReactNode> = {
   add: <>{P('M4 6.5h11M4 12h7M4 17.5h7M17 13.5v7M13.5 17h7')}</>,
   notices: <>{P('M6 9a6 6 0 1112 0c0 5.5 2 7 2 7H4s2-1.5 2-7M10 20a2 2 0 004 0')}</>,
   emergency: <>{P('M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.5h.01')}</>,
-  guides: <>{P('M4 5.5A2.5 2.5 0 016.5 3H19v15.5H6.5A2.5 2.5 0 004 21zM4 19.5A2.5 2.5 0 016.5 17H19')}</>,
   share: <><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" />{P('M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6')}</>,
   integrations: <>{P('M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 01-11 0zM12 17v4')}</>,
   skills: <>{P('M13.5 2.5L4.5 14H11l-1 7.5 9-11.5h-6.5z')}</>,

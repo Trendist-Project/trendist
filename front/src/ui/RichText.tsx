@@ -44,11 +44,24 @@ const EN_ALIASES: Record<string, string> = {
  * HTML로 넣지 않고 React 요소로만 만들어서, 본문에 태그가 섞여 있어도 글자로만 보인다.
  * 한 문단이 정해진 이름의 `[[...]]` 하나뿐이면 그 자리에 게임 그림을 넣는다(EMBEDS).
  */
-export function RichText({ text }: { text: string }) {
-  return <div className="rich-text"><RichTextBlocks text={text} /></div>;
+export function RichText({ text, rich = false }: { text: string; rich?: boolean }) {
+  return <div className={rich ? 'rich-text rich-guide' : 'rich-text'}><RichTextBlocks text={text} rich={rich} /></div>;
 }
 
-function RichTextBlocks({ text }: { text: string }) {
+/** 가이드용 목록: "**이름**: 설명" 꼴의 줄을 아이콘이 붙은 설명 행으로 그린다(앞에 이모지가 있으면 그것이 아이콘) */
+const ROW_RE = /^((?:[\p{Extended_Pictographic}\uFE0F\u200d]+\s*)?)\*\*([^*]{1,28})\*\*\s*[:：]\s*(.+)$/u;
+const ROW_TONES: [RegExp, string, string][] = [
+  [/내 화면|your screen/i, '🙋', 'mine'], [/상대 화면|other player/i, '👀', 'theirs'], [/겨누|aim/i, '🎯', 'aim'],
+  [/주의|조심|careful|warning/i, '⚠️', 'warn'], [/효과|effect/i, '✨', 'fx'], [/쿨타임|cooldown/i, '⏱', 'fx'],
+];
+function parseRow(s: string) {
+  const m = ROW_RE.exec(s);
+  if (!m) return null;
+  const tone = ROW_TONES.find(([re]) => re.test(m[2]));
+  return { icon: m[1].trim() || tone?.[1] || '', tone: tone?.[2] ?? '', label: m[2], body: m[3] };
+}
+
+function RichTextBlocks({ text, rich }: { text: string; rich: boolean }) {
   const blocks = text.replace(/\r\n/g, '\n').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
   return (
     <>
@@ -60,12 +73,25 @@ function RichTextBlocks({ text }: { text: string }) {
         // 소제목: 문단 첫 줄이 `## `이면 소제목, 나머지 줄은 그 아래 문단
         if (lines[0].startsWith('## ')) {
           const rest = lines.slice(1).join('\n');
-          return <Fragment key={i}><h4 className="rt-heading">{inline(lines[0].slice(3))}</h4>{rest && <RichTextBlocks text={rest} />}</Fragment>;
+          return <Fragment key={i}><h4 className="rt-heading">{inline(lines[0].slice(3))}</h4>{rest && <RichTextBlocks text={rest} rich={rich} />}</Fragment>;
         }
         if (lines.every((l) => /^> ?/.test(l))) {
           return <aside key={i} className="tip"><span aria-hidden="true">💡</span><p>{lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l.replace(/^> ?/, ''))}</Fragment>)}</p></aside>;
         }
         if (lines.every((l) => /^- /.test(l))) {
+          const rows = rich ? lines.map((l) => parseRow(l.slice(2))) : [];
+          if (rows.filter(Boolean).length >= 2 && rows.filter(Boolean).length * 2 >= lines.length) {
+            return (
+              <ul key={i} className="gl-rows">
+                {lines.map((l, j) => {
+                  const r = rows[j];
+                  return r
+                    ? <li key={j} className={`gl-row ${r.tone}`}><span className="gl-ico" aria-hidden="true">{r.icon || '•'}</span><div><strong>{r.label}</strong><p>{inline(r.body)}</p></div></li>
+                    : <li key={j} className="gl-row plain"><span className="gl-ico" aria-hidden="true">•</span><div><p>{inline(l.slice(2))}</p></div></li>;
+                })}
+              </ul>
+            );
+          }
           return <ul key={i}>{lines.map((l, j) => <li key={j}>{inline(l.slice(2))}</li>)}</ul>;
         }
         if (lines.every((l) => /^\d+\. /.test(l))) {

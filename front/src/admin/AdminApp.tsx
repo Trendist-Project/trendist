@@ -6,7 +6,6 @@ import {
 import { ADMIN_COUNTRIES, getAdminCountry, setAdminCountry } from '../api/adminCountry';
 import { RichText } from '../ui/RichText';
 import { categoryNameKo, skillNameKo } from '../ui/skillMeta';
-import { GuidesTab } from './GuidesTab';
 import { KeywordsTab } from './KeywordsTab';
 import { BulkTab } from './BulkTab';
 import { EmergencyTab } from './EmergencyTab';
@@ -119,7 +118,6 @@ export function AdminApp() {
           {tab === 'reports' && <ReportsTab onGo={go} />}
           {tab === 'notices' && <NoticesTab />}
           {tab === 'emergency' && <EmergencyTab />}
-          {tab === 'guides' && <GuidesTab />}
           {tab === 'share' && <ShareTab />}
           {tab === 'integrations' && <IntegrationsTab />}
           {tab === 'skills' && <SkillsTab />}

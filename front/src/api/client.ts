@@ -4,7 +4,7 @@ import { getAdminCountry } from './adminCountry';
 import type { UiPrefsResponse } from './types';
 import type { ThemeConfig } from '../game/theme/ThemeLayer';
 import type {
-  WheelStatus, WheelSpinResult, Activity, ActivityRange, PlayerCard, PlayerHit, PopularityResult, ScoreHistory, ScoreRange, CommentItem, CommentPage, GuideArticle, GuideCategory, KeywordCard, GradeInfo, TutorialKeyword, Me, MyKeyword, MergePreview, MergeResult, AutoMergeResult, MergedDetail, Notice, PlayerSummary, 
+  WheelStatus, WheelSpinResult, Activity, ActivityRange, PlayerCard, PlayerHit, PopularityResult, ScoreHistory, ScoreRange, CommentItem, CommentPage, KeywordCard, GradeInfo, TutorialKeyword, Me, MyKeyword, MergePreview, MergeResult, AutoMergeResult, MergedDetail, Notice, PlayerSummary, 
   AiCommentPage, AiCommentRow, EmergencyNotice, Look, LevelBadge, PixelArtData, ProfileBox, ProfileSave, ShareCardCreated, PlusResult, RankingEntry, SearchResult, TitleBox, TokenResponse, VoteResult, SkillInfo, KeybindingsResponse } from './types';
 
 /** 소리 설정(4.39): 켜짐과 음량(0~100) */
@@ -118,6 +118,7 @@ const infoCacheKeys = () => infoCache.keys();
 
 export const api = {
   allLevels: () => request<{ level: number; requiredExp: number }[]>('GET', '/api/game-info/levels'),
+  guideValues: () => request<Record<string, number>>('GET', '/api/game-info/guide-values'),
   orbOdds: () => request<{ gainPercent: number; losePercent: number }>('GET', '/api/game-info/orb-odds'),
   levelExp: (levels: number[]) => request<Record<string, number>>('GET', `/api/game-info/level-exp?levels=${levels.join(',')}`),
   skills: () => request<SkillInfo[]>('GET', '/api/skills'),
@@ -215,8 +216,6 @@ export const api = {
   notices: () => request<Notice[]>('GET', '/api/notices'),
   /** 지금 보여 줄 긴급 안내(4.29). 없으면 notice가 null */
   emergency: () => request<{ notice: EmergencyNotice | null }>('GET', '/api/emergency'),
-  guideCategories: () => request<GuideCategory[]>('GET', '/api/guide/categories'),
-  guideArticles: (code: string) => request<GuideArticle[]>('GET', `/api/guide/categories/${encodeURIComponent(code)}/articles`),
 };
 
 // ---------------------------------------------------------------- 관리자(13): /api/admin/**는 ROLE_ADMIN만
@@ -258,10 +257,6 @@ export interface AdminNoticeInput { title: string; body: string; titleEn: string
 export interface AdminNotice extends AdminNoticeInput { id: number; popupUntil: string | null; createdAt: string; updatedAt: string; edited: boolean }
 
 /** 관리자 가이드(4.17, 13.4). code는 만들 때만, displayType은 FAQ(아코디언)·ARTICLE(문서형) */
-export interface AdminGuideCategoryInput { code?: string; name: string; nameEn: string | null; displayType: 'FAQ' | 'ARTICLE'; enabled: boolean }
-export interface AdminGuideCategory { id: number; code: string; name: string; nameEn: string | null; displayType: 'FAQ' | 'ARTICLE'; enabled: boolean; sortOrder: number; articleCount: number }
-export interface AdminGuideArticleInput { title: string; body: string; titleEn: string | null; bodyEn: string | null }
-export interface AdminGuideArticle extends AdminGuideArticleInput { id: number; categoryId: number; sortOrder: number; createdAt: string; updatedAt: string }
 
 /** 관리자 공유 통계(13.8) */
 export interface AdminShareItem { code: string; url: string; nickname: string; views: number; plays: number; createdAt: string }
@@ -358,16 +353,6 @@ export const adminApi = {
   createNotice: (n: AdminNoticeInput) => request<AdminNotice>('POST', '/api/admin/notices', n),
   updateNotice: (id: number, n: AdminNoticeInput) => request<AdminNotice>('PUT', `/api/admin/notices/${id}`, n),
   deleteNotice: (id: number) => request<void>('DELETE', `/api/admin/notices/${id}`),
-  guideCategories: () => request<AdminGuideCategory[]>('GET', '/api/admin/guide/categories'),
-  createGuideCategory: (c: AdminGuideCategoryInput) => request<AdminGuideCategory>('POST', '/api/admin/guide/categories', c),
-  updateGuideCategory: (id: number, c: AdminGuideCategoryInput) => request<AdminGuideCategory>('PUT', `/api/admin/guide/categories/${id}`, c),
-  moveGuideCategory: (id: number, direction: -1 | 1) => request<AdminGuideCategory[]>('POST', `/api/admin/guide/categories/${id}/move`, { direction }),
-  deleteGuideCategory: (id: number) => request<void>('DELETE', `/api/admin/guide/categories/${id}`),
-  guideArticles: (categoryId: number) => request<AdminGuideArticle[]>('GET', `/api/admin/guide/categories/${categoryId}/articles`),
-  createGuideArticle: (categoryId: number, a: AdminGuideArticleInput) => request<AdminGuideArticle>('POST', `/api/admin/guide/categories/${categoryId}/articles`, a),
-  updateGuideArticle: (id: number, a: AdminGuideArticleInput) => request<AdminGuideArticle>('PUT', `/api/admin/guide/articles/${id}`, a),
-  moveGuideArticle: (id: number, direction: -1 | 1) => request<AdminGuideArticle[]>('POST', `/api/admin/guide/articles/${id}/move`, { direction }),
-  deleteGuideArticle: (id: number) => request<void>('DELETE', `/api/admin/guide/articles/${id}`),
   skills: () => request<AdminSkill[]>('GET', '/api/admin/skills'),
   updateSkill: (code: string, patch: { cooldownSeconds?: number; requiredLevel?: number; enabled?: boolean }) =>
     request<AdminSkill>('PATCH', `/api/admin/skills/${code}`, patch),

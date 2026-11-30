@@ -4,7 +4,6 @@ import { Arena } from '../game/Arena';
 import { GameConnection } from '../game/connection';
 import type { ChatMessage, ServerMessage } from '../game/protocol';
 import { ChatPanel, type ChatLine } from './ChatPanel';
-import { GuideModal } from './GuideModal';
 import { KeywordModal } from './KeywordModal';
 import { MergedKeywordModal } from './MergedKeywordModal';
 import { startGoogleLogin } from '../googleAuth';
@@ -146,7 +145,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const hideSide = useCallback(() => setSide(true), [setSide]);
   const [showLeaderboard, setShowLeaderboard] = useState(loadLeaderboardPref);
   const [showHelp, setShowHelp] = useState(loadHelpPref);
-  const [panel, setPanel] = useState<'notice' | 'guide' | 'profile' | 'skills' | 'wheel' | 'sound' | null>(null);
+  const [panel, setPanel] = useState<'notice' | 'profile' | 'skills' | 'wheel' | 'sound' | null>(null);
   const [wheelReady, setWheelReady] = useState(false); // 돌림판을 지금 돌릴 수 있다(메뉴에 빨간 점)
   const [orbReveal, setOrbReveal] = useState<{ result: RevealResult; key: number } | null>(null);
   // 키워드를 얻거나 잃은 결과 카드(구슬·빼앗기·빼앗김·봇)는 모두 이 한 곳으로 띄운다
@@ -401,6 +400,8 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const readTarget = useCallback((e: number) => arenaRef.current?.entityInfo(e) ?? null, []);
   const closeTargetCard = useCallback(() => setTargetCard(null), []);
   const closePanel = useCallback(() => { setPanel(null); setProfileView('main'); }, []);
+  /** 가이드는 별도 페이지다. 새 탭으로 열어 게임 연결을 끊지 않는다 */
+  const openGuide = useCallback(() => { window.open('/guide/', '_blank', 'noopener'); }, []);
 
 
   const onPlused = useCallback((gained: number, p: PlayerSummary) => {
@@ -536,7 +537,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
               📢 <span className="tool-label">{t('gamescreen.notices')}</span>{noticeDot && <span className="dot-badge" aria-hidden="true" />}
             </button>
             <button onClick={() => setPanel('skills')} aria-label={t('gamescreen.skillWindowTitle')} title={t('gamescreen.skillWindowTitle')}>⚔️ <span className="tool-label">{t('gamescreen.skills')}</span></button>
-            <button onClick={() => setPanel('guide')} aria-label={t('gamescreen.guide')}>📖 <span className="tool-label">{t('gamescreen.guide')}</span></button>
+            <button onClick={() => openGuide()} aria-label={t('gamescreen.guide')}>📖 <span className="tool-label">{t('gamescreen.guide')}</span></button>
             <button className="minimap-toggle" aria-label={t('gamescreen.minimap')} aria-pressed={showMinimap} onClick={() => setShowMinimap((v) => !v)}
                     title={t('gamescreen.minimapTitle')}>🗺 <span className="tool-label">{t('gamescreen.minimap')}</span> </button>
             <button className="reveal-toggle" aria-label={t('gamescreen.reveal')} aria-pressed={showRevealOn} onClick={() => setShowRevealOn((v) => !v)}
@@ -567,7 +568,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
                 ['👤', t('gamescreen.myInfo'), () => setPanel('profile')],
                 ['⚔️', t('gamescreen.skills'), () => setPanel('skills')],
                 ['📢', t('gamescreen.notices'), () => setPanel('notice')],
-                ['📖', t('gamescreen.guide'), () => setPanel('guide')],
+                ['📖', t('gamescreen.guide'), () => openGuide()],
                 ['🎡', t('wheel.menu'), () => setPanel('wheel')],
                 ['🔊', t('sound.title'), () => setPanel('sound')],
               ] as const).map(([icon, label, act]) => (
@@ -621,7 +622,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
                 <li><strong>{t('gamescreen.help12k')}</strong> {t('gamescreen.help12')}</li>
               </ul>
               <div className="help-actions">
-                <button onClick={() => setPanel('guide')}>{t('gamescreen.guideMore')}</button>
+                <button onClick={() => openGuide()}>{t('gamescreen.guideMore')}</button>
                 <button onClick={() => setShowHelp(false)}>{t('gamescreen.fold')}</button>
               </div>
             </section>
@@ -695,7 +696,6 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
           markNoticesRead(noticePopup); setNoticeDot(hasUnread(noticesRef.current)); setNoticePopup(null);
         }} />
       )}
-      {panel === 'guide' && <GuideModal onClose={closePanel} />}
       {panel === 'sound' && <SoundPanel onClose={closePanel} />}
       {panel === 'wheel' && <WheelModal onClose={closePanel} onChange={setWheelReady} onSpun={() => setRefreshKey((k) => k + 1)} />}
       {panel === 'skills' && (

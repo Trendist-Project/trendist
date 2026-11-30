@@ -133,8 +133,6 @@ export interface PopularityResult { playerId: number; popularity: number; myVote
 export interface RankingEntry { rank: number; playerId: number; nickname: string; level: number; score: number }
 
 /** 게임 가이드(4.17). displayType: FAQ(아코디언) 또는 ARTICLE(문서형). */
-export interface GuideCategory { code: string; name: string; displayType: 'FAQ' | 'ARTICLE' }
-export interface GuideArticle { id: number; title: string; body: string; updatedAt: string }
 
 /** 공지사항(4.16). edited: 등록 뒤 고침("수정됨"), fresh: 최근 공지(NEW). */
 export interface Notice { id: number; title: string; body: string; pinned: boolean; createdAt: string; edited: boolean; fresh: boolean; popup: boolean }

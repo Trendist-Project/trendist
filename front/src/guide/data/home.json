@@ -1,0 +1,14 @@
+{
+ "must": [
+  "getting-started/getting-started-1",
+  "getting-started/getting-started-2",
+  "getting-started/getting-started-3",
+  "score-and-size/score-and-size-2"
+ ],
+ "tips": [
+  "keywords/keyword-merge",
+  "arena/arena-7",
+  "skills/skills-7",
+  "boss/elder-turtle"
+ ]
+}
