@@ -37,7 +37,7 @@ Trendist(트렌디스트) 백엔드. REST API, WebSocket 게임 서버, 배치�
   MYSQL_USERNAME=계정
   MYSQL_PASSWORD=비밀번호
   ```
-  테이블은 백엔드가 시작할 때 JPA가 만들고, 초기 데이터는 시더가 넣는다.
+  테이블은 백엔드가 시작할 때 Flyway 마이그레이션(`db/migration`)이 만들고(dev는 `ddl-auto: validate`로 엔티티와 맞는지만 검사), 초기 데이터는 시더가 넣는다.
 - 운영 값은 GitHub 시크릿 `ENV_FILE`에 `.env` 내용 그대로 두고, 배포할 때 서버 `/home/ubuntu/trendist/.env`(docker compose `env_file: ../.env`)로 보낸다.
 - 시스템 `JAVA_HOME`이 17 미만이면 프로젝트 폴더에 `.java-home` 파일을 만들고 JDK 25 경로를 한 줄 적는다(git 제외 파일). `gradlew`가 이 경로로 Gradle을 띄운다.
 - IntelliJ는 **Settings → Build Tools → Gradle → Gradle JVM**을 `temurin-25 (WSL)`로 둔다. `gradle/gradle-daemon-jvm.properties`(데몬 JVM 지정)는 WSL에서 IntelliJ가 JDK를 찾지 못해 동기화가 실패하므로 쓰지 않는다.
@@ -53,8 +53,8 @@ Trendist(트렌디스트) 백엔드. REST API, WebSocket 게임 서버, 배치�
 
 | 대상 | 포트 | 실행 |
 |---|---|---|
-| 백엔드(Spring Boot) | 8081 | `trendist-back`에서 `./gradlew bootRun` |
-| 프론트(Vite) | 8080 | `trendist-front`에서 `npm run dev` |
+| 백엔드(Spring Boot) | 8081 | `back/`에서 `./gradlew bootRun` |
+| 프론트(Vite) | 8080 | `front/`에서 `npm run dev` (게임 `/`, 가이드 `/guide/`, 관리자 `/admin/`) |
 
 - 백엔드 코드를 고치면 백엔드를 다시 띄운다. 프론트는 저장하면 바로 반영된다.
 - 개발 DB는 원격 서버라 백엔드를 다시 띄워도 데이터가 남고, 같은 DB를 쓰는 다른 사람과 공유한다. `dev,reset` 프로필은 그 DB의 테이블을 모두 지우므로 혼자 쓰는 DB일 때만 쓴다.
@@ -64,7 +64,7 @@ Trendist(트렌디스트) 백엔드. REST API, WebSocket 게임 서버, 배치�
 
 - 혼자 개발하므로 `main` 브랜치에서 바로 작업한다. 기능별 브랜치는 만들지 않는다.
 - 성격이 다른 변경(구조 변경, 기능 추가, 버그 수정)은 커밋을 나눈다.
-- 기능을 바꾸면 같은 작업에서 `docs/` 문서의 해당 절도 고치고, `docs/README.md` 변경 이력에 남긴다.
+- 기능을 바꾸면 같은 작업에서 `docs/` 문서의 해당 절도 고친다(변경 이력은 git log가 맡는다).
 - 커밋 메시지는 `type: 작업한 내용` 형식으로 쓴다. 내용은 한국어로 쓴다.
 
 | type | 쓰는 때 |
@@ -98,7 +98,7 @@ com.trendist.<도메인>
 
 - 도메인: `auth`, `user`, `country`, `player`, `ranking`, `keyword`, `title`, `setting`, `game`
 - 도메인 공통은 `common`(예외, 코드 테이블, `BaseTimeEntity`), 스프링 설정은 `config`, 초기 데이터는 `seed`
-- 필요한 계층만 만든다(예: `title`은 아직 `entity`, `repository`뿐). 도메인 고유의 하위 패키지는 이름으로 역할을 드러낸다(`keyword/source`, `keyword/job`, `game/room`, `game/event`).
+- 필요한 계층만 만든다. 도메인 고유의 하위 패키지는 이름으로 역할을 드러낸다(`keyword/source`, `keyword/job`, `game/room`, `game/event`).
 
 ### 2. 계층 책임
 - **controller**: 요청 값 받기, 응답 만들기, 쿠키·헤더 같은 HTTP 처리만 한다. 리포지토리를 직접 부르지 않고 서비스만 부른다.

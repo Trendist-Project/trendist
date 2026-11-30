@@ -12,7 +12,7 @@
 | DB | MySQL 8, InnoDB, `utf8mb4`, UTC 저장. 스키마는 Flyway가 바꾼다(로컬 개발·운영, 11.3). 개발(`dev` 프로필)은 개발용 서버의 MySQL(DB `trendist_dev`, 원격), 자동 테스트는 H2 메모리 DB에 JPA가 스키마를 만든다 |
 | 캐시 | Caffeine(서버 1대). 여러 대가 되면 Redis |
 | 배치 | Spring `@Scheduled`. 서버 1대 기준이라 ShedLock은 아직 붙이지 않았다(여러 대가 되면 추가) |
-| 이미지 | 픽셀 그림은 값으로 DB에 두고 서버가 PNG로 그린다. 이미지 업로드용 S3 호환 객체 저장소와 자동 검열(ONNX Runtime)은 업로드를 만들 때 붙인다(아직 없음) |
+| 이미지 | 픽셀 그림은 값으로 DB에 두고 서버가 PNG로 그린다. 이미지 업로드용 S3 호환 객체 저장소와 자동 검열(ONNX Runtime)은 업로드를 만들 때 붙인다(업로드는 만들지 않았다) |
 | 인증 | 게스트는 방문자 ID, 계정은 Google ID 토큰 서버 검증으로 식별하고 액세스 JWT(15분) + 갱신 토큰(1일, 회전)을 쓴다(Spring Security) |
 | 배포 | Docker, 앞단 Nginx(정적 파일, WebSocket 프록시, TLS). 클라우드 미정 |
 
@@ -48,10 +48,10 @@
 
 | 모듈 | 역할 |
 |---|---|
-| api | 검색, `+`, 보관함, 댓글, 랭킹, 정보 팝업, 점수 추이, 칭호, 공지, 가이드, 탈퇴 |
+| api | 검색, `+`, 보관함, 댓글, 랭킹, 정보 팝업, 점수 추이, 칭호, 공지, 탈퇴 |
 | game | 나라별 방, 입장 인원 검사, 게임 루프, 충돌, 관심 영역, 스냅샷 |
 | trend | 외부 수집, 외부 확인과 반영 소스 결정, 트렌드 값 계산, 상태 전이, 나라 현지 시각 배치 |
-| admin | 키워드 금지·일괄 추가, 밸런스 설정, 공지, 가이드, 긴급 안내, 신고·제재, 사용자·통계·대시보드·관전, 트렌드 키워드 목록, 연동, AI 설명 |
+| admin | 키워드 금지·일괄 추가, 밸런스 설정, 공지, 긴급 안내, 신고·제재, 사용자·통계·대시보드·관전, 트렌드 키워드 목록, 연동, AI 설명 |
 | auth | 방문자 ID 필터, Google 로그인, 권한 |
 
 ### 9.2 게임 서버
@@ -146,18 +146,18 @@ WHERE p.id IN (/* 500명 */)
 
 | 대상 | 한도 |
 |---|---|
-| API 전반(아직 없음) | 초당 5회 수준(정상 플레이에서 걸리지 않게) |
+| API 전반(미구현) | 초당 5회 수준(정상 플레이에서 걸리지 않게) |
 | 이동 명령 | 클릭 이동 초당 10회, 방향키는 바뀔 때마다(16ms에 한 번까지, 클라이언트 기준). 서버는 종류별 토큰 버킷으로 센다: 클릭 초당 12개(최대 24개까지 모임), 방향키 초당 60개(최대 60개), 그 밖의 종류 초당 10개. 고정 1초 창은 네트워크·프록시가 메시지를 몰아서 전달할 때 한도를 넘겨 그 1초 동안 모든 명령을 버리고, 화면만 움직였다가 되돌아오게 해서 쓰지 않는다. `ping`은 세지 않는다 |
 | 이모트 | 게임 WebSocket 연결마다 토큰 버킷: 초당 0.5개(최대 3개 모임). 넘으면 조용히 버린다(4.26) |
-| 채팅 | 1초에 1회(게임 WebSocket 연결마다 토큰 버킷, 넘으면 `chatError` `CHAT_TOO_FAST`). IP 단위 제한은 아직 없다 |
+| 채팅 | 1초에 1회(게임 WebSocket 연결마다 토큰 버킷, 넘으면 `chatError` `CHAT_TOO_FAST`). IP 단위 제한은 미구현이다 |
 | 정보 팝업 조회 | 계정당 초당 3회(더블탭·더블클릭으로 자주 열 수 있게 완화, 이전 초당 2회), 같은 원의 결과는 클라이언트가 5초 캐시 |
 | 댓글 투표 | 사용자당 분당 20회, 같은 댓글 분당 5회(`vote:comment:{user}:{comment}`) |
 | 꾸미기(색) 변경 | 5초에 1회 (칭호 변경은 제한 없음) |
 | 꾸미기 프로필 저장·장착 | 5초에 1회 |
 | 픽셀 그림 변경 | 모든 칸을 합쳐 `art_change_minutes`(기본 1분)에 1회(DB의 `image_changed_at`으로 확인, 재시작해도 유지, 409 `ART_TOO_SOON`). 이미지 업로드를 붙이면 1시간에 1회 |
 | AI 설명 갱신 요청(4.12) | 플레이어당 1시간에 10회(429 `AI_REQUEST_RATE`) |
-| 외부 온디맨드 조회, 새 키워드 생성(아직 없음) | 사용자·IP 단위 분당 제한 |
-| 토큰 발급·갱신·게스트 시작(`/api/auth/*`, 아직 없음) | IP 단위 분당 10회 |
+| 외부 온디맨드 조회, 새 키워드 생성(미구현) | 사용자·IP 단위 분당 제한 |
+| 토큰 발급·갱신·게스트 시작(`/api/auth/*`, 미구현) | IP 단위 분당 10회 |
 | 자랑하기 카드 공유 주소 만들기 | 사용자당 분당 10회(429 `SHARE_TOO_FAST`). 값이 같은 카드는 같은 주소를 돌려주므로 행이 늘지 않는다 |
 
 ### 9.6 API (초안)
@@ -178,13 +178,10 @@ WHERE p.id IN (/* 500명 */)
 | `POST /api/keywords/plus` | `{ "text" }`. `+`(4.4, 9.4). `{keyword, gained, player}` |
 | `GET /api/me/keywords` | 내 보관함(4.5) |
 | `GET /api/me?country=KR\|GLOBAL` | 그 나라 플레이어(없으면 아직 닉네임 전)를 돌려주고 `users.country_id`(마지막으로 플레이한 지역)를 고친다. 모르는 나라·닫힌 나라는 400 |
-| (공통) `Accept-Language: ko\|en` | 없으면 ko. 칭호·가이드·가이드 카테고리·공지·이동/테두리 효과 이름·잠금 사유는 기존 필드에 그 언어 값을 담아 보내고, 영어 값이 비어 있으면 한국어로 대체한다. 서버 오류 메시지는 한국어 그대로이며 화면이 오류 코드로 번역한다(8) |
+| (공통) `Accept-Language: ko\|en` | 없으면 ko. 칭호·공지·이동/테두리 효과 이름·잠금 사유는 기존 필드에 그 언어 값을 담아 보내고, 영어 값이 비어 있으면 한국어로 대체한다. 서버 오류 메시지는 한국어 그대로이며 화면이 오류 코드로 번역한다(8) |
 | `PATCH /api/me/nickname` | `{ "nickname": "..." }`. 현재 나라 닉네임을 바꾼다(4.1). 규칙 위반 400, 지금과 같으면 400 `NICKNAME_SAME`, 변경 간격 전이면 409 `NICKNAME_TOO_SOON`. 응답은 플레이어 요약이고 `nicknameChangeableAt`(다음 변경 가능 시각, 없으면 바로 가능)을 담는다 |
-| `POST /api/me/profile/copy` (아직 없음) | `{ "profile_id": 123 }`. 내가 접속한 방 플레이어가 장착 중인 프로필만 복사할 수 있다. 바탕색·테두리 색·테두리 두께를 내 새 프로필(성장형)로 만들어 장착하고(픽셀 그림·업로드 이미지 제외), 레벨 조건에 맞지 않으면 거절한다 |
 | `GET /api/emergency` | 지금 보여 줄 긴급 안내(로그인 없음, 4.29). `{notice: {id, message, messageEn, endsAt, remainingSeconds} \| null}`. `remainingSeconds`는 서버 시계 기준 남은 초라 클라이언트가 끝나는 때를 시계 차이 없이 정한다 |
 | `GET /api/notices` | 공지 목록(고정 먼저, 최신순, 최대 50). `edited`(수정됨), `fresh`(7일 이내, NEW), `popup`(팝업 기간 안, 4.16). 로그인 없이 읽는다 |
-| `GET /api/notices/popup`, `POST /api/notices/popup/seen` | 서버에 남기는 팝업 본 기록(`user_notices`). 아직 없음(지금은 `popup`과 브라우저 저장으로 판단, 4.16) |
-| `GET /api/admin/guide/categories`, `POST /categories`, `PUT /categories/{id}`, `POST /categories/{id}/move`, `DELETE /categories/{id}`, `GET`·`POST /categories/{id}/articles`, `PUT`·`DELETE /articles/{id}`, `POST /articles/{id}/move` | 관리자 가이드 관리(13.4). 카테고리 `{ "code", "name", "nameEn", "displayType": "ARTICLE"\|"FAQ", "enabled" }`(code는 만들 때만, 400 `GUIDE_CODE`, 409 `GUIDE_CODE_EXISTS`), 글이 있는 카테고리 삭제 409 `GUIDE_CATEGORY_NOT_EMPTY`. 글 `{ "title", "body", "titleEn", "bodyEn" }`(영어 칸은 선택, 제목 1~100자, 본문 1~20,000자, 400 `GUIDE_TITLE`·`GUIDE_BODY`), 삭제는 소프트. 순서 `{ "direction": -1\|1 }`는 한 칸 옮기고 전체를 1부터 다시 매긴 목록을 돌려준다 |
 | `GET`·`POST /api/admin/notices`, `PUT`·`DELETE /api/admin/notices/{id}` | 관리자 공지 목록(팝업 설정 포함)·등록·수정·삭제(소프트) `{ "title", "body", "titleEn", "bodyEn", "pinned", "popupEnabled", "popupDays" }`(영어 칸은 선택). 제목 400 `NOTICE_TITLE`, 본문 400 `NOTICE_BODY`, 팝업 기간 400 `NOTICE_POPUP_DAYS`, 없는 공지 404 `NOTICE_NOT_FOUND`(4.16) |
 | `GET /api/me/score-history?range=24h\|7d\|30d\|all` | 내 점수 추이(현재 나라). 점 `{t, score, live}`, 기록이 없는 칸은 직전 값, 마지막 점은 지금 값 |
 | `GET /api/room/players/{entity_no}` | 같은 방 다른 플레이어 정보(4.11): 닉네임, 관리자 여부, 활성 칭호, 레벨, 현재 유행도, 댓글 점수, 보관함 상위 3개(이름·상태). 계정당 초당 2회(429 `INFO_TOO_FAST`) |
@@ -233,7 +230,6 @@ WHERE p.id IN (/* 500명 */)
 | `GET /api/admin/monsters/types` 외 | 관리자 몬스터(13.16, 4.35): `GET /types`(종류와 설정값), `PATCH /types/{code}`(`{enabled}`), `PATCH /types/{code}/settings/{name}`(`{value}`, 허용 범위 밖이면 400), `GET /live`(지금 싸우는 몬스터), `GET /rooms`(나라별 접속 수), `POST /types/{code}/spawn?country=`(즉시 소환, 이미 싸우는 중이면 409), `POST /{id}/end?country=&reward=`(제거 또는 처치 처리), `GET /spawns?code=&page=&size=`(등장 기록, 최신순 페이지 단위: 기본 `size` 10·최대 100, `code`가 있으면 그 종류만, 응답 `{items, page, size, total, totalPages}`) `GET /timeline?past=24&ahead=12`(시간별 출현표: 정각마다 나라별 지난 시간의 등장 기록과 앞날의 예정 `SCHEDULED`, 미래가 위. 건너뜀 행은 숨긴다. 예정은 `MonsterDirector.upcoming`이 예고·등장과 같은 뽑기로 계산). |
 | `GET /api/admin/config-changes` 외 | 설정 변경 이력(13.17): `GET ?scope=&q=&beforeId=&limit=`(최신순, 지금 값 포함), `POST /{id}/rollback`(이전 값으로 되돌리기), `PATCH /{id}/memo`(`{memo}`) |
 | `GET /api/skills` | 스킬 목록(4.33): 코드·종류·기본 단축키·쿨타임·해금 레벨(이름·설명은 프론트엔드 번역 파일). 로그인 없이, 사용 여부가 켜진 것만 표시 순서대로. DB 값은 서버가 10초 기억한다 |
-| `GET /api/guide/categories`, `/categories/{code}/articles` | 가이드(5분 캐시, 수정 시 즉시 삭제). 로그인 없이 읽는다. 글 목록에 본문을 같이 준다. 글 한 개 조회(`/articles/{id}`)와 검색(`/search?q=`)은 아직 없다 |
 
 - 투표 토글: 없음 → INSERT, 같은 값 → DELETE, 반대 값 → UPDATE. 조건부 쿼리의 영향 행 수가 1일 때만 `comments.like_count`·`dislike_count`를 바꾸고, 같은 때 작성자의 `comment_score`도 같이 바꾼다(추천 +1, 비추천 −1, 취소·변경은 반대로, `GREATEST(값, 0)`으로 0 아래 방지). 첫 투표 경합은 UNIQUE 오류 후 다시 읽어 처리한다.
 
@@ -245,10 +241,10 @@ WHERE p.id IN (/* 500명 */)
 | 10초 | 관리자 통계(13.9): 나라별 방 접속 인원 표본(이번 시간·오늘의 최고·평균·활동 인원을 메모리에). 1분마다 접속 중인 플레이어의 `players.last_seen_at`을 고친다 |
 | 1분 | 자랑하기 카드 조회·클릭 수 저장(메모리에 모은 증가분을 `share_cards.view_count`·`play_count`에 더함, 종료 때도 저장, 4.24), 키워드 조회수 저장(`keywords.view_count`, 4.28), AI 한 줄 설명 자동 생성(10.4). 만료된 `+` 삭제와 `holder_count`·`hold_count` 정리, 나라별 활동 인원을 다시 세고 지금 식과 달라진 🔥 키워드의 트렌드 값 갱신(4.8), 트렌드 값이 바뀐 키워드의 접속 중이 아닌 보유자 점수 재합산(9.4), 킬·빼앗기 버퍼의 플레이어별 반영(`applyBufferedCounters`, 켜져 있을 때) |
 | 매시 정각 | 플레이어 점수 기록(`player_score_24h`의 그 시간 칸과 `player_score_dailies`의 그날 행을 현재 점수로 덮어쓰기), 키워드 카운터 저장(`keywords.search_count` 갱신 후 `keyword_log_24h`의 그 시간 칸 덮어쓰기, 그날의 `keyword_log_dailies` 다시 만들기), 180일이 지난 `keyword_log_dailies` 행 삭제(9.9), 전체 점수 재합산 점검(9.4), 사이트 통계(13.9: 지난 한 시간의 `site_hourly_stats` 행을 쓰고 그날의 `site_daily_stats`를 시간별 행에서 다시 만들기. 서버를 끌 때도 이번 시간 값을 저장) |
-| 매일 | 30일 지난 채팅 삭제(04:30 KST, 신고된 메시지 제외). 만료된 갱신 토큰 삭제는 아직 없다 |
+| 매일 | 30일 지난 채팅 삭제(04:30 KST, 신고된 메시지 제외). 매일 04:40 KST에 만료 7일 지난 갱신 토큰 삭제(`AuthJobs`, 만료 전 폐기된 토큰은 재사용 감지에 쓰이므로 만료 뒤에 지운다) |
 
 ### 9.8 (결번)
-트렌드 상자는 ? 구슬(4.20)로 구현해 이 절은 비워 둔다. 뒤 절의 번호가 코드 주석에서 쓰이므로 번호는 비워 둔다. 구슬은 `Room` 메모리에서 관리한다(9.2).
+트렌드 상자는 ? 구슬(4.20)로 구현했다. 코드 주석이 절 번호를 쓰므로 번호는 비워 둔다. 구슬은 `Room` 메모리에서 관리한다(9.2).
 
 ### 9.9 키워드 카운터와 활동 기록 (4.12)
 키워드마다 누적 카운터 세 개를 두고, 시간별 기록과 하루별 기록을 두 테이블로 나눠 남겨서 카드의 활동 그래프에 쓴다.
@@ -259,7 +255,7 @@ WHERE p.id IN (/* 500명 */)
 |---|---|---|
 | `search_count` | 검색수. 검색창에서 이 키워드로 찾아진 횟수(💤 포함, ⛔와 없는 단어 제외). 같은 사용자(방문자 ID)의 같은 키워드는 한 시간에 한 번만 센다 | 메모리 카운터를 매시 정각에 더함 |
 | `add_count` | 추가수. 24시간 삭제·충돌로 잃어도 줄지 않는다(💤, 만료 행 재사용 포함) | `+` 트랜잭션에서 +1 |
-| `holder_count` | 지금 가진 사람 수(`player_keywords` 행 수 캐시). 💤↔🔥 전환과 트렌드 값 계산(4.8)에 쓴다. 합성 키워드(4.44, 개정안)를 가진 사람도 구성 원본을 가진 것으로 한 사람당 한 번만 센다 | `+`(새 행) +1, 24시간 삭제·충돌로 잃기 −1, 합성·합성에서 빠짐 ±1 |
+| `holder_count` | 지금 가진 사람 수(`player_keywords` 행 수 캐시). 💤↔🔥 전환과 트렌드 값 계산(4.8)에 쓴다. 합성 키워드(4.44)를 가진 사람도 구성 원본을 가진 것으로 한 사람당 한 번만 센다 | `+`(새 행) +1, 24시간 삭제·충돌로 잃기 −1, 합성·합성에서 빠짐 ±1 |
 
 기록 테이블
 
@@ -352,15 +348,15 @@ WHERE p.id IN (/* 500명 */)
 ### 11.1 규칙
 - 테이블 이름은 소문자 스네이크 케이스 복수형(마지막 단어만, 기간 접미사 `24h`는 복수형을 쓰지 않는다). 다대다 매핑은 `앞 단수_뒤 복수`(`player_keywords`). 외래 키 컬럼은 `참조 단수_id`이고(복수형의 s를 뗀다) 기본 키 바로 다음에 순서대로 둔다(ERD Cloud에 보이는 순서). 한 테이블에서 같은 테이블을 두 번 참조하는 컬럼은 두지 않는다(그래서 공지·가이드에는 마지막 수정 관리자 컬럼이 없다).
 - 모든 테이블의 기본 키는 `id BIGINT AUTO_INCREMENT` 하나다. 관계는 모두 비식별, 복합 키 없음. "한 번만" 규칙은 `UNIQUE`로 지킨다.
-- 시각 컬럼: 기본은 `created_at`·`updated_at`(`DATETIME(6)`, UTC, DB 기본값 + JPA Auditing). 고치지 않는 기록 테이블(`*_histories`, `user_notices`, `blocked_terms`, `chat_messages`)은 `created_at`만이다(`user_notices`·`blocked_terms`는 아직 없음). 칸을 덮어쓰거나 매시간 다시 쓰는 `player_score_24h`, `player_score_dailies`, `keyword_log_24h`, `keyword_log_dailies`는 `updated_at`도 둔다. 업무 시각(`expires_at`, `banned_at` 등)은 따로 둔다.
+- 시각 컬럼: 기본은 `created_at`·`updated_at`(`DATETIME(6)`, UTC, DB 기본값 + JPA Auditing). 고치지 않는 기록 테이블(`*_histories`, `chat_messages`)은 `created_at`만이다(`user_notices`·`blocked_terms`는 아직 없음). 칸을 덮어쓰거나 매시간 다시 쓰는 `player_score_24h`, `player_score_dailies`, `keyword_log_24h`, `keyword_log_dailies`는 `updated_at`도 둔다. 업무 시각(`expires_at`, `banned_at` 등)은 따로 둔다.
 - 정수 컬럼은 확장에 대비해 모두 `BIGINT`로 둔다(점수, 인원, 횟수, 순서, 레벨 등). 참/거짓은 `TINYINT(1)`, 0~23 시간 칸 같은 작은 번호는 `TINYINT`로 둔다. JPA 엔티티 필드도 `long`이다.
 - 코드값은 `ENUM` 대신 `VARCHAR` 대문자 코드(`countries`, `users.role` 등) 또는 이름만 있는 코드 테이블(`user_states`, `keyword_states`, `report_types`, `sanction_types`)로 둔다. 허용 값 검증은 `CHECK` 없이 애플리케이션에서 한다.
 - 같은 단어 판정 컬럼(`keywords.normalized`, 차단어)은 `utf8mb4_bin`. 정규화는 애플리케이션에서 한다.
 - JPA 엔티티는 단수형 클래스 + `@Table(name = "users")`. 스키마는 Flyway 마이그레이션(`src/main/resources/db/migration`)으로 바꾸고, 시더가 초기 데이터를 넣는다(11.3). 자동 테스트만 시작할 때 JPA가 H2에 스키마를 만든다.
 
-### 11.2 테이블 (46개, 컬럼은 `4-schema.sql`)
+### 11.2 테이블 (54개, 컬럼은 `4-schema.sql`)
 
-마이그레이션(V1~V14)이 만드는 테이블은 38개다. `user_notices`, `blocked_terms`, `blocked_nicknames`는 `4-schema.sql`에만 있는 설계 테이블이고 엔티티와 마이그레이션이 아직 없다(표에 "(아직 없음)"으로 적었다).
+마이그레이션이 만든 테이블 목록은 `4-schema.sql`과 같다. 기획에는 있으나 만들지 않은 테이블(`user_notices`·`blocked_terms`·`blocked_nicknames`)은 스키마에서 뺐다(1-planning 5.1).
 
 | 분류 | 테이블 | 역할 |
 |---|---|---|
@@ -391,13 +387,12 @@ WHERE p.id IN (/* 500명 */)
 | | `chat_messages` | 채팅(30일 보관) |
 | | `share_cards` | 자랑하기 카드 공유 주소(4.24). 공개 코드와 공유한 순간의 카드 값(JSON, 고치지 않음), 누적 조회·클릭 수, 영구 보관 |
 | | `report_types`, `reports` | 신고 대상 유형과 신고(대상 유형 + ID) |
-| 운영 | `notices`, `user_notices`(아직 없음) | 공지(영어 `title_en`·`body_en`)와 팝업 열람 기록 |
+| 운영 | `notices` | 공지(영어 `title_en`·`body_en`) |
 | 운영 | `emergency_notices` | 긴급 안내(4.29): 만든 사람, 내용·영어, 끝 시각, 취소 시각. 마이그레이션 V3 |
 | 운영 | `integration_links` | 관리자 연동 바로가기(13.15): code·이름·주소·순서. 기본 3개는 서버가 채움. 마이그레이션 V4 |
-| | `guide_categories`, `guides` | 게임 가이드(영어 `name_en` / `title_en`·`body_en`) |
+| | `guide_categories`, `guides` | **삭제 예정(확인 필요)**: 가이드를 프론트 정적 데이터로 옮겨 서버는 더 쓰지 않는다(4.17). 운영 DB 테이블은 확인 뒤 지운다 |
 | | `player_score_24h`, `player_score_dailies` | 점수 추이 로그(플레이어 1 : 기록 N). 시간별은 플레이어당 24칸 덮어쓰기, 하루별은 영구 |
 | | `setting_groups`, `settings` | 설정 그룹(이름·표시 순서, V12)과 밸런스 설정(그룹·단위·화면 순서 `sort_order` 포함, V26) |
-| | `blocked_terms`, `blocked_nicknames`(아직 없음) | 차단어, 금지 닉네임 |
 | | `sanction_types`, `sanctions` | 제재 타입과 사용자 제재 기록(사유·기간·해제) |
 | | `site_hourly_stats`, `site_daily_stats` | 관리자 통계(13.9). 나라 × 한 시간 / 나라 × 현지 날짜: 최고·평균 동시 접속, 활동 인원, 새 플레이어, 추가·검색·구슬·충돌로 잃기·채팅·댓글·자랑하기 카드 수 |
 
@@ -420,8 +415,8 @@ WHERE p.id IN (/* 500명 */)
 초기 데이터
 - 시작할 때마다 시더(`ApplicationRunner`)가 스키마 반영이 끝난 뒤 필요한 테이블을 검사해서, 비어 있으면 초기값을 자동으로 넣는다. 그래서 `reset` 직후나 새 DB에서도 바로 테스트할 수 있다.
 - 코드가 이름으로 찾는 테이블(`user_states`, `keyword_states`, `data_sources`, `settings`, `report_types`, `sanction_types`, `countries`, `levels`)은 없는 행만 채운다(고유 이름·번호 기준, 기존 값은 덮어쓰지 않는다). 코드를 고쳐 새 설정이나 상태가 늘어도 다음 실행에 채워진다.
-- 영어 값(`name_en` 등)은 `seed/EnglishSeed.java`에 있다(칭호 61개, 가이드 카테고리 7개와 글 36개, 효과 21개와 효과 종류 2개). `EnglishBackfill`이 시작할 때마다 영어 칸이 NULL인 행만 채우고(칭호는 한국어 이름, 효과는 코드, 카테고리는 코드, 글은 (카테고리 코드, 한국어 제목)으로 짝지음) 이미 있는 값은 덮어쓰지 않는다. 알려진 한계: 관리자가 영어 칸을 비우면 다음 재시작에 다시 채워진다.
-- 운영에서 지우거나 고치는 데이터(`titles`, `guide_categories`, `guides`)는 테이블이 비어 있을 때만 넣는다. 관리자가 일부러 지운 행이 다시 생기지 않게 하려는 것이다.
+- 영어 값(`name_en` 등)은 `seed/EnglishSeed.java`에 있다(칭호 61개, 효과 21개와 효과 종류 2개). `EnglishBackfill`이 시작할 때마다 영어 칸이 NULL인 행만 채우고(칭호는 한국어 이름, 효과는 코드로 짝지음) 이미 있는 값은 덮어쓰지 않는다. 알려진 한계: 관리자가 영어 칸을 비우면 다음 재시작에 다시 채워진다.
+- 운영에서 지우거나 고치는 데이터(`titles`)는 테이블이 비어 있을 때만 넣는다. 관리자가 일부러 지운 행이 다시 생기지 않게 하려는 것이다.
 - ID 순서가 번역 키가 되는 테이블(`titles`, `keyword_states`, `user_states`)은 시드 순서를 고정해서 `reset`을 해도 같은 ID가 나오게 한다.
 
 | 테이블 | 넣는 값 |
@@ -434,9 +429,7 @@ WHERE p.id IN (/* 500명 */)
 | `titles` | 4.10의 51개를 번호 순서대로(테이블이 비어 있을 때만), 처치 횟수 칭호 5개와 패배 횟수 칭호 5개(4.31)는 `kill_count`·`death_count` 칭호가 하나도 없을 때 각각 한 번 더 넣는다. 표시 순서는 종류별(`sort_order`). 영어 칸은 위 `EnglishBackfill`이 채운다 |
 | `effect_types`, `effects` | 효과 종류 TRAIL(이동 효과)·BORDER(테두리 효과), 이동 효과 16개(4.23)와 테두리 효과 5개(4.9), 모두 FREE. 코드에 있는데 DB에 없는 것만 넣는다 |
 | `report_types`, `sanction_types` | 키워드 / 댓글 / 아이콘 이미지 / 플레이어 / 채팅, 계정 금지 / 이미지 업로드 정지 / 댓글 작성 정지 (13.5) |
-| `guide_categories`, `guides` | 4.17의 초기 카테고리와 놀이 방법 글(각 테이블이 비어 있을 때만). 시드 글을 고쳐도 이미 들어간 DB는 바꾸지 않는다(관리자 화면에서 고친다) |
-| `users` | 공지·가이드 작성자로 쓰는 운영자 계정(`role` = ADMIN, 로그인 수단 없음) 1개, 없을 때만 |
-| `blocked_nicknames`, `blocked_terms` | 아직 없음(테이블을 만들 때 기본 금지어 소수를 넣는다. 비어 있어도 동작) |
+| `users` | 공지 작성자로 쓰는 운영자 계정(`role` = ADMIN, 로그인 수단 없음) 1개, 없을 때만 |
 
 ## 12. 빌드와 배포
 - Gradle Wrapper, Kotlin DSL, Java Toolchain 25.
@@ -462,11 +455,12 @@ java {
 - 로컬 개발: 브라우저는 http://localhost:8080 하나로 접속한다. 프론트 개발 서버(Vite)가 8080에서 화면을 주고 `/api`·`/ws`를 백엔드(8081)로 넘긴다(운영의 Nginx 역할). 개발 DB는 개발용 서버의 MySQL(DB `trendist_dev`, 원격)이고, DB 주소·계정은 git에 올리지 않는 `src/main/resources/application.env`에 둔다.
 - 설정은 `application.yml`(공통), `application-dev.yml`(로컬, 기본 프로필), `application-prod.yml`(운영)로 나누고, DB 연결은 환경 변수(`DEV_MYSQL_URL`·`PROD_MYSQL_URL`·`MYSQL_USERNAME`·`MYSQL_PASSWORD`, 운영 포트 `PROD_SERVER_PORT`)로 받는다. 스키마는 Flyway가 바꾸므로 로컬은 `ddl-auto=validate`, 운영은 `ddl-auto=none`이다(11.3, 16.1).
 - 백엔드 배포: `main`에 push하면 GitHub Actions가 테스트·`bootJar` 뒤 Docker 이미지(`dlrudgjs104/trendist-back:latest`)를 Docker Hub에 올리고, 서버에서 기존 컨테이너를 내린 뒤 새로 띄운다(단일 컨테이너 중단 배포). 운영 환경 변수는 GitHub 시크릿 `ENV_FILE`을 배포 때 서버 `/home/ubuntu/trendist/.env`로 보내고(WebSocket 허용 주소 `PROD_ALLOWED_ORIGINS`, 기본 `https://trendist.kr`), 실행 설정(포트 4001, 네트워크)은 서버의 docker compose 파일이 맡고, nginx는 `trendist-back:4001`로 넘긴다.
-- 카카오톡 공유(4.24): 카카오 앱의 JavaScript 키(공개 키, 브라우저에 그대로 실린다)는 `trendist-front/src/kakaoShare.ts`에 기본값으로 둔다. 다른 키를 쓰려면 빌드 환경 변수 `VITE_KAKAO_JS_KEY`로 덮어쓴다(로컬은 git 제외 파일 `.env.local`). GitHub 저장소 변수는 쓰지 않는다. 카카오 개발자 콘솔(developers.kakao.com, 2025-12 개편 메뉴)에서 사이트 도메인(운영 주소, 로컬은 `http://localhost:8080`)을 두 곳에 등록해야 한다: [앱 → 플랫폼 키 → JavaScript 키 → JavaScript SDK 도메인](SDK 호출 허용)과 [앱 → 제품 링크 관리 → 웹 도메인](공유 메시지의 링크·스크랩 주소). SDK는 `t1.kakaocdn.net`의 카카오 JavaScript SDK 2.7.2를 공유 카드를 열 때만 불러온다.
+- 카카오톡 공유(4.24): 카카오 앱의 JavaScript 키(공개 키, 브라우저에 그대로 실린다)는 `front/src/kakaoShare.ts`에 기본값으로 둔다. 다른 키를 쓰려면 빌드 환경 변수 `VITE_KAKAO_JS_KEY`로 덮어쓴다(로컬은 git 제외 파일 `.env.local`). GitHub 저장소 변수는 쓰지 않는다. 카카오 개발자 콘솔(developers.kakao.com, 2025-12 개편 메뉴)에서 사이트 도메인(운영 주소, 로컬은 `http://localhost:8080`)을 두 곳에 등록해야 한다: [앱 → 플랫폼 키 → JavaScript 키 → JavaScript SDK 도메인](SDK 호출 허용)과 [앱 → 제품 링크 관리 → 웹 도메인](공유 메시지의 링크·스크랩 주소). SDK는 `t1.kakaocdn.net`의 카카오 JavaScript SDK 2.7.2를 공유 카드를 열 때만 불러온다.
 - 검색엔진 최적화: 메인 `index.html`의 description·canonical·`og:`·twitter 메타(이미지는 절대 주소), `public/robots.txt`(`/admin/`·`/api/` 제외, `/share/`는 미리보기 수집기를 위해 막지 않음, `Sitemap:`은 백엔드가 만드는 `/sitemap.xml`), `<noscript>` 소개 본문. 관리자 화면 `admin/index.html`은 `noindex, nofollow`. 공유 카드 페이지는 카드별 `og:` 태그를 백엔드가 만든다(검색에도 노출하고 없는 카드의 404만 `noindex`, 4.24). 서버 렌더링은 쓰지 않는다(로그인 없는 캔버스 게임이라 검색 노출 대상이 메인 화면뿐).
 - 공개 키워드 페이지·사이트맵(4.28): `/kr/keywords/**`, `/global/keywords/**`, `/sitemap.xml`은 백엔드가 준다. **운영 nginx에 `location ~ ^/(kr|global)/keywords/ { proxy_pass http://trendist-back:4001; }`와 `location = /sitemap.xml { proxy_pass http://trendist-back:4001; }`를 `/share/`와 같은 헤더(Host·X-Forwarded)로 추가해야 한다.** `location =`가 정적 파일(`root`)보다 먼저 맞으므로 정적 `sitemap.xml`보다 우선하고, 프론트의 `public/`에는 `sitemap.xml`을 두지 않는다. 로컬은 Vite가 같은 주소를 백엔드로 넘긴다(`vite.config.ts`). 사이트 주소는 `trendist.share.base-url`을 쓴다. 이미 제출한 `https://trendist.kr/sitemap.xml`은 그대로 쓰면 되고, 새로 제출할 주소는 없다.
 - DB 마이그레이션(Flyway, 11.3): 의존성 `spring-boot-starter-flyway`·`flyway-mysql`. 운영 배포 전에 **DB를 백업**한다(처음 Flyway가 켜지면 `flyway_schema_history`가 새로 생기고 V2가 운영 DB에 적용된다). 마이그레이션이 실패하면 애플리케이션이 시작하지 않는다(단일 컨테이너 중단 배포라 이전 컨테이너가 이미 내려가 있다).
 - 접속 분석: 메인 `index.html`의 `<head>` 바로 다음에 Google 태그(GTM-WRFP5PLN)를 한 번 둔다. 백엔드가 그리는 공개 페이지(키워드 페이지 `/kr/keywords/…`·`/global/keywords/…`, 공유 카드 페이지 `/share/{코드}`)에는 표준 GTM 코드(`<head>` 스크립트와 `<body>` `<noscript>`, `AnalyticsTag`)를 같은 컨테이너로 넣어 검색에서 들어온 방문도 한곳에서 본다. 관리자 화면(`admin/`)에는 넣지 않는다(운영자 접속이 수치에 섞이지 않게). 공유 유입은 자체 공유 통계로도 본다(13.8).
 - 자랑하기 카드 공유 주소(4.24): `/share/**`는 백엔드가 준다. 운영 nginx에 `location /share/ { proxy_pass http://trendist-back:4001; }`(Host·X-Forwarded 헤더는 `/api`와 같게)를 둬야 하고, 로컬은 Vite가 `/share/`를 백엔드로 넘긴다. OG 태그·공유 주소에 쓰는 사이트 주소는 설정 `trendist.share.base-url`(운영 환경 변수 `PROD_SITE_URL`, 기본 `https://trendist.kr`, 로컬 `http://localhost:8080`)이다. 요청의 Host 헤더로 만들지 않는다(헤더 위조로 다른 주소가 OG에 들어가지 않게). 조회 수의 방문자 구분에 실제 접속 IP가 필요해서 운영은 `server.forward-headers-strategy: native`로 nginx의 `X-Forwarded-For`를 읽는다(nginx가 이 헤더를 넣어야 한다).
-- 저장소: 프론트엔드와 백엔드를 GitHub 저장소 두 개로 따로 관리한다(`Trendist-Project/trendist-front`, `Trendist-Project/trendist-back`).
-- 기획·기술·운영·SQL 문서는 백엔드 저장소의 `docs/`에서만 관리한다.
+- 저장소: 프론트엔드(`front/`)와 백엔드(`back/`)를 한 모노레포로 관리한다. `main`에 push하면 바뀐 폴더의 워크플로(`.github/workflows/front.yml`·`back.yml`)만 돈다.
+- 프론트엔드 배포: `front.yml`이 `npm run build`(타입 검사 + Vite 빌드) 뒤 `front/dist`를 서버의 `releases` 폴더로 올리고 nginx를 다시 읽는다. 빌드 입구는 게임(`index.html`)·가이드(`guide/index.html`, 주소 `/guide/`)·관리자(`admin/index.html`) 세 개이고, nginx가 폴더 주소의 `index.html`을 연다.
+- 기획·기술·운영·SQL 문서는 `back/docs/`에서 관리한다.

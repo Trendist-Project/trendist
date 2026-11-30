@@ -1,11 +1,11 @@
 -- Trendist 4부. SQL — 17. 스키마 SQL
 -- 문서 목록과 변경 이력은 docs/README.md. 절 번호는 기획·기술·운영 문서와 이어진다.
 --
--- ERD Cloud "SQL 가져오기"(MySQL)용 DDL이다. 테이블 46개, 외래 키 44개. 사람이 읽는 참고용 전체 스키마이고 실제 스키마는 Flyway 마이그레이션(V1~V14)이 만든다(11.3). 마이그레이션을 추가하면 이 파일도 같이 고친다. 처음 만드는 DB용이라 기존 테이블을 지우는 문장은 넣지 않았다.
--- user_notices, blocked_terms, blocked_nicknames는 설계만 있고 엔티티·마이그레이션이 아직 없다(해당 테이블 위에 표시).
+-- ERD Cloud "SQL 가져오기"(MySQL)용 DDL이다. 테이블 54개, 외래 키 56개. 사람이 읽는 참고용 전체 스키마이고 실제 스키마는 Flyway 마이그레이션(`db/migration`, 이 파일은 V91 기준)이 만든다(11.3). 마이그레이션을 추가하면 이 파일도 같이 고친다. 처음 만드는 DB용이라 기존 테이블을 지우는 문장은 넣지 않았다.
+-- 만들지 않은 설계(user_notices, blocked_terms, blocked_nicknames)는 이 파일에서 뺐다(1-planning 5.1).
 -- guides의 WITH PARSER ngram은 MySQL 전용이다. MariaDB나 ERD Cloud에서 오류가 나면 그 부분만 빼고 실행한다.
 -- keyword_log_dailies, player_score_dailies의 월 파티션은 넣지 않았다(필요해지면 Flyway에서 적용).
--- 확인 범위: 쉼표·괄호·외래 키 참조 대상·생성 순서는 스크립트로 검사했다. MySQL 8에서는 실행하지 않았다. 실제 스키마의 실행은 Flyway 마이그레이션(V1~V14)을 로컬 MariaDB 10.11에서 확인했다(11.3).
+-- 확인 범위: 쉼표·괄호·외래 키 참조 대상·생성 순서는 스크립트로 검사했다. MySQL 8에서는 실행하지 않았다. 실제 스키마의 실행은 Flyway 마이그레이션을 로컬 MariaDB 10.11에서 확인했다(11.3).
 
 -- Trendist 스키마 (MySQL 8, InnoDB, utf8mb4) - ERD Cloud 가져오기용
 -- 시각은 모두 UTC로 저장한다. 처음 만드는 DB용 설계 기준이다.
@@ -531,18 +531,7 @@ CREATE TABLE integration_links (
   UNIQUE KEY uk_integration_links_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='관리자 [연동] 바로가기(13.15). 기본 4개는 서버가 켜질 때 없으면 채운다. 마이그레이션 V4';
 
--- (아직 없음) 공지 팝업 열람 기록(4.16). 아직 없음: 엔티티·마이그레이션이 없고 팝업 열람은 브라우저 저장으로 판단한다
-CREATE TABLE user_notices (
-  id         BIGINT NOT NULL AUTO_INCREMENT COMMENT '열람 기록 ID',
-  user_id    BIGINT NOT NULL COMMENT '사용자 ID',
-  notice_id  BIGINT NOT NULL COMMENT '공지 ID',
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '팝업으로 처음 본 시각',
-  PRIMARY KEY (id),
-  UNIQUE KEY uk_user_notices (user_id, notice_id),
-  CONSTRAINT fk_user_notices_user FOREIGN KEY (user_id) REFERENCES users (id),
-  CONSTRAINT fk_user_notices_notice FOREIGN KEY (notice_id) REFERENCES notices (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='공지 팝업 열람 기록';
-
+-- 삭제 예정(확인 필요): 가이드는 프론트 정적 데이터로 옮겨 서버가 더 쓰지 않는다(4.17). 운영 DB의 guide_categories·guides는 확인 뒤 지운다.
 CREATE TABLE guide_categories (
   id           BIGINT NOT NULL AUTO_INCREMENT COMMENT '가이드 카테고리 ID',
   code         VARCHAR(50) NOT NULL COMMENT '주소용 영문 코드(예: getting-started)',
@@ -750,25 +739,6 @@ CREATE TABLE refresh_tokens (
   KEY idx_refresh_tokens_expires (expires_at),
   CONSTRAINT fk_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='갱신 토큰(계정 로그인 세션)';
-
--- (아직 없음) 차단어. 아직 없음: 엔티티·마이그레이션이 없다(금지 키워드는 keywords의 금지 상태로 막는다, 13.1)
-CREATE TABLE blocked_terms (
-  id         BIGINT NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  term       VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '차단어(정규화 값)',
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '등록 시각',
-  PRIMARY KEY (id),
-  UNIQUE KEY uk_blocked_terms (term)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='차단어(채팅 필터, 키워드 등록 차단 공통)';
-
--- (아직 없음) 금지 닉네임. 아직 없음: 엔티티·마이그레이션이 없다
-CREATE TABLE blocked_nicknames (
-  id         BIGINT NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  term       VARCHAR(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '금지 단어(정규화 값). 닉네임에 포함되면 막음',
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '등록 시각',
-  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정 시각',
-  PRIMARY KEY (id),
-  UNIQUE KEY uk_blocked_nicknames (term)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='금지 닉네임';
 
 CREATE TABLE setting_groups (
   id         BIGINT NOT NULL AUTO_INCREMENT COMMENT '설정 그룹 ID',
