@@ -100,7 +100,7 @@
 - 검증 정규식: `^\d{14}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`. 모르는 값이나 형식 오류면 쿠키를 지우고 401을 돌려준다(새 ID는 [시작]을 누를 때 발급한다). 클라이언트가 만든 값은 받지 않는다.
 - 쿠키: `HttpOnly`, `Secure`, `SameSite=Lax`, 1년. 서블릿 필터 하나에서 발급·검증한다.
 - 액세스 토큰: JWT, 15분. `sub`에는 방문자 ID가 아니라 사용자 내부 번호(`users.id`)를 넣는다. 브라우저 메모리에만 두고 REST는 `Authorization: Bearer`로 보낸다. 수명과 값은 기본값이다.
-- 갱신 토큰: 서버가 만든 무작위 값(32바이트 이상)을 `HttpOnly`, `Secure`, `SameSite=Lax` 쿠키(경로 `/`)로 준다. 경로를 `/api/auth`로 좁히면 개발자 도구 쿠키 목록에 안 보이고 쿠키 지우기로도 지워지지 않아 `/`로 둔다. 1일이고 쓸 때마다 새 값으로 교체(회전)하며 만료도 1일 뒤로 늦춘다. 하루 넘게 접속하지 않으면 만료되어 구글로 다시 로그인해야 한다(게스트는 방문자 ID로 이어진다). DB(`refresh_tokens`)에는 SHA-256 해시만 둔다. 이미 폐기된 토큰이 다시 오면 탈취로 보고 그 사용자의 갱신 토큰을 모두 폐기한다.
+- 갱신 토큰: 서버가 만든 무작위 값(32바이트 이상)을 `HttpOnly`, `Secure`, `SameSite=Lax` 쿠키(경로 `/`)로 준다. 경로를 `/api/auth`로 좁히면 개발자 도구 쿠키 목록에 안 보이고 쿠키 지우기로도 지워지지 않아 `/`로 둔다. 1일이고 쓸 때마다 새 값으로 교체(회전)하며 만료도 1일 뒤로 늦춘다. 하루 넘게 접속하지 않으면 만료되어 구글로 다시 로그인해야 한다(게스트는 방문자 ID로 이어진다). DB(`refresh_tokens`)에는 SHA-256 해시만 둔다. 갱신은 조건부 UPDATE(`revoked_at is null`일 때만 폐기, 영향 행 1)로 해서 같은 토큰의 동시 요청 중 하나만 이긴다. 폐기 직후 10초(`REUSE_GRACE`) 안에 같은 토큰이 다시 오면(두 탭 동시 새로고침·응답 유실 재시도) 탈취로 보지 않고 새 토큰을 준다. 유예가 지난 뒤 이미 폐기된 토큰이 오면 탈취로 보고 그 사용자의 갱신 토큰을 모두 폐기한다. 로그아웃·탈퇴로 폐기된 토큰은 유예 없이 거절한다.
 - 게스트: 방문자 ID 쿠키(`visitor_id`, HttpOnly)가 오래 가는 신원이다. [시작]을 누르면 `POST /api/auth/guest`가 방문자 ID를 발급하고 게스트 행을 만들어 액세스 토큰을 준다(유효한 방문자 ID 쿠키가 이미 있으면 새로 만들지 않고 그 행을 쓴다). 이후 토큰이 없거나 만료되면 `POST /api/auth/session`이 방문자 ID로 사용자를 찾아 발급하고, 찾지 못하면 401을 돌려 메인 화면을 보여 준다. 방문자 ID로는 구글이 연결되지 않은 게스트 행만 토큰을 받을 수 있다. 계정은 갱신 토큰으로만 이어 간다.
 - 로그인: `POST /api/auth/google`에서 구글 ID 토큰을 검증한다. 구글 계정이 아직 어디에도 연결되지 않았으면 지금 게스트 행에 연결하고(게스트 행이 없으면 새 계정 행을 만든다), 이미 있는 계정이면 그 계정으로 전환한다(탈퇴 상태인 계정은 아래 복구 확인을 거친다). 어느 쪽이든 계정의 액세스·갱신 토큰을 발급하고 브라우저의 방문자 ID 쿠키를 지운다. 그래서 갱신 토큰이 끝난 뒤에도 옛 게스트 행으로 되돌아가지 않는다.
 - 구현: 버튼을 누르면 구글 계정 선택 페이지(`https://accounts.google.com/o/oauth2/v2/auth`, `response_type=id_token`, `scope=openid`, `prompt=select_account`)로 이동한다. `prompt=select_account`라 브라우저에 로그인된 계정이 자동으로 쓰이지 않고 매번 계정을 고르거나 다른 계정을 추가할 수 있다. 시작할 때 만든 state·nonce를 탭 저장소(sessionStorage)에 두고, 돌아오는 `/oauth/google-callback.html`이 state를 비교한 뒤 ID 토큰을 넘기면 앱이 `POST /api/auth/google {idToken, nonce}`로 보낸다(서버는 토큰 안의 nonce와 비교). 게임 중에 로그인해도 페이지를 다녀와 바로 게임으로 다시 들어온다. 서버는 구글 공개 키(JWKS, `https://www.googleapis.com/oauth2/v3/certs`)로 서명을 확인하고 발급자(accounts.google.com)·대상(우리 클라이언트 ID, 설정 `trendist.google.client-id`)·만료를 본 뒤, 이 사이트의 JWT(액세스 토큰, `sub`=`users.id`)와 갱신 토큰 쿠키(`refresh_token`, 경로 `/`)를 준다. 이후 모든 API·WebSocket은 이 사이트의 JWT로만 인증하고 구글 토큰은 다시 쓰지 않는다. 클라이언트 보안 비밀번호는 쓰지 않으므로 코드·설정·저장소 어디에도 두지 않는다. 구글 콘솔의 OAuth 클라이언트(웹 애플리케이션)에 "승인된 리디렉션 URI"로 `사이트 주소/oauth/google-callback.html`(로컬은 `http://localhost:8080/oauth/google-callback.html`)을 넣어야 한다.
@@ -142,22 +142,30 @@ WHERE p.id IN (/* 500명 */)
 
 ### 9.5 요청 빈도 제한
 - Caffeine 메모리 + 슬라이딩 윈도 로그(키마다 최근 요청 시각 N개). 통과한 요청만 기록한다. 서버가 여러 대가 되면 Redis로 옮긴다.
-- 거부하면 HTTP 429, 오류 코드, `Retry-After`.
+- 거부하면 HTTP 429와 오류 코드(`Retry-After`는 아직 없다).
+- **방침: 봇·매크로 수준만 막고 사람이 할 수 있는 속도는 허용한다.** 아래 "어뷰징 방지" 한도는 모두 설정(관리자 [설정] "어뷰징 방지", 0이면 끔)이고 `AbuseGuard`가 사용자(플레이어 번호)·IP별로 센다. 긴 창(하루)의 기록을 청소가 지우지 않도록 `RateLimiter`는 키마다 쓴 가장 긴 창을 기억한다. 거절한 401·403·429는 IP·사용자·요청 ID와 함께 `warn`으로 남기되 같은 종류는 1분에 한 번만 찍고 건너뛴 수를 알린다(`SampledLog`). 모든 응답에 `X-Request-Id`가 붙고 로그 MDC `requestId`로 들어간다(로그 패턴에 `%X{requestId}`를 넣어야 보인다).
 
 | 대상 | 한도 |
 |---|---|
 | API 전반(미구현) | 초당 5회 수준(정상 플레이에서 걸리지 않게) |
 | 이동 명령 | 클릭 이동 초당 10회, 방향키는 바뀔 때마다(16ms에 한 번까지, 클라이언트 기준). 서버는 종류별 토큰 버킷으로 센다: 클릭 초당 12개(최대 24개까지 모임), 방향키 초당 60개(최대 60개), 그 밖의 종류 초당 10개. 고정 1초 창은 네트워크·프록시가 메시지를 몰아서 전달할 때 한도를 넘겨 그 1초 동안 모든 명령을 버리고, 화면만 움직였다가 되돌아오게 해서 쓰지 않는다. `ping`은 세지 않는다 |
 | 이모트 | 게임 WebSocket 연결마다 토큰 버킷: 초당 0.5개(최대 3개 모임). 넘으면 조용히 버린다(4.26) |
-| 채팅 | 1초에 1회(게임 WebSocket 연결마다 토큰 버킷, 넘으면 `chatError` `CHAT_TOO_FAST`). IP 단위 제한은 미구현이다 |
+| 채팅 | 연결마다 1초에 1회(토큰 버킷, 넘으면 `chatError` `CHAT_TOO_FAST`) + 사용자 단위 10초에 `limit_chat_burst`(12)회(다시 접속해도 이어진다) + 같은 글을 `limit_repeat_seconds`(20초) 안에 다시 쓰면 `CHAT_DUPLICATE` |
 | 정보 팝업 조회 | 계정당 초당 3회(더블탭·더블클릭으로 자주 열 수 있게 완화, 이전 초당 2회), 같은 원의 결과는 클라이언트가 5초 캐시 |
 | 댓글 투표 | 사용자당 분당 20회, 같은 댓글 분당 5회(`vote:comment:{user}:{comment}`) |
 | 꾸미기(색) 변경 | 5초에 1회 (칭호 변경은 제한 없음) |
 | 꾸미기 프로필 저장·장착 | 5초에 1회 |
 | 픽셀 그림 변경 | 모든 칸을 합쳐 `art_change_minutes`(기본 1분)에 1회(DB의 `image_changed_at`으로 확인, 재시작해도 유지, 409 `ART_TOO_SOON`). 이미지 업로드를 붙이면 1시간에 1회 |
 | AI 설명 갱신 요청(4.12) | 플레이어당 1시간에 10회(429 `AI_REQUEST_RATE`) |
-| 외부 온디맨드 조회, 새 키워드 생성(미구현) | 사용자·IP 단위 분당 제한 |
-| 토큰 발급·갱신·게스트 시작(`/api/auth/*`, 미구현) | IP 단위 분당 10회 |
+| `+`(`PLUS_TOO_FAST`) | 사용자당 10초에 `limit_plus_burst`(20)회, 1시간에 `limit_plus_hourly`(600)회 |
+| 키워드 검색(`SEARCH_TOO_FAST`) | 사용자당 10초에 `limit_search_burst`(40)회, 1시간에 `limit_search_hourly`(1500)회 |
+| 새 키워드 행 만들기(`KEYWORD_NEW_LIMIT`) | 사용자당 1시간 `limit_new_keyword_hourly`(40)개, 하루 `limit_new_keyword_daily`(200)개. 이미 있는 키워드를 `+`하는 것은 세지 않는다 |
+| 게스트 시작(`POST /api/auth/guest`, `GUEST_TOO_MANY`) | 새 게스트를 만들 때만 IP별 1시간 `limit_guest_hourly_ip`(30)개, 하루 `limit_guest_daily_ip`(200)개(학교·회사 공유 IP를 고려해 넉넉히). IP는 운영 nginx의 `X-Forwarded-For`를 서버가 풀어 준 값(`forward-headers-strategy: native`) |
+| 댓글 작성(`COMMENT_TOO_FAST`, `COMMENT_DUPLICATE`) | 사용자당 분당 `limit_comment_per_minute`(10)개, 하루 `limit_comment_daily`(300)개, 같은 글 `limit_repeat_seconds`(20초) 안 반복 차단 |
+| 신고(`REPORT_TOO_FAST`) | 사용자당 분당 `limit_report_per_minute`(6)개, 하루 `limit_report_daily`(60)개 |
+| WebSocket 인증 전 연결 | 같은 IP에서 인증 전 연결 동시 `limit_ws_preauth_ip`(30)개까지, 연결당 `auth`·`spectate`는 1회만(나머지 무시), 받는 텍스트 메시지는 4KB까지(넘으면 1009로 닫는다) |
+| 자동 합성 요청(`POST …/merge/auto`) | `ids`는 2~500개(검증 실패 400) |
+| 구글 로그인·복구(`/api/auth/google*`) | 미구현(구글 ID 토큰 검증 비용은 호출마다 든다) |
 | 자랑하기 카드 공유 주소 만들기 | 사용자당 분당 10회(429 `SHARE_TOO_FAST`). 값이 같은 카드는 같은 주소를 돌려주므로 행이 늘지 않는다 |
 
 ### 9.6 API (초안)
@@ -457,6 +465,7 @@ java {
 - 백엔드 배포: `main`에 push하면 GitHub Actions가 테스트·`bootJar` 뒤 Docker 이미지(`dlrudgjs104/trendist-back:latest`)를 Docker Hub에 올리고, 서버에서 기존 컨테이너를 내린 뒤 새로 띄운다(단일 컨테이너 중단 배포). 운영 환경 변수는 GitHub 시크릿 `ENV_FILE`을 배포 때 서버 `/home/ubuntu/trendist/.env`로 보내고(WebSocket 허용 주소 `PROD_ALLOWED_ORIGINS`, 기본 `https://trendist.kr`), 실행 설정(포트 4001, 네트워크)은 서버의 docker compose 파일이 맡고, nginx는 `trendist-back:4001`로 넘긴다.
 - 카카오톡 공유(4.24): 카카오 앱의 JavaScript 키(공개 키, 브라우저에 그대로 실린다)는 `front/src/kakaoShare.ts`에 기본값으로 둔다. 다른 키를 쓰려면 빌드 환경 변수 `VITE_KAKAO_JS_KEY`로 덮어쓴다(로컬은 git 제외 파일 `.env.local`). GitHub 저장소 변수는 쓰지 않는다. 카카오 개발자 콘솔(developers.kakao.com, 2025-12 개편 메뉴)에서 사이트 도메인(운영 주소, 로컬은 `http://localhost:8080`)을 두 곳에 등록해야 한다: [앱 → 플랫폼 키 → JavaScript 키 → JavaScript SDK 도메인](SDK 호출 허용)과 [앱 → 제품 링크 관리 → 웹 도메인](공유 메시지의 링크·스크랩 주소). SDK는 `t1.kakaocdn.net`의 카카오 JavaScript SDK 2.7.2를 공유 카드를 열 때만 불러온다.
 - 검색엔진 최적화: 메인 `index.html`의 description·canonical·`og:`·twitter 메타(이미지는 절대 주소), `public/robots.txt`(`/admin/`·`/api/` 제외, `/share/`는 미리보기 수집기를 위해 막지 않음, `Sitemap:`은 백엔드가 만드는 `/sitemap.xml`), `<noscript>` 소개 본문. 관리자 화면 `admin/index.html`은 `noindex, nofollow`. 공유 카드 페이지는 카드별 `og:` 태그를 백엔드가 만든다(검색에도 노출하고 없는 카드의 404만 `noindex`, 4.24). 서버 렌더링은 쓰지 않는다(로그인 없는 캔버스 게임이라 검색 노출 대상이 메인 화면뿐).
+- 가이드 SEO(4.17): 빌드 뒤 `front/scripts/prerender-guide.mjs`가 `data/ko.json`·`en.json`으로 모든 가이드 주소(한국어 `/guide/…`, 영어 `/guide/en/…`, 홈·카테고리·글 각 98쪽씩 196쪽)를 `dist/guide/…/index.html` 실제 파일로 만든다. 쪽마다 title·description(글 summary)·canonical·hreflang(ko/en/x-default)·og·twitter가 다르고 `#static-guide`에 본문 HTML이 들어 있어 JS 없이도 읽히며, JS가 마운트되면 걷힌다. 사이트맵은 `dist/guide/sitemap.xml`(hreflang 포함)이고 `robots.txt`가 `/sitemap.xml`(백엔드, 키워드)과 함께 가리킨다 — 서버 `SitemapService`는 가이드를 모른다. 운영 nginx는 `/guide/` 폴더를 정적으로 서빙하고(폴더의 `index.html`, SPA 폴백 금지), `/guide/sitemap.xml`을 막지 않아야 한다. 개발 서버는 vite 플러그인이 `/guide/…` 경로를 가이드 페이지로 보낸다.
 - 공개 키워드 페이지·사이트맵(4.28): `/kr/keywords/**`, `/global/keywords/**`, `/sitemap.xml`은 백엔드가 준다. **운영 nginx에 `location ~ ^/(kr|global)/keywords/ { proxy_pass http://trendist-back:4001; }`와 `location = /sitemap.xml { proxy_pass http://trendist-back:4001; }`를 `/share/`와 같은 헤더(Host·X-Forwarded)로 추가해야 한다.** `location =`가 정적 파일(`root`)보다 먼저 맞으므로 정적 `sitemap.xml`보다 우선하고, 프론트의 `public/`에는 `sitemap.xml`을 두지 않는다. 로컬은 Vite가 같은 주소를 백엔드로 넘긴다(`vite.config.ts`). 사이트 주소는 `trendist.share.base-url`을 쓴다. 이미 제출한 `https://trendist.kr/sitemap.xml`은 그대로 쓰면 되고, 새로 제출할 주소는 없다.
 - DB 마이그레이션(Flyway, 11.3): 의존성 `spring-boot-starter-flyway`·`flyway-mysql`. 운영 배포 전에 **DB를 백업**한다(처음 Flyway가 켜지면 `flyway_schema_history`가 새로 생기고 V2가 운영 DB에 적용된다). 마이그레이션이 실패하면 애플리케이션이 시작하지 않는다(단일 컨테이너 중단 배포라 이전 컨테이너가 이미 내려가 있다).
 - 접속 분석: 메인 `index.html`의 `<head>` 바로 다음에 Google 태그(GTM-WRFP5PLN)를 한 번 둔다. 백엔드가 그리는 공개 페이지(키워드 페이지 `/kr/keywords/…`·`/global/keywords/…`, 공유 카드 페이지 `/share/{코드}`)에는 표준 GTM 코드(`<head>` 스크립트와 `<body>` `<noscript>`, `AnalyticsTag`)를 같은 컨테이너로 넣어 검색에서 들어온 방문도 한곳에서 본다. 관리자 화면(`admin/`)에는 넣지 않는다(운영자 접속이 수치에 섞이지 않게). 공유 유입은 자체 공유 통계로도 본다(13.8).

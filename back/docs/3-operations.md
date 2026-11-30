@@ -344,7 +344,7 @@ WHERE status IN ('KILLED','TIMEOUT') ORDER BY id DESC LIMIT 10;
 ### 16.1 결정 필요
 - 운영 DB의 스키마 반영 방식: Flyway 마이그레이션으로 정했다(11.3). 남은 확인: 운영 DB 스키마가 엔티티(V1 기준선)와 정확히 같은지(같다고 확인되면 운영 `ddl-auto`를 `none`에서 `validate`로 올린다), 처음 배포 때 기준선이 운영 DB에서 의도대로 찍히는지(배포 전 백업 필수).
 - 일본·인도(JP·IN)의 외부 소스(GLOBAL은 구글 트렌드 `geo=US`로 정함, 10.1).
-- 알려진 공백(코드 점검 결과): 게스트 생성·댓글 작성·검색·`+`·신고의 요청 빈도 제한이 없다(9.5의 미구현 행). 이용약관·처리방침 페이지가 없다. 배포(GitHub Actions)에 헬스체크·롤백·DB 백업 단계가 없다. 가이드용 `guides`·`guide_categories` 테이블은 삭제 예정이다(확인 필요, 4.17).
+- 알려진 공백(코드 점검 결과): 게스트 생성·댓글 작성·검색·`+`·신고의 요청 빈도 제한이 없다(9.5의 미구현 행). 이용약관·처리방침 페이지가 없다. 배포(GitHub Actions)의 DB 백업은 코드로 하지 않는다(아래 16.3, 서버에서 직접). 헬스체크·직전 이미지 롤백은 16.3의 배포 절차에 있다. 가이드용 `guides`·`guide_categories` 테이블은 삭제 예정이다(확인 필요, 4.17).
 - 보류한 아이디어는 5.2에 있다.
 
 ### 16.2 확인 필요
@@ -358,3 +358,12 @@ WHERE status IN ('KILLED','TIMEOUT') ORDER BY id DESC LIMIT 10;
 - 이름: trendist.kr 등록 여부(KRNIC), 상표(KIPRIS, USPTO 9·41·42류), 영어권에서 Trendist의 뜻 전달
 - 디자인: 성장 아이콘 캐릭터(지금은 거북이로 시작, 동물 또는 밈 캐릭터)와 캐릭터별 기본 바탕색(바닥과 대비가 충분한 색), 단계별 흐릿함의 정도, 바닥·격자 색
 - 밸런스(베타에서 조정): 레벨별 필요 EXP(`levels`), 보유자당 점수·글자당 점수, 소스별 반영값, 점수식에 맞춘 크기 상한·유행도 칭호·봇 키워드 점수, EXP 점수 반영 상한, 크기 상한 점수(S_cap)와 줌 계수
+
+### 16.3 배포·시크릿 운영 절차
+- **시크릿**: 운영 서버 `.env`(GitHub 시크릿 `ENV_FILE`)에 `TRENDIST_JWT_SECRET`이 **반드시** 있어야 한다. 운영(prod)은 기본값이 없어 값이 없거나 32바이트 미만이거나 개발용 기본 문자열(`dev-only-secret…`)이면 **기동이 실패**한다(`JwtSecretGuard`). 배포 전에 `ENV_FILE` 내용에 이 키가 있는지 확인한다. 워크플로는 시크릿을 환경 변수로 받아 `printf '%s\n'`으로 `.env`에 쓴다(`$`·따옴표가 들어 있어도 깨지지 않는다).
+- **트리거**: 백엔드는 `back/**` 변경 때만 배포하고 `back/docs/**`·`*.md`만 바뀐 푸시는 배포하지 않는다(단일 컨테이너 중단 배포라 문서 변경도 접속이 끊겼다). 프론트는 `front/**` 중 `*.md`·`marketing/`·`branding/`만 바뀐 푸시를 뺀다. 두 워크플로는 `concurrency` 그룹으로 한 번에 하나씩 차례로 돈다(진행 중 배포는 취소하지 않는다).
+- **백엔드 배포 단계**: ① 이미지를 `latest`와 커밋 SHA 태그로 push ② 서버에서 배포 전 실행 중인 이미지를 `rollback` 태그로 보관 ③ pull → stop → rm → up → nginx reload ④ 기동 확인(컨테이너 실행 중 + 로그에 `Started TrendistApplication` + nginx 컨테이너에 curl이 있으면 `/api/game-info/orb-odds` 200, 최대 150초) ⑤ 실패하면 `rollback` 이미지를 `latest`로 되돌려 다시 띄우고 워크플로를 실패로 표시한다. 되돌리기는 **이미지만**이다. Flyway 마이그레이션은 앞으로만 가므로 스키마가 바뀐 배포는 이미지를 되돌려도 DB가 그대로이니, 호환되지 않는 마이그레이션은 두 단계(호환 → 정리)로 나눠 낸다. 특정 빌드로 되돌릴 때는 서버에서 `docker tag dlrudgjs104/trendist-back:<커밋SHA> dlrudgjs104/trendist-back:latest` 후 compose `up -d`.
+- **DB 백업(서버에서 직접, 자동화 안 됨)**: 워크플로가 DB에 접근하지 않는다. 마이그레이션이 들어간 배포(`back/src/main/resources/db/migration` 변경) 전에는 서버에서 `mysqldump --single-transaction`으로 운영 DB를 덤프해 둔다. 정기 백업(cron)과 복구 리허설은 아직 없다.
+- **프론트 배포**: 새 빌드를 `releases.new`에 완성한 뒤 이전 빌드의 `assets/`를 합치고(열려 있는 탭이 지연 로드하는 옛 해시 파일이 404 되지 않게, 14일 넘은 파일은 정리) `releases`를 `releases.old`로 보관하며 교체한다. 문제가 생기면 서버에서 `mv releases releases.bad && mv releases.old releases` 후 nginx reload.
+- **서버에서 확인할 것**: 서버 compose의 서비스 이름이 `trendist-back`이고 nginx 컨테이너 이름이 `nginx`, upstream이 `trendist-back:4001`인지(워크플로가 이 이름을 쓴다), `.env`에 `TRENDIST_JWT_SECRET`이 있는지.
+
