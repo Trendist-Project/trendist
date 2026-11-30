@@ -1,1 +1,6 @@
 _tmp.html
+
+.tmp
+.libs
+node_modules
+__pycache__

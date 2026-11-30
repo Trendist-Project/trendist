@@ -10,6 +10,10 @@ dist
 # 홍보 결과물(이미지·영상·음원)은 _src 스크립트로 다시 만들 수 있으므로 올리지 않는다. 소스는 marketing/instagram/_src
 marketing/**/*.png
 marketing/**/*.mp4
+# 참고용 예시 릴스 한 편만 올린다(새로 만든 릴스는 올리지 않는다)
+!marketing/instagram/reels/example.mp4
 marketing/**/*.mp3
+# 릴스 공통 BGM은 작곡 코드(compose.py)가 저장소에 없어 다시 만들 수 없으므로 올린다
+!marketing/instagram/reels/bgm-heartbeat.mp3
 marketing/**/*.wav
 !marketing/instagram/_src/**

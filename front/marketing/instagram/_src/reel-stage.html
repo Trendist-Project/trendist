@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>reel stage</title>
+<link rel="stylesheet" href="fonts.css">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:1080px;height:1920px}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="game.bundle.js"></script>
+<script src="lib.js"></script>
+<script src="reels/runtime.js"></script>
+<script>
+  // ?reel=reel19-xxx : reels/<이름>.js 가 window.REEL을 정의한다
+  const name = new URLSearchParams(location.search).get('reel');
+  const s = document.createElement('script');
+  s.src = 'reels/' + name + '.js';
+  s.onload = () => R.boot();
+  s.onerror = () => { window.__bootError = 'reel script not found: ' + name; };
+  document.body.appendChild(s);
+</script>
+</body></html>
