@@ -33,6 +33,9 @@ spring:
 trendist:
   # 보관함·키워드 카운터·킬/빼앗기 기록은 로컬·운영 모두 항상 서버 메모리가 원천이다(선택 플래그 없음, docs/plans/memory-holdings.md).
   # DB에는 바뀐 것만 1분마다, 정상 종료(docker stop)할 때 마지막으로 저장한다. 서버 1대 기준이며, 강제 종료하면 마지막 1분 치 변화가 사라진다
+  jwt:
+    # 운영은 기본값이 없다: 환경 변수 TRENDIST_JWT_SECRET이 없으면 기동 실패. 값이 약하거나 개발용 기본값이어도 JwtSecretGuard가 막는다
+    secret: ${TRENDIST_JWT_SECRET}
   cookie:
     secure: true
   # 키워드 AI 한 줄 설명용 제미나이 API 키(운영, 4.12)

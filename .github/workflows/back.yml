@@ -3,10 +3,18 @@ name: Trendist Back Deploy
 on:
   push:
     branches: [ "main" ]
-    # 모노레포: back/ 또는 이 워크플로가 바뀔 때만 배포한다
+    # 모노레포: back/ 또는 이 워크플로가 바뀔 때만 배포한다. 문서(back/docs, *.md)만 바뀐 푸시는 운영을 다시 띄우지 않는다(단일 컨테이너 중단 배포라 접속이 끊긴다)
+    # (paths와 paths-ignore는 같이 못 쓰므로 ! 패턴으로 뺀다)
     paths:
       - "back/**"
+      - "!back/docs/**"
+      - "!back/**/*.md"
       - ".github/workflows/back.yml"
+
+# 배포는 한 번에 하나씩 차례로(진행 중인 배포를 끊지 않는다. 컨테이너 교체 도중 취소되면 서버가 반쯤 바뀐 채 남는다)
+concurrency:
+  group: back-deploy
+  cancel-in-progress: false
 
 jobs:
   # 빌드·이미지 push·배포를 job 하나로 돈다(job마다 과금 분이 올림되므로)
@@ -41,21 +49,27 @@ jobs:
           username: dlrudgjs104
           password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
 
+      # latest(서버 compose가 받는 태그)와 커밋 SHA 태그를 함께 올린다. SHA 태그는 사고가 났을 때 특정 빌드로 되돌릴 때 쓴다
       - name: Build and Push Docker image
         run: |
           cd .github/docker
           docker compose -f compose.build.yml build
           docker compose -f compose.build.yml push
+          docker tag dlrudgjs104/trendist-back:latest dlrudgjs104/trendist-back:${{ github.sha }}
+          docker push dlrudgjs104/trendist-back:${{ github.sha }}
 
       # ENV_FILE 시크릿이 비어 있으면 서버의 .env를 빈 파일로 덮어쓰게 되므로 배포를 멈춘다
       # .env는 back/이 아닌 작업 공간 루트에 만든다(scp source ".env"가 루트 기준이라 서버에 back/.env로 가지 않게)
+      # 시크릿을 셸 스크립트 본문에 끼워 넣지 않고 환경 변수로 받는다($·따옴표·백틱이 있어도 값이 깨지거나 명령으로 해석되지 않는다)
       - name: Write .env file to temporary file
         working-directory: ${{ github.workspace }}
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
-          if [ -z "${{ secrets.ENV_FILE }}" ]; then
+          if [ -z "$ENV_FILE" ]; then
             echo "ENV_FILE 시크릿이 비어 있습니다"; exit 1
           fi
-          echo "${{ secrets.ENV_FILE }}" > .env
+          printf '%s\n' "$ENV_FILE" > .env
 
       # 서버 docker compose의 env_file(../.env) 위치로 보낸다
       - name: Send .env to remote server
@@ -67,8 +81,9 @@ jobs:
           source: ".env"
           target: "/home/ubuntu/trendist"
 
-      # 단일 컨테이너 중단 배포: 새 이미지를 받고, 기존 컨테이너를 내린 뒤 새로 띄운다.
+      # 단일 컨테이너 중단 배포: 새 이미지를 받고, 기존 컨테이너를 내린 뒤 새로 띄운다. 그 뒤 기동을 확인하고, 실패하면 직전 이미지로 되돌린다.
       # 실행 설정(포트, 네트워크, 볼륨)은 서버의 docker compose 파일을 그대로 쓴다.
+      # 되돌리기는 이미지만 되돌린다. Flyway 마이그레이션은 앞으로만 가므로 DB 스키마는 되돌리지 않는다(3-operations 배포 절의 백업 절차 참고).
       - name: Deploy to Server
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -80,10 +95,54 @@ jobs:
             cd /home/ubuntu/trendist/trendist-back
             # 서버에 compose v2 플러그인이 없으면 docker-compose(v1)를 쓴다
             if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC="docker-compose"; fi
+            IMAGE=dlrudgjs104/trendist-back
+
+            # 배포 전 실행 중인 이미지를 기억해 둔다(되돌리기용 태그)
+            PREV_CID=$($DC ps -q trendist-back 2>/dev/null || true)
+            PREV_ID=""
+            if [ -n "$PREV_CID" ]; then PREV_ID=$(docker inspect --format '{{.Image}}' "$PREV_CID" 2>/dev/null || true); fi
+            if [ -n "$PREV_ID" ]; then docker tag "$PREV_ID" "$IMAGE:rollback"; echo "직전 이미지: $PREV_ID"; else echo "직전 이미지를 알 수 없습니다(첫 배포이거나 컨테이너가 없음)"; fi
+
+            # 기동 확인: 컨테이너가 떠 있고, 로그에 기동 완료가 찍히고, (nginx 컨테이너에 curl이 있으면) upstream이 200으로 답해야 한다
+            healthy() {
+              CID=$($DC ps -q trendist-back 2>/dev/null || true)
+              [ -n "$CID" ] || return 1
+              [ "$(docker inspect -f '{{.State.Running}}' "$CID" 2>/dev/null)" = "true" ] || return 1
+              docker logs "$CID" 2>&1 | grep -q "Started TrendistApplication" || return 1
+              if docker exec nginx sh -c 'command -v curl >/dev/null 2>&1'; then
+                docker exec nginx curl -fsS -o /dev/null --max-time 5 http://trendist-back:4001/api/game-info/orb-odds || return 1
+              fi
+              return 0
+            }
+            wait_healthy() {
+              for i in $(seq 1 30); do
+                if healthy; then return 0; fi
+                sleep 5
+              done
+              return 1
+            }
+
             $DC pull trendist-back
             $DC stop trendist-back
             $DC rm -f trendist-back
             $DC up -d trendist-back
             # nginx upstream(trendist-back:4001)이 새 컨테이너 주소를 다시 읽게 한다
             docker exec nginx nginx -s reload
-            docker image prune -f
+
+            if wait_healthy; then
+              echo "배포 완료: 기동 확인됨"
+              docker image prune -f
+            else
+              echo "::error::새 컨테이너가 150초 안에 정상 기동하지 않았습니다. 최근 로그:"
+              docker logs --tail 80 "$($DC ps -q trendist-back)" 2>&1 || true
+              if [ -n "$PREV_ID" ]; then
+                echo "직전 이미지로 되돌립니다"
+                docker tag "$IMAGE:rollback" "$IMAGE:latest"
+                $DC stop trendist-back || true
+                $DC rm -f trendist-back || true
+                $DC up -d trendist-back
+                docker exec nginx nginx -s reload
+                if wait_healthy; then echo "되돌리기 성공(직전 버전으로 서비스 중)"; else echo "::error::되돌린 뒤에도 기동을 확인하지 못했습니다. 서버를 직접 확인하세요"; fi
+              fi
+              exit 1
+            fi
