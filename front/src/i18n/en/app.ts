@@ -5,4 +5,6 @@ export default {
   serverUnreachable: "Can't reach the server",
   googleLoginFailedRetry: 'Google sign-in failed. Please try again',
   googleLoginFailed: 'Google sign-in failed',
+  crashed: 'Something went wrong while loading the screen',
+  reload: 'Reload',
 };

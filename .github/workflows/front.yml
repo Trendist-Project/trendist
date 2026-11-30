@@ -34,7 +34,7 @@ jobs:
         run: npm run build
 
       - name: Upload build to server
-        uses: appleboy/scp-action@master
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: 220.71.172.204
           username: ubuntu
@@ -44,7 +44,7 @@ jobs:
           strip_components: 2
 
       - name: Deploy release
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@v1.2.0
         with:
           host: 220.71.172.204
           username: ubuntu
