@@ -571,49 +571,89 @@ function SkillsTab() {
   );
 }
 
+/** "3분 전"·"2시간 전"·"5일 전"처럼 지금부터 얼마나 지났는지(30일이 넘으면 날짜) */
+function ago(iso: string | null) {
+  if (!iso) return '-';
+  const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (sec < 60) return '방금';
+  if (sec < 3600) return `${Math.floor(sec / 60)}분 전`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}시간 전`;
+  if (sec < 86400 * 30) return `${Math.floor(sec / 86400)}일 전`;
+  return fmt(iso);
+}
+
+/**
+ * 게임 설정(13.3): 왼쪽 그룹 목록(PC) | 검색·"기본값과 다른 것만" 필터 | 그룹별 설정 카드(설명이 제목, 코드 이름, 기본값과 다름 배지,
+ * 단위가 붙은 입력칸과 범위 막대, 기본값으로·저장) | 저장하지 않은 변경이 있으면 아래에 따라오는 [모두 저장]·[모두 취소] 줄.
+ */
 function SettingsTab() {
   const [items, setItems] = useState<AdminSetting[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [filter, setFilter] = useState('');
   const [group, setGroup] = useState<string | null>(null); // 고른 그룹(없으면 전체)
+  const [changedOnly, setChangedOnly] = useState(false); // 기본값과 다른 것만
+  const [savingAll, setSavingAll] = useState(false);
 
   useEffect(() => { adminApi.settings().then(setItems).catch(() => setItems([])); }, []);
 
-  const save = async (s: AdminSetting, direct?: string) => {
+  /** 한 설정 저장. quiet면 알림을 띄우지 않는다(모두 저장) */
+  const save = async (s: AdminSetting, direct?: string, quiet = false) => {
     const value = direct ?? draft[s.name];
-    if (value === undefined || value === s.value) return;
+    if (value === undefined || value === s.value) return true;
     try {
       const updated = await adminApi.updateSetting(s.name, value);
       setItems((list) => list?.map((x) => (x.name === s.name ? updated : x)) ?? null);
       setDraft((d) => { const n = { ...d }; delete n[s.name]; return n; });
       setMsg((m) => { const { [s.name]: _, ...rest } = m; return rest; });
-      successToast(`${s.name} 값을 저장했어요(바로 반영)`);
+      if (!quiet) successToast(`${s.description || s.name} 값을 저장했어요(바로 반영)`);
+      return true;
     } catch (e) {
       setMsg((m) => ({ ...m, [s.name]: { ok: false, text: errMsg(e) } }));
+      return false;
     }
   };
 
-  const matched = (items ?? []).filter((s) => !filter || s.name.includes(filter) || (s.description ?? '').includes(filter));
+  const isDirty = (s: AdminSetting) => draft[s.name] !== undefined && draft[s.name] !== s.value;
+  const differs = (s: AdminSetting) => s.defaultValue != null && Number(s.value) !== Number(s.defaultValue);
+  const dirtyList = (items ?? []).filter(isDirty);
+  const saveAll = async () => {
+    if (savingAll || dirtyList.length === 0) return;
+    setSavingAll(true);
+    let ok = 0;
+    for (const s of dirtyList) if (await save(s, undefined, true)) ok++;
+    setSavingAll(false);
+    if (ok > 0) successToast(`${ok}개를 저장했어요(바로 반영)`);
+  };
+
+  const q = filter.trim().toLowerCase();
+  const matched = (items ?? []).filter((s) => (!q || s.name.toLowerCase().includes(q) || (s.description ?? '').toLowerCase().includes(q)) && (!changedOnly || differs(s) || isDirty(s)));
   const groupNames = [...new Set((items ?? []).map((s) => s.group))]; // 서버가 그룹 순서대로 준다
   const countOf = (g: string) => matched.filter((s) => s.group === g).length;
   const shown = group ? matched.filter((s) => s.group === group) : matched;
-  const dirtyOf = (list: AdminSetting[]) => list.filter((s) => draft[s.name] !== undefined && draft[s.name] !== s.value).length;
-  const dirtyCount = dirtyOf(items ?? []);
+  const dirtyOf = (list: AdminSetting[]) => list.filter(isDirty).length;
+  const changedCount = (items ?? []).filter(differs).length;
   const onOff = (s: AdminSetting) => s.type === 'INT' && Number(s.min) === 0 && Number(s.max) === 1;
+
   const row = (s: AdminSetting) => {
     const v = draft[s.name] ?? s.value;
-    const dirty = draft[s.name] !== undefined && draft[s.name] !== s.value;
-    const isDefault = s.defaultValue != null && v === s.defaultValue;
+    const dirty = isDirty(s);
+    const isDefault = s.defaultValue != null && Number(v) === Number(s.defaultValue);
+    const min = Number(s.min), max = Number(s.max), num = Number(v), def = Number(s.defaultValue);
+    const ranged = !onOff(s) && Number.isFinite(min) && Number.isFinite(max) && max > min;
+    const pos = (x: number) => `${Math.max(0, Math.min(100, ((x - min) / (max - min)) * 100))}%`;
+    const out = ranged && Number.isFinite(num) && (num < min || num > max);
     return (
-      <li key={s.name} className={`set-row${dirty ? ' dirty' : ''}`}>
+      <li key={s.name} className={`set-row${dirty ? ' dirty' : ''}${differs(s) && !dirty ? ' changed' : ''}`}>
         <div className="set-info">
-          <code>{s.name}</code>
-          <p>{s.description}</p>
-          <div className="set-meta">
-            <span>범위 <b>{s.min ?? ''} ~ {s.max ?? ''}</b>{s.unit ? ` ${s.unit}` : ''}{s.type === 'INT' ? ' · 정수' : ''}</span>
-            <span>기본값 <b>{s.defaultValue ?? '-'}</b>{s.defaultValue != null && s.unit ? ` ${s.unit}` : ''}</span>
-            <span>수정 {fmt(s.updatedAt)}</span>
+          <div className="set-title">
+            <strong>{s.description || s.name}</strong>
+          </div>
+          <div className="set-sub">
+            <code>{s.name}</code>
+            {differs(s) && <span className="set-badge changed" title="운영 중 바꾼 값">기본값과 다름 · 기본 {s.defaultValue}{s.unit ? ` ${s.unit}` : ''}</span>}
+            {dirty && <span className="set-badge dirty">저장 안 함</span>}
+            <span className="set-ago" title={fmt(s.updatedAt)}>{ago(s.updatedAt)} 수정</span>
           </div>
         </div>
         <div className="set-edit-col">
@@ -621,58 +661,91 @@ function SettingsTab() {
             <ScheduleSwitch enabled={s.value === '1'} label={s.value === '1' ? '켜짐' : '꺼짐'} title={s.value === '1' ? '누르면 꺼요(바로 반영)' : '누르면 켜요(바로 반영)'}
                             onChange={(on) => { void save(s, on ? '1' : '0'); }} />
           ) : (<>
-          <form className="set-edit" onSubmit={(e: FormEvent) => { e.preventDefault(); save(s); }}>
-            <input value={v} inputMode="decimal" onChange={(e) => setDraft((d) => ({ ...d, [s.name]: e.target.value }))} aria-label={`${s.name} 값${s.unit ? `(${s.unit})` : ''}`} />
-            {s.unit && <span className="set-unit" aria-hidden="true">{s.unit}</span>}
-            <button type="submit" className={dirty ? 'primary' : undefined} disabled={!dirty}>저장</button>
-          </form>
-          {s.defaultValue != null && !isDefault && (
-            <button type="button" className="set-reset" onClick={() => setDraft((d) => ({ ...d, [s.name]: s.defaultValue as string }))}>기본값({s.defaultValue}{s.unit ? ` ${s.unit}` : ''})으로</button>
-          )}
+            <form className="set-edit" onSubmit={(e: FormEvent) => { e.preventDefault(); void save(s); }}>
+              <label className={`set-input${out ? ' bad' : ''}`}>
+                <input value={v} inputMode="decimal" onChange={(e) => setDraft((d) => ({ ...d, [s.name]: e.target.value }))}
+                       onKeyDown={(e) => { if (e.key === 'Escape') setDraft((d) => { const n = { ...d }; delete n[s.name]; return n; }); }}
+                       aria-label={`${s.description || s.name} 값${s.unit ? `(${s.unit})` : ''}`} />
+                {s.unit && <span className="set-unit" aria-hidden="true">{s.unit}</span>}
+              </label>
+              {s.defaultValue != null && !isDefault && (
+                <button type="button" className="set-reset" title={`기본값 ${s.defaultValue}${s.unit ? ` ${s.unit}` : ''}으로 되돌리기(저장해야 반영)`}
+                        onClick={() => setDraft((d) => ({ ...d, [s.name]: s.defaultValue as string }))}>↺</button>
+              )}
+              <button type="submit" className={dirty ? 'primary set-save' : 'set-save'} disabled={!dirty}>저장</button>
+            </form>
+            {ranged && (
+              <div className="set-range" title={`범위 ${s.min} ~ ${s.max}${s.unit ? ` ${s.unit}` : ''}${s.type === 'INT' ? ' · 정수' : ''}`}>
+                <span className="sr-min">{s.min}</span>
+                <span className="sr-track" aria-hidden="true">
+                  {Number.isFinite(def) && <i className="sr-def" style={{ left: pos(def) }} />}
+                  {Number.isFinite(num) && <i className="sr-now" style={{ left: pos(num) }} />}
+                </span>
+                <span className="sr-max">{s.max}</span>
+              </div>
+            )}
           </>)}
           {msg[s.name] && <div className={msg[s.name].ok ? 'ok small' : 'error small'}>{msg[s.name].text}</div>}
         </div>
       </li>
     );
   };
+
   return (
-    <section className="admin-panel">
+    <section className="admin-panel set-panel">
       <header className="ap-head">
         <div>
           <h2>게임 설정</h2>
-          <p>저장하면 서버가 바로 읽고, 게임 방에는 1초 안에 반영돼요. 범위를 벗어난 값은 저장되지 않아요.</p>
+          <p>저장하면 서버가 바로 읽고, 게임 방에는 1초 안에 반영돼요. 범위를 벗어난 값은 저장되지 않아요. 모든 변경은 [변경 이력]에 남아 되돌릴 수 있어요.</p>
         </div>
-        {items && <span className="ap-total" role="status"><strong>{shown.length}</strong>{filter || group ? ` / ${items.length}` : ''}개</span>}
+        {items && <span className="ap-total" role="status"><strong>{shown.length}</strong>{filter || group || changedOnly ? ` / ${items.length}` : ''}개</span>}
       </header>
       <div className="set-toolbar">
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="이름·설명으로 찾기" aria-label="설정 찾기" />
-        {dirtyCount > 0 && <span className="set-dirty-note">저장하지 않은 변경 {dirtyCount}개</span>}
+        <label className="set-search">
+          <span aria-hidden="true">🔍</span>
+          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="이름·설명으로 찾기 (예: 세이프존, dash)" aria-label="설정 찾기" />
+          {filter && <button type="button" className="set-clear" onClick={() => setFilter('')} aria-label="검색어 지우기">✕</button>}
+        </label>
+        <button type="button" className={`set-filter${changedOnly ? ' on' : ''}`} aria-pressed={changedOnly} onClick={() => setChangedOnly((v) => !v)}>
+          기본값과 다른 것만 <span>{changedCount}</span>
+        </button>
       </div>
-      {items && groupNames.length > 1 && (
-        <div className="set-groups" role="tablist" aria-label="설정 그룹">
-          <button type="button" role="tab" aria-selected={group === null} className={group === null ? 'on' : undefined} onClick={() => setGroup(null)}>전체 <span>{matched.length}</span></button>
-          {groupNames.map((g) => {
-            const n = countOf(g), d = dirtyOf((items ?? []).filter((s) => s.group === g));
+      <div className="set-layout">
+        {items && groupNames.length > 1 && (
+          <nav className="set-nav" aria-label="설정 그룹">
+            <button type="button" aria-current={group === null} className={group === null ? 'on' : undefined} onClick={() => setGroup(null)}>전체 <span>{matched.length}</span></button>
+            {groupNames.map((g) => {
+              const n = countOf(g), d = dirtyOf((items ?? []).filter((s) => s.group === g));
+              return (
+                <button key={g} type="button" aria-current={group === g} className={group === g ? 'on' : undefined} disabled={n === 0}
+                        onClick={() => setGroup(group === g ? null : g)}>
+                  {g}<span>{n}</span>{d > 0 && <i className="set-dot" title="저장하지 않은 변경이 있어요" />}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+        <div className="set-main">
+          {groupNames.filter((g) => shown.some((s) => s.group === g)).map((g) => {
+            const list = shown.filter((s) => s.group === g);
+            const d = dirtyOf(list);
             return (
-              <button key={g} type="button" role="tab" aria-selected={group === g} className={group === g ? 'on' : undefined} disabled={n === 0}
-                      onClick={() => setGroup(group === g ? null : g)}>
-                {g} <span>{n}</span>{d > 0 && <i className="set-dot" title="저장하지 않은 변경이 있어요" />}
-              </button>
+              <details key={g} className="set-group" open>
+                <summary><h3>{g}</h3><span className="set-count">{list.length}개</span>{d > 0 && <span className="set-dirty-note">변경 {d}개</span>}</summary>
+                <ul className="set-list">{list.map(row)}</ul>
+              </details>
             );
           })}
+          {items && shown.length === 0 && <div className="ap-empty">{changedOnly ? '기본값과 다른 설정이 없어요' : '찾는 설정이 없어요'}</div>}
+        </div>
+      </div>
+      {dirtyList.length > 0 && (
+        <div className="set-savebar" role="region" aria-label="저장하지 않은 변경">
+          <span><b>{dirtyList.length}</b>개를 바꿨어요 · 아직 저장하지 않았어요</span>
+          <button type="button" onClick={() => setDraft({})} disabled={savingAll}>모두 취소</button>
+          <button type="button" className="primary" onClick={() => { void saveAll(); }} disabled={savingAll}>{savingAll ? '저장 중…' : '모두 저장'}</button>
         </div>
       )}
-      {groupNames.filter((g) => shown.some((s) => s.group === g)).map((g) => {
-        const list = shown.filter((s) => s.group === g);
-        const d = dirtyOf(list);
-        return (
-          <details key={g} className="set-group" open>
-            <summary><h3>{g}</h3><span className="set-count">{list.length}개</span>{d > 0 && <span className="set-dirty-note">변경 {d}개</span>}</summary>
-            <ul className="set-list">{list.map(row)}</ul>
-          </details>
-        );
-      })}
-      {items && shown.length === 0 && <div className="ap-empty">찾는 설정이 없어요</div>}
     </section>
   );
 }
