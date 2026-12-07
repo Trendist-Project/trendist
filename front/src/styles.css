@@ -2880,7 +2880,8 @@ button.link-back:hover { color: var(--text); }
   max-width: calc(100% - 200px); padding: 5px 12px; border-radius: 999px; background: rgba(11,15,23,0.78); border: 1px solid rgba(255,255,255,0.18); color: #eef2f8; font-size: 0.82rem; }
 .city-hud.citizen { border-color: rgba(63,182,139,0.6); }
 .city-hud.police { border-color: rgba(60,111,216,0.85); }
-.city-hud .city-role { font-weight: 800; white-space: nowrap; }
+.city-hud .city-role { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; white-space: nowrap; }
+.city-hud .city-role .role-icon { flex: none; }
 .city-hud.citizen .city-role { color: #3fb68b; }
 .city-hud.police .city-role { color: #7fb2ff; }
 .city-hud .city-stars { letter-spacing: 0.06em; white-space: nowrap; font-size: 1rem; line-height: 1; }
@@ -2892,8 +2893,10 @@ button.link-back:hover { color: var(--text); }
 /* 순찰 봇 추적 배지(🚓×n)와 붙잡히는 중 줄(칩 안 맨 아래 한 줄, 빨강·파랑 진행 막대) */
 .city-hud .city-patrol { white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; color: #cfe0ff; background: rgba(42,107,255,0.28); border: 1px solid rgba(127,178,255,0.7); border-radius: 999px; padding: 1px 7px; line-height: 1.3; }
 /* 구역 카드(GTA 지역명처럼): 화면 아래쪽 가운데, 입력은 막지 않는다. 구역 색(--dc)으로 위쪽 띠·테두리·아이콘 배지를 칠한다 */
-.city-district { --dc: #e9dcc8; position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: calc(10px + var(--bar-h, 90px) + 16px); /* 아래 명령 줄(스킬창) 바로 위: 실제 높이 --bar-h 기준 */ z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 14px; text-align: left; overflow: hidden;
-  padding: 12px 22px 12px 14px; border-radius: 18px; min-width: 240px; max-width: calc(100% - 32px);
+.city-district { --dc: #e9dcc8; position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: calc(10px + var(--bar-h, 90px) + 16px); /* 아래 명령 줄(스킬창) 바로 위: 실제 높이 --bar-h 기준 */ z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 0.5em; text-align: left; overflow: hidden;
+  /* 반응형: 기준 글자 크기 하나(폰 약 13.5px ~ PC 16px, 화면 폭에 따라 이어서)만 정하고 아이콘·여백·글자는 모두 그 비율(em)로 따라간다 */
+  font-size: clamp(13.5px, 12.3px + 0.38vw, 16px);
+  padding: 0.44em 0.8em 0.44em 0.5em; border-radius: 0.75em; min-width: 10.5em; max-width: calc(100% - 32px);
   background: linear-gradient(135deg, color-mix(in srgb, var(--dc) 14%, #0b0e15), #0b0e15 60%); /* 불투명: 뒤 지도가 비쳐 글씨가 번져 보이지 않게 */
   border: 1px solid color-mix(in srgb, var(--dc) 60%, transparent); box-shadow: 0 14px 36px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
   color: #ffffff; animation: cityDistrictIn 2.6s ease both; -webkit-font-smoothing: antialiased; }
@@ -2901,19 +2904,20 @@ button.link-back:hover { color: var(--text); }
 .city-district .cd-icon, .city-district .cd-text { position: relative; z-index: 1; } /* 반짝임(::after)이 글씨 위를 덮지 않게 */
 .city-district::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--dc), transparent); }
 .city-district::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.08), transparent); animation: cityDistrictShine 2.6s ease both; }
-.city-district .cd-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; font-size: 1.8rem; line-height: 1;
+.city-district .cd-icon { flex: none; display: grid; place-items: center; width: 2.15em; height: 2.15em; border-radius: 0.56em; font-size: 1em; line-height: 1;
   background: color-mix(in srgb, var(--dc) 22%, rgba(255,255,255,0.04)); border: 1px solid color-mix(in srgb, var(--dc) 60%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--dc) 35%, transparent); }
-.city-district .cd-text { display: grid; gap: 2px; min-width: 0; }
-.city-district small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; color: color-mix(in srgb, var(--dc) 55%, #ffffff); }
-.city-district b { font-family: "Black Han Sans", "Noto Sans KR", system-ui, sans-serif; font-weight: 400; font-size: 1.8rem; letter-spacing: .02em; line-height: 1.1; color: var(--dc); text-shadow: 0 1px 0 #000; }
-.city-district .cd-rule { word-break: keep-all; justify-self: start; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.86rem; font-weight: 700; line-height: 1.3; color: #ffffff; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16); }
+.city-district .cd-text { display: grid; gap: 0.12em; min-width: 0; }
+.city-district small { font-size: max(10px, 0.62em); font-weight: 800; letter-spacing: 0.08em; color: color-mix(in srgb, var(--dc) 55%, #ffffff); }
+.city-district b { font-family: "Black Han Sans", "Noto Sans KR", system-ui, sans-serif; font-weight: 400; font-size: 1.2em; letter-spacing: .02em; line-height: 1.1; color: var(--dc); text-shadow: 0 1px 0 #000; }
+.city-district .cd-rule { word-break: keep-all; justify-self: start; margin-top: 0.12em; padding: 0.06em 0.6em; border-radius: 999px; font-size: max(11px, 0.72em); font-weight: 700; line-height: 1.3; color: #ffffff; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16); }
 .city-district.city-d-hospital { --dc: #ff9aa8; } .city-district.city-d-police { --dc: #9cc0ff; } .city-district.city-d-bank { --dc: #ffd77a; }
 .city-district.city-d-broadcast { --dc: #d7a8ff; } .city-district.city-d-downtown { --dc: #7fe3ff; } .city-district.city-d-market { --dc: #ffb07a; }
 .city-district.city-d-alley { --dc: #b7c0cc; } .city-district.city-d-residential { --dc: #a8e58f; } .city-district.city-d-plaza { --dc: #e9dcc8; }
 @keyframes cityDistrictIn { 0% { opacity: 0; transform: translateY(14px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
 @keyframes cityDistrictShine { 0%, 15% { left: -50%; } 45%, 100% { left: 120%; } }
-@media (max-width: 760px) { .city-district { bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 14px); padding: 9px 14px 9px 10px; gap: 10px; min-width: 0; } .city-district .cd-icon { width: 40px; height: 40px; font-size: 1.35rem; border-radius: 11px; }
-  .city-district b { font-size: 1.35rem; } .city-district .cd-rule { font-size: 0.78rem; } }
+@media (max-width: 760px) { .city-district { bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 14px); min-width: 0; }
+  /* 모바일: 크기는 위 기준 글자 크기가 정한다. 이름의 그림자는 빼고(작을 때 획 가장자리를 덮는다) 작은 글씨는 한 단계 가볍게 */
+  .city-district b { text-shadow: none; } .city-district small { font-weight: 700; letter-spacing: 0.04em; } .city-district .cd-rule { font-weight: 600; } }
 /* 구역 이벤트 카드: 직업 칩 아래 따로. 오른쪽 정렬, 내용만큼만 넓다. 수송차·세일은 금색, 생방송은 분홍 */
 .city-event { pointer-events: none; display: grid; justify-items: end; gap: 1px; max-width: min(240px, calc(100vw - 24px)); padding: 5px 10px 6px; border-radius: 12px;
   background: rgba(11,15,23,0.82); border: 1px solid rgba(255,207,74,0.6); color: #eef2f8; text-align: right; }
@@ -2932,11 +2936,12 @@ button.link-back:hover { color: var(--text); }
 .city-hud .city-grab-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ff2846, #2a6bff); transition: width 0.25s linear; animation: city-grab-flash 0.7s steps(2, start) infinite; /* 초당 3회 미만(광과민성) */ }
 .city-hud .city-grab.still .city-grab-bar i { animation: none; transition: none; }
 @keyframes city-grab-flash { to { background: linear-gradient(90deg, #2a6bff, #ff2846); } }
-.city-hud.city-jail { flex-direction: column; gap: 2px; border-radius: 14px; padding: 9px 18px; border-color: #c9ced6; background: rgba(30,33,40,0.92); }
-.city-hud.city-jail strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 감옥: 경찰 칩과 같은 한 줄 모양(⛓️ 범죄자 · ⏱ 출소 m:ss), 붉은 주황 테두리·글자 */
+.city-hud.city-jail { border-color: rgba(255,128,104,0.75); }
+.city-hud.city-jail .city-role { color: #ff8f78; }
 @keyframes city-blink { to { opacity: 0.25; } }
 @media (max-width: 1000px) { .city-hud { top: max(50px, calc(var(--boss-bottom, 0px) + 8px)); } }
-@media (max-width: 760px) and (orientation: portrait) { .city-hud { border-radius: 14px; top: max(44px, calc(var(--boss-bottom, 0px) + 8px)); max-width: calc(100% - var(--minimap-size, 84px) * 2 - 24px); gap: 6px; padding: 4px 9px; font-size: 0.74rem; } .city-hud .city-sub { white-space: normal; text-align: center; } .city-hud.city-jail strong { font-size: 0.98rem; } .city-hud .city-grab-bar { width: 64px; } .city-hud .city-patrol { padding: 0 5px; } }
+@media (max-width: 760px) and (orientation: portrait) { .city-hud { border-radius: 14px; top: max(44px, calc(var(--boss-bottom, 0px) + 8px)); max-width: calc(100% - var(--minimap-size, 84px) * 2 - 24px); gap: 6px; padding: 4px 9px; font-size: 0.74rem; } .city-hud .city-sub { white-space: normal; text-align: center; } .city-hud .city-grab-bar { width: 64px; } .city-hud .city-patrol { padding: 0 5px; } }
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .city-hud { top: max(8px, calc(var(--boss-bottom, 0px) + 6px)); } }
 
 .role-reel { position: absolute; inset: 0; z-index: 7; pointer-events: none; text-align: center; overflow: hidden; }
@@ -2945,7 +2950,7 @@ button.link-back:hover { color: var(--text); }
 .role-reel .rr-box { position: relative; width: min(240px, 64vw); height: 92px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.25); background: rgba(8,10,16,0.82); display: grid; place-items: center; overflow: hidden; }
 .role-reel .rr-label { position: absolute; top: 6px; left: 0; right: 0; font-size: 11px; letter-spacing: 0.12em; color: #9aa6b8; }
 .role-reel .rr-item { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 1.9rem; font-weight: 800; color: #eef2f8; }
-.role-reel .rr-ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; }
+.role-reel .rr-ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; color: #fff; }
 .role-reel .rr-item.citizen .rr-ico { background: #3fb68b; }
 .role-reel .rr-item.police .rr-ico { background: #3c6fd8; }
 .role-reel .rr-item.tick { animation: rr-tick 0.09s ease-out; }
@@ -2994,8 +2999,8 @@ button.link-back:hover { color: var(--text); }
   .bb-inventory:active, .bb-chat:active { transform: translateY(1px); }
   /* 접힌 채팅 동그라미는 숨긴다: 묶음의 💬가 대신 펼치고 접는다 */
   .chat.collapsed, .arena-wrap.with-minimap .chat.collapsed { display: none; }
-  /* 구역 카드는 명령 줄 바로 위: 오른쪽 세로 묶음(📦💬😀, 약 58px) 자리를 비운 나머지 폭의 가운데 */
-  .city-district { left: 12px; right: 66px; max-width: none; bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 22px + 10px); } /* 명령 줄 위 접기 탭(▴, 22px)보다 10px 위 */
+  /* 구역 카드는 명령 줄 바로 위 왼쪽(정수 px 위치라 글자가 번지지 않는다): 오른쪽 세로 묶음(📦💬😀, 약 58px) 자리를 비운다 */
+  .city-district { left: 12px; right: auto; margin: 0; max-width: calc(100% - 78px); bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 22px + 10px); } /* 명령 줄 위 접기 탭(▴, 22px)보다 10px 위 */
   .arena-wrap.chat-open .city-district { bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 44px + 112px + 12px); } /* 펼친 채팅(기본 높이 112px + 접기 탭) 위로 */
   /* 펼친 채팅은 오른쪽 세로 줄(최대 48px + 여백)을 비워 둔다: 좁은 폰(320px)에서도 겹치지 않게 */
   .chat:not(.collapsed), .arena-wrap.with-minimap .chat:not(.collapsed) { width: min(280px, calc(100% - 80px)); }

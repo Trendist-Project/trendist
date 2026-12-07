@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, type AdminConfigChange } from '../api/client';
 import { successToast } from '../ui/toast';
-import { adminConfirm, errMsg, fmt } from './format';
+import { adminConfirm, errMsg } from './format';
 
 const SCOPES: [string, string][] = [['', '전체'], ['SETTING', '밸런스 설정'], ['MONSTER', '몬스터'], ['SKILL', '스킬']];
 const SCOPE_LABEL: Record<string, string> = { SETTING: '밸런스 설정', MONSTER: '몬스터', SKILL: '스킬' };
@@ -10,6 +10,27 @@ const PAGE = 50;
 
 /** true·false는 켜짐·꺼짐으로 보여 준다 */
 const show = (field: string, v: string | null) => (v === null ? '-' : field === 'enabled' ? (v === 'true' ? '켜짐' : '꺼짐') : v);
+
+/** 날짜 묶음 이름: 오늘·어제, 그 밖은 "12월 3일 (수)" */
+function dayLabel(iso: string) {
+  const d = new Date(iso), now = new Date();
+  const key = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (key(d) === key(now)) return '오늘';
+  if (key(d) === key(y)) return '어제';
+  return d.toLocaleDateString('ko-KR', { year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+}
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** 숫자끼리 바뀌었으면 늘어난·줄어든 양(+10, −50%)을 보인다. 숫자가 아니면 없다 */
+function deltaOf(from: string | null, to: string | null): { text: string; up: boolean } | null {
+  if (from === null || to === null) return null;
+  const a = Number(from), b = Number(to);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || from.trim() === '' || to.trim() === '' || a === b) return null;
+  const diff = b - a, round = (n: number) => Math.round(n * 100) / 100;
+  const pct = a !== 0 ? ` (${diff > 0 ? '+' : '−'}${round(Math.abs(diff / a) * 100)}%)` : '';
+  return { text: `${diff > 0 ? '+' : '−'}${round(Math.abs(diff))}${pct}`, up: diff > 0 };
+}
 
 /**
  * 설정 변경 이력(13.17): 밸런스 설정·몬스터 설정·스킬 설정을 누가 언제 무엇을 어떤 값에서 어떤 값으로 바꿨는지 최신순으로 보여 주고,
@@ -58,57 +79,95 @@ export function ConfigChangesTab() {
     } catch (e) { setError(errMsg(e)); }
   };
 
+  // 날짜별로 묶는다(오늘·어제·그 밖은 날짜). 서버가 최신순으로 준다
+  const groups: { day: string; items: AdminConfigChange[] }[] = [];
+  for (const c of rows ?? []) {
+    const day = dayLabel(c.createdAt);
+    if (groups.length === 0 || groups[groups.length - 1].day !== day) groups.push({ day, items: [] });
+    groups[groups.length - 1].items.push(c);
+  }
+
   return (
-    <section className="admin-panel">
+    <section className="admin-panel cc-panel">
       <header className="ap-head">
         <div>
           <h2>변경 이력</h2>
           <p>밸런스 설정·몬스터·스킬 설정이 바뀔 때마다 한 줄씩 남아요. 이전 값으로 되돌리거나 왜 바꿨는지 메모를 남길 수 있어요. 되돌려도 새 이력으로 남아요.</p>
         </div>
       </header>
-      <div className="set-toolbar">
+      <div className="set-toolbar cc-toolbar">
         <div className="set-groups" role="group" aria-label="범위">
-          {SCOPES.map(([k, label]) => <button key={k} type="button" className={k === scope ? 'on' : ''} onClick={() => setScope(k)}>{label}</button>)}
+          {SCOPES.map(([k, label]) => <button key={k} type="button" className={k === scope ? 'on' : ''} aria-pressed={k === scope} onClick={() => setScope(k)}>{label}</button>)}
         </div>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="대상 이름 검색 (예: dash_seconds, elder_turtle/hp_margin)" aria-label="대상 검색" />
+        <label className="cc-search">
+          <span aria-hidden="true">🔍</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="대상 이름 검색 (예: dash_seconds, elder_turtle/hp_margin)" aria-label="대상 검색" />
+        </label>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      {!rows ? <p className="muted">불러오는 중…</p> : rows.length === 0 ? <p className="muted">이력이 없어요.</p> : (
-        <div className="admin-table-wrap">
-          <table className="admin-table cc-table">
-            <thead><tr><th>시각</th><th>관리자</th><th>범위</th><th>대상</th><th>항목</th><th>이전 → 이후</th><th>지금</th><th>메모</th><th /></tr></thead>
-            <tbody>
-              {rows.map((c) => {
-                const same = c.currentValue === c.newValue;
-                return (
-                  <tr key={c.id} className={c.revertedFromId ? 'cc-revert' : ''}>
-                    <td>{fmt(c.createdAt)}</td>
-                    <td>{c.adminName ?? `#${c.adminUserId}`}</td>
-                    <td>{SCOPE_LABEL[c.scope] ?? c.scope}</td>
-                    <td className="cc-target"><code>{c.target}</code>{c.label && <span className="muted small">{c.label}</span>}</td>
-                    <td>{FIELD_LABEL[c.field] ?? c.field}{c.revertedFromId && <span className="mon-badge">되돌림 #{c.revertedFromId}</span>}</td>
-                    <td className="cc-vals"><span className="muted">{show(c.field, c.oldValue)}</span> → <strong>{show(c.field, c.newValue)}</strong></td>
-                    <td className={same ? '' : 'cc-diff'}>{show(c.field, c.currentValue)}</td>
-                    <td className="cc-memo">
-                      {editing?.id === c.id ? (
-                        <span className="cc-memo-edit">
-                          <input value={editing.text} maxLength={300} autoFocus onChange={(e) => setEditing({ id: c.id, text: e.target.value })}
-                                 onKeyDown={(e) => { if (e.key === 'Enter') saveMemo(); if (e.key === 'Escape') setEditing(null); }} aria-label="변경 이유 메모" />
-                          <button type="button" onClick={saveMemo}>저장</button>
-                        </span>
-                      ) : (
-                        <button type="button" className="link" onClick={() => setEditing({ id: c.id, text: c.memo ?? '' })}>{c.memo ?? '＋ 메모'}</button>
-                      )}
-                    </td>
-                    <td><button type="button" disabled={busy || c.oldValue === null || c.currentValue === null} onClick={() => rollback(c)}>되돌리기</button></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {!rows ? <p className="muted">불러오는 중…</p> : rows.length === 0 ? <p className="cc-empty">이력이 없어요.</p> : (
+        <div className="cc-days">
+          {groups.map((g) => (
+            <section key={g.day} className="cc-day" aria-label={g.day}>
+              <h3 className="cc-day-head">{g.day}<span>{g.items.length}건</span></h3>
+              <ol className="cc-list">
+                {g.items.map((c) => {
+                  const f = FIELD_LABEL[c.field] ?? c.field;
+                  const changedSince = c.currentValue !== null && c.currentValue !== c.newValue;
+                  const delta = deltaOf(c.oldValue, c.newValue);
+                  const cantRevert = c.oldValue === null || c.currentValue === null;
+                  return (
+                    <li key={c.id} className={`cc-item scope-${c.scope.toLowerCase()}${c.revertedFromId ? ' is-revert' : ''}`}>
+                      <div className="cc-when">
+                        <time dateTime={c.createdAt}>{timeOf(c.createdAt)}</time>
+                        <span className="cc-scope">{SCOPE_LABEL[c.scope] ?? c.scope}</span>
+                      </div>
+                      <div className="cc-body">
+                        <div className="cc-title">
+                          <strong>{c.label ?? c.target}</strong>
+                          {c.label && <code>{c.target}</code>}
+                          <span className="cc-field">{f}</span>
+                          {c.revertedFromId && <span className="cc-badge revert">↩ 되돌림 #{c.revertedFromId}</span>}
+                        </div>
+                        <div className="cc-change">
+                          <span className="cc-old">{show(c.field, c.oldValue)}</span>
+                          <span className="cc-arrow" aria-label="에서">→</span>
+                          <span className="cc-new">{show(c.field, c.newValue)}</span>
+                          {delta && <span className={`cc-delta ${delta.up ? 'up' : 'down'}`}>{delta.text}</span>}
+                          {changedSince
+                            ? <span className="cc-badge warn" title="이 변경 뒤에 값이 또 바뀌었어요">지금은 {show(c.field, c.currentValue)}</span>
+                            : c.currentValue !== null && <span className="cc-badge ok">✓ 적용 중</span>}
+                        </div>
+                        <div className="cc-meta">
+                          <span className="cc-who"><i aria-hidden="true">{(c.adminName ?? '#').slice(0, 1)}</i>{c.adminName ?? `#${c.adminUserId}`}</span>
+                          {editing?.id === c.id ? (
+                            <span className="cc-memo-edit">
+                              <input value={editing.text} maxLength={300} autoFocus placeholder="왜 바꿨는지 적어 두세요"
+                                     onChange={(e) => setEditing({ id: c.id, text: e.target.value })}
+                                     onKeyDown={(e) => { if (e.key === 'Enter') saveMemo(); if (e.key === 'Escape') setEditing(null); }} aria-label="변경 이유 메모" />
+                              <button type="button" className="primary" onClick={saveMemo}>저장</button>
+                              <button type="button" onClick={() => setEditing(null)}>취소</button>
+                            </span>
+                          ) : c.memo ? (
+                            <button type="button" className="cc-memo" onClick={() => setEditing({ id: c.id, text: c.memo ?? '' })} title="메모 고치기">“{c.memo}”</button>
+                          ) : (
+                            <button type="button" className="cc-memo add" onClick={() => setEditing({ id: c.id, text: '' })}>＋ 메모</button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="cc-actions">
+                        <button type="button" className="cc-revert-btn" disabled={busy || cantRevert} onClick={() => rollback(c)}
+                                title={cantRevert ? '이전 값이나 지금 값이 없어 되돌릴 수 없어요' : `${show(c.field, c.oldValue)}(으)로 되돌리기`}>↩ 되돌리기</button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
         </div>
       )}
-      {more && <p><button type="button" onClick={loadMore}>더 보기</button></p>}
+      {more && <p className="cc-more"><button type="button" onClick={loadMore}>더 보기</button></p>}
     </section>
   );
 }

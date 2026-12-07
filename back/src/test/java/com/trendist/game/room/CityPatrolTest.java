@@ -221,4 +221,24 @@ class CityPatrolTest {
         List<Integer> removed = out2.texts.stream().filter(m -> "rosterDelta".equals(m.get("type"))).flatMap(m -> ((List<Integer>) m.get("remove")).stream()).toList();
         assertThat(removed).containsAll(ps.stream().map(p -> p.entityNo).toList());
     }
+
+    @Test
+    void patrolDashWaitsZeroToOneSecondMoreAfterTheCooldown() {
+        // 대시 쿨타임(4초)이 끝난 뒤 0~1초 무작위로 더 기다렸다가 다시 쓴다(늘 같은 간격이면 쫓기는 쪽이 박자를 읽는다)
+        CityTest.Out out = new CityTest.Out();
+        Room r = cityRoom(out, SLOW);
+        Room.Member w = wanted(r, 1, 5, 0, 0);
+        ticks(r, 20); // ★5: 순찰 봇 4대
+        java.util.List<Double> gaps = new java.util.ArrayList<>();
+        for (int round = 0; round < 40 && gaps.size() < 12; round++) {
+            for (Room.Member p : patrols(r)) { p.x = w.x + 300; p.y = w.y; p.vx = 0; p.vy = 0; p.dashUntil = 0; p.dashReadyAt = 0; p.botThinkAt = 0; }
+            w.x = 0; w.y = 0; w.vx = 0; w.vy = 0;
+            double t0 = r.clock();
+            r.tick();
+            for (Room.Member p : patrols(r)) if (p.dashUntil > t0) gaps.add(p.dashReadyAt - (p.dashUntil - 1.5));
+        }
+        assertThat(gaps).isNotEmpty();
+        assertThat(gaps).allSatisfy(g -> assertThat(g).isBetween(4.0 - 1e-6, 5.0 + 1e-6));
+        assertThat(gaps.stream().mapToDouble(Double::doubleValue).max().orElse(0) - gaps.stream().mapToDouble(Double::doubleValue).min().orElse(0)).isGreaterThan(0.01); // 늘 같지 않다
+    }
 }

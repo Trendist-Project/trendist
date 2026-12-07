@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CityDistrict, CityRole } from '../game/protocol';
 import { t } from '../i18n';
+import { RoleIcon } from './RoleIcon';
 import type { CityGrabState } from './gameMessages';
 
 /** 내 트렌드 시티 상태(cityMe). at은 받은 시각(performance.now): clearMs·jailMs·shiftMs를 그때부터 내려 센다.
@@ -69,9 +70,11 @@ export function CityHud({ me, patrol = 0, grab = null, onBottom, docked = false 
   if (me.jailMs > 0) {
     const sec = Math.max(0, Math.ceil((me.jailMs - passed) / 1000));
     return (
+      // 경찰 칩(경찰 · ⏱ 근무 m:ss)과 같은 모양: 직업 자리에 범죄자(수갑 아이콘), 시간 자리에 출소까지 남은 시간
       <div ref={box} className={`city-hud city-jail${docked ? ' docked' : ''}`} role="group" aria-label={t('city.hudAria')}>
         {live}
-        <strong>{t('city.jailTitle', { time: mmss(sec) })}</strong>
+        <span className="city-role"><RoleIcon role="criminal" />{t('city.criminal')}</span>
+        <span className="city-sub city-shift"><span aria-hidden="true">⏱ </span>{t('city.jailLeft', { time: mmss(sec) })}</span>
       </div>
     );
   }
@@ -86,7 +89,7 @@ export function CityHud({ me, patrol = 0, grab = null, onBottom, docked = false 
   return (
     <div ref={box} className={`city-hud${docked ? ' docked' : ''}${police ? ' police' : ' citizen'}${me.blink ? ' hiding' : ''}${grab || (me.blink && n > 0) ? ' stacked' : ''}`} role="group" aria-label={t('city.hudAria')}>
       {live}
-      <span className="city-role"><span aria-hidden="true">{police ? '🚓' : '🚶'}</span> {t(police ? 'city.cop' : 'city.citizen')}</span>
+      <span className="city-role"><RoleIcon role={police ? 'police' : 'citizen'} />{t(police ? 'city.cop' : 'city.citizen')}</span>
       {shiftSec >= 0 && (
         <span className="city-sub city-shift"><span aria-hidden="true">⏱ </span>{shiftSec > 0 ? t('city.shiftLeft', { time: mmss(shiftSec) }) : t('city.shiftHold')}</span>
       )}

@@ -797,7 +797,8 @@ final class City {
         Room.DashTuning d = room.dashTuning();
         if (edge <= 450 && now >= b.dashReadyAt && tu.patrolDashSeconds() > 0 && d.multiplier() > 1) {
             b.dashUntil = now + tu.patrolDashSeconds();
-            b.dashReadyAt = now + Math.max(tu.patrolDashSeconds(), tu.patrolDashCooldown());
+            // 다음 대시: 쿨타임이 끝난 뒤 0~1초 무작위로 더 기다린다(언제 다시 튀어나올지 몰라 쫓기는 쪽이 긴장하게)
+            b.dashReadyAt = now + Math.max(tu.patrolDashSeconds(), tu.patrolDashCooldown()) + room.random().nextDouble();
             room.broadcast(RoomMessages.dashFx(b.entityNo, SkillFx.ms(tu.patrolDashSeconds())));
         }
     }

@@ -24,7 +24,8 @@ export default {
   hidden: '경찰 시야 밖 · {sec}초 뒤 해제',
   alleyFast: '뒷골목: 빨리 풀려요',
   hiddenAria: '경찰 시야 밖, 해제 카운트다운 중',
-  jailTitle: '출소까지 {time}',
+  criminal: '범죄자',
+  jailLeft: '출소 {time}',
   // 알림
   arrested: '체포됨!',
   arrestedSub: '감옥에서 출소를 기다려요',
