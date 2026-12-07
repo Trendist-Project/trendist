@@ -22,6 +22,7 @@ export default {
   'intro_getting-started': '처음이라면 여기서 시작해요',
   'intro_score-and-size': '점수와 대결, 원이 커지는 규칙',
   'intro_keywords': '키워드를 찾고 모으는 법',
+  'intro_trend-city': '경찰과 수배, 감옥, 구역과 이벤트가 있는 도시 모드',
   'intro_arena': '아레나 구석구석 살펴보기',
   'intro_icons-and-titles': '성장 아이콘·꾸미기·칭호',
   'intro_skills': '스킬마다 쓰임새와 화면 연출을 움직이는 그림으로 확인해요',

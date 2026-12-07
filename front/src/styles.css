@@ -526,8 +526,6 @@ button.primary.danger { background: #e35d5d; border-color: #e35d5d; color: #fff;
 .pi-level { font-weight: 700; font-size: 1.02rem; }
 .pi-desc { line-height: 1.45; }
 .badge.me { background: var(--accent); color: #062014; font-weight: 800; }
-
-  border: 1px solid rgba(63,182,139,0.38); background: linear-gradient(90deg, rgba(63,182,139,0.18), rgba(63,182,139,0.04)); }
 .pi-score span { font-size: 0.86rem; color: #b7c5d6; }
 .pi-score strong { font-size: 1.9rem; font-weight: 800; color: #7ee0b8; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .pi-keywords h3 { margin: 4px 0 8px; }
@@ -1009,10 +1007,13 @@ button.link-back:hover { color: var(--text); }
 
 
 /* 메인 화면 서버(나라) 선택: 기본값이 알아서 정해지므로 눈에 덜 띄는 작은 목록 */
-.server-select { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 0.8rem; color: var(--muted); }
-.server-select select { font: inherit; font-size: 0.8rem; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; width: auto; cursor: pointer; }
-.server-select select:hover, .server-select select:focus { color: var(--text); border-color: var(--muted); }
-.server-select select option { background: var(--panel); color: var(--text); }
+.server-select { display: flex; justify-content: center; margin-top: 18px; font-size: 0.8rem; color: var(--muted); }
+/* 서버(나라) 선택(공통 Select): 버튼은 가운데 알약 모양, 펼친 목록은 국기·서버 이름·언어(둘째 줄) */
+.server-select .server-sel .sel-btn { min-height: 36px; padding: 0 12px 0 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; color: #c9d3e2; background: rgba(255,255,255,0.05); }
+.server-select .server-sel .sel-btn:hover:not(:disabled) { color: var(--text); border-color: rgba(150,190,255,0.45); background: rgba(120,170,255,0.08); }
+.server-select .server-sel .sel-btn.open { border-color: #7aa7ff; box-shadow: 0 0 0 3px rgba(122,167,255,0.22); }
+.server-select .server-sel .sel-btn.open .sel-chev { color: #9bbcff; }
+.server-flag { font-size: 1.1rem; line-height: 1; }
 
 .preview-mode { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
 
@@ -2808,8 +2809,11 @@ button.link-back:hover { color: var(--text); }
 .main-logo { filter: drop-shadow(0 8px 22px rgba(120,90,255,0.35)); }
 .main-card h1 { background: linear-gradient(180deg, #ffffff, #b9ead9); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .main-card .tagline { font-weight: 700; color: #e8f6f0; }
-.steps li { position: relative; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07); }
-.steps li:not(:last-child)::after { content: '›'; position: absolute; right: -9px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; color: rgba(255,255,255,0.35); z-index: 1; }
+.steps li { position: relative; background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)); border: 1.5px solid rgba(150,190,255,0.3); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+/* 단계 사이 화살표: 두 카드 사이에 걸친 작은 원 배지 안에 굵은 선 화살표(→) */
+.steps li:not(:last-child)::after { content: ''; position: absolute; right: -13px; top: 50%; transform: translateY(-50%); z-index: 1; width: 18px; height: 18px; border-radius: 50%;
+  background: #1a2436 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6h6.5M6.5 3.2 9.3 6 6.5 8.8' fill='none' stroke='%239bbcff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
+  border: 1.5px solid rgba(150,190,255,0.55); box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
 
 /* 시작 버튼: 가장 눈에 띄게 */
 .main-actions .primary.big { height: 58px; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.02em; border: 0; border-radius: 16px; color: #05221a; background: linear-gradient(135deg, #5fe0b2, #2fa57b); box-shadow: 0 12px 32px rgba(63,182,139,0.38), inset 0 1px 0 rgba(255,255,255,0.35); animation: main-cta 2.6s ease-in-out infinite; }
@@ -2819,20 +2823,38 @@ button.link-back:hover { color: var(--text); }
 
 @media (max-width: 760px) and (orientation: portrait) { .main-actions .primary.big { height: clamp(46px, 7vh, 58px); } .bg-pill { font-size: 0.72rem; } }
 /* 시작 아래 관리자·로그아웃 버튼도 시작과 같은 크기·모서리로 맞춘다(색·그림자만 다르다) */
-.main-actions button.admin-btn, .main-actions button.logout-btn { height: 58px; border-radius: 16px; font-size: 1.05rem; font-weight: 700; }
+/* 시작 아래 계정 줄: 왼쪽 접속 상태(초록 점), 오른쪽 [관리자 페이지](보조 알약)·[로그아웃](글자 버튼, 올리면 주의 색) */
+.main-account { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding: 6px 6px 6px 12px;
+  border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+/* 상태 칸은 자르지 않는다(초록 점의 빛 고리가 잘리지 않게). 말줄임은 글자(.acc-nick)에만 */
+.acc-status { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding-left: 3px; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+.acc-status .acc-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; font-weight: 800; color: var(--text); }
+.acc-status .acc-lv { flex: none; margin-right: -2px; padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.5; color: #05221a; background: #5fe0b2; }
+.acc-status .acc-nick.plain { font-size: inherit; font-weight: 400; color: inherit; }
+.acc-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #5fe0b2; box-shadow: 0 0 0 3px rgba(95,224,178,0.18); }
+.acc-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.main-account .acc-btn { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; border-radius: 999px; font: inherit; font-size: 0.8rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.main-account .acc-btn.admin-btn { color: #cfe0ff; background: rgba(122,167,255,0.12); border: 1px solid rgba(122,167,255,0.45); }
+.main-account .acc-btn.admin-btn:hover { background: rgba(122,167,255,0.22); border-color: #7aa7ff; }
+.main-account .acc-btn.logout-btn { color: var(--muted); background: transparent; border: 1px solid transparent; }
+.main-account .acc-btn.logout-btn:hover { color: #ffd9a0; border-color: rgba(242,184,75,0.45); background: rgba(242,184,75,0.08); }
+/* 아주 좁은 폰(폭 360px 미만): [관리자]는 🛠 아이콘만(닉네임 자리를 남긴다, 이름은 aria-label·title로) */
+@media (max-width: 359px) { .main-account .acc-btn.admin-btn .acc-label { display: none; } }
+.main-account .acc-btn:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
 .main-actions .google-btn { height: 58px; border-radius: 16px; }
-@media (max-width: 760px) and (orientation: portrait) { .main-actions button.admin-btn, .main-actions button.logout-btn, .main-actions .google-btn { height: clamp(46px, 7vh, 58px); } }
+@media (max-width: 760px) and (orientation: portrait) { .main-actions .google-btn { height: clamp(46px, 7vh, 58px); } }
 
 /* 게임 안 ? 구슬(game/arena/orbs.ts paintOrb)과 같은 모양: 금색 구체, 흰 테두리, 갈색 ?, 금빛 광채 */
 .orb-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 1rem; font-weight: 800; line-height: 1; color: #5a3200; background: radial-gradient(circle at 36% 32%, #fff3c4, #ffc84a 55%, #e08a00); border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 14px rgba(255,209,102,0.55); }
 
 /* 이동 안내: 접이식 밖에 늘 보이는 한 줄 */
-.main-move { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; padding: 9px 12px; border-radius: 14px; font-size: 0.84rem; font-weight: 600; color: #d5dde9; background: linear-gradient(180deg, #172131, #131b28); border: 1px solid var(--line); }
+.main-move { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; padding: 9px 12px; border-radius: 14px; font-size: 0.84rem; font-weight: 600; color: #d5dde9; background: linear-gradient(180deg, #172131, #131b28); border: 1.5px solid rgba(150,190,255,0.3); }
 .main-move .how-ico { font-size: 1.15rem; line-height: 1; }
 .main-move span:last-child { word-break: keep-all; overflow-wrap: break-word; }
 @media (max-width: 760px) and (orientation: portrait) { .main-move { margin-top: clamp(6px, 1.2vh, 10px); padding: clamp(6px, 1vh, 9px) 10px; font-size: clamp(0.74rem, 1.7vh, 0.84rem); } }
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .main-move { margin-top: 8px; padding: 5px 9px; font-size: 0.74rem; } }
-.main-howbox { position: relative; margin: 18px 0 4px; padding: 16px 10px 10px; border-radius: 18px; background: rgba(120,170,255,0.06); border: 1px dashed rgba(150,190,255,0.32); }
+.main-howbox { position: relative; margin: 18px 0 4px; padding: 16px 10px 10px; border-radius: 18px; background: rgba(120,170,255,0.06); border: 2px dashed rgba(150,190,255,0.5); }
 .main-howbox-title { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); margin: 0; padding: 2px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; color: #cfe0ff; background: #1a2436; border: 1px solid rgba(150,190,255,0.4); }
 .main-howbox .steps { margin: 0 !important; }
 .main-howbox .main-move { margin-top: 8px; background: rgba(255,255,255,0.04); }
@@ -2869,9 +2891,8 @@ button.link-back:hover { color: var(--text); }
 .city-hud .city-alley { color: #ffcf4a; font-weight: 700; }
 /* 순찰 봇 추적 배지(🚓×n)와 붙잡히는 중 줄(칩 안 맨 아래 한 줄, 빨강·파랑 진행 막대) */
 .city-hud .city-patrol { white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; color: #cfe0ff; background: rgba(42,107,255,0.28); border: 1px solid rgba(127,178,255,0.7); border-radius: 999px; padding: 1px 7px; line-height: 1.3; }
-.city-hud .city-seen { white-space: nowrap; font-weight: 700; color: #ffe3a3; background: rgba(255,170,40,0.2); border: 1px solid rgba(255,200,90,0.6); border-radius: 999px; padding: 1px 8px; line-height: 1.3; }
 /* 구역 카드(GTA 지역명처럼): 화면 아래쪽 가운데, 입력은 막지 않는다. 구역 색(--dc)으로 위쪽 띠·테두리·아이콘 배지를 칠한다 */
-.city-district { --dc: #e9dcc8; position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 22%; z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 14px; text-align: left; overflow: hidden;
+.city-district { --dc: #e9dcc8; position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: calc(10px + var(--bar-h, 90px) + 16px); /* 아래 명령 줄(스킬창) 바로 위: 실제 높이 --bar-h 기준 */ z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 14px; text-align: left; overflow: hidden;
   padding: 12px 22px 12px 14px; border-radius: 18px; min-width: 240px; max-width: calc(100% - 32px);
   background: linear-gradient(135deg, color-mix(in srgb, var(--dc) 14%, #0b0e15), #0b0e15 60%); /* 불투명: 뒤 지도가 비쳐 글씨가 번져 보이지 않게 */
   border: 1px solid color-mix(in srgb, var(--dc) 60%, transparent); box-shadow: 0 14px 36px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
@@ -2885,13 +2906,13 @@ button.link-back:hover { color: var(--text); }
 .city-district .cd-text { display: grid; gap: 2px; min-width: 0; }
 .city-district small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; color: color-mix(in srgb, var(--dc) 55%, #ffffff); }
 .city-district b { font-family: "Black Han Sans", "Noto Sans KR", system-ui, sans-serif; font-weight: 400; font-size: 1.8rem; letter-spacing: .02em; line-height: 1.1; color: var(--dc); text-shadow: 0 1px 0 #000; }
-.city-district .cd-rule { justify-self: start; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.86rem; font-weight: 700; line-height: 1.3; color: #ffffff; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16); }
+.city-district .cd-rule { word-break: keep-all; justify-self: start; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.86rem; font-weight: 700; line-height: 1.3; color: #ffffff; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16); }
 .city-district.city-d-hospital { --dc: #ff9aa8; } .city-district.city-d-police { --dc: #9cc0ff; } .city-district.city-d-bank { --dc: #ffd77a; }
 .city-district.city-d-broadcast { --dc: #d7a8ff; } .city-district.city-d-downtown { --dc: #7fe3ff; } .city-district.city-d-market { --dc: #ffb07a; }
 .city-district.city-d-alley { --dc: #b7c0cc; } .city-district.city-d-residential { --dc: #a8e58f; } .city-district.city-d-plaza { --dc: #e9dcc8; }
 @keyframes cityDistrictIn { 0% { opacity: 0; transform: translateY(14px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
 @keyframes cityDistrictShine { 0%, 15% { left: -50%; } 45%, 100% { left: 120%; } }
-@media (max-width: 760px) { .city-district { bottom: 26%; padding: 9px 14px 9px 10px; gap: 10px; min-width: 0; } .city-district .cd-icon { width: 40px; height: 40px; font-size: 1.35rem; border-radius: 11px; }
+@media (max-width: 760px) { .city-district { bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 14px); padding: 9px 14px 9px 10px; gap: 10px; min-width: 0; } .city-district .cd-icon { width: 40px; height: 40px; font-size: 1.35rem; border-radius: 11px; }
   .city-district b { font-size: 1.35rem; } .city-district .cd-rule { font-size: 0.78rem; } }
 /* 구역 이벤트 카드: 직업 칩 아래 따로. 오른쪽 정렬, 내용만큼만 넓다. 수송차·세일은 금색, 생방송은 분홍 */
 .city-event { pointer-events: none; display: grid; justify-items: end; gap: 1px; max-width: min(240px, calc(100vw - 24px)); padding: 5px 10px 6px; border-radius: 12px;
@@ -2902,8 +2923,7 @@ button.link-back:hover { color: var(--text); }
 .city-event-live b { color: #ff8fbf; }
 .city-event-time { font-size: 0.74rem; font-weight: 800; font-variant-numeric: tabular-nums; padding: 0 6px; border-radius: 999px; background: rgba(255,207,74,0.18); color: #ffe9a8; }
 .city-event-live .city-event-time { background: rgba(255,59,92,0.2); color: #ffd0d9; }
-.city-event-sub { font-size: 0.7rem; line-height: 1.3; color: #c6d0de; }
-@media (max-width: 760px) { .city-event { max-width: min(210px, calc(100vw - 24px)); padding: 4px 8px 5px; } .city-event b { font-size: 0.74rem; } .city-event-sub { font-size: 0.66rem; } }
+@media (max-width: 760px) { .city-event { max-width: min(210px, calc(100vw - 24px)); padding: 4px 8px 5px; } .city-event b { font-size: 0.74rem; } }
 .city-hud .city-grab { flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 2px; border-top: 1px solid rgba(255,255,255,0.12); }
 /* 붙잡힘 줄·해제 문구로 칩이 여러 줄이 되면 양 끝이 반원이 되지 않게 둥근 사각형으로 */
 .city-hud.stacked { border-radius: 14px; row-gap: 4px; }
@@ -2974,9 +2994,14 @@ button.link-back:hover { color: var(--text); }
   .bb-inventory:active, .bb-chat:active { transform: translateY(1px); }
   /* 접힌 채팅 동그라미는 숨긴다: 묶음의 💬가 대신 펼치고 접는다 */
   .chat.collapsed, .arena-wrap.with-minimap .chat.collapsed { display: none; }
+  /* 구역 카드는 명령 줄 바로 위: 오른쪽 세로 묶음(📦💬😀, 약 58px) 자리를 비운 나머지 폭의 가운데 */
+  .city-district { left: 12px; right: 66px; max-width: none; bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 22px + 10px); } /* 명령 줄 위 접기 탭(▴, 22px)보다 10px 위 */
+  .arena-wrap.chat-open .city-district { bottom: calc(6px + env(safe-area-inset-bottom) + var(--bar-h, 90px) + 44px + 112px + 12px); } /* 펼친 채팅(기본 높이 112px + 접기 탭) 위로 */
   /* 펼친 채팅은 오른쪽 세로 줄(최대 48px + 여백)을 비워 둔다: 좁은 폰(320px)에서도 겹치지 않게 */
   .chat:not(.collapsed), .arena-wrap.with-minimap .chat:not(.collapsed) { width: min(280px, calc(100% - 80px)); }
-  .bb-inv-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; font: 800 0.68rem/20px system-ui, sans-serif; color: #05221a; background: #5fe0b2; border: 2px solid #111827; }
+  /* 가진 키워드 수 배지: 테두리를 포함해 크기를 잡고(box-sizing) 글자는 flex로 가운데에 둔다(줄 높이로 맞추면 테두리만큼 아래로 치우친다). 숫자 폭이 같게 tabular-nums */
+  .bb-inv-count { position: absolute; top: -6px; right: -6px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px;
+    font: 800 0.66rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; color: #05221a; background: #5fe0b2; border: 2px solid #111827; }
   .arena-tools .tool-row > .side-toggle.mine-top { display: none; }
   .city-hud.docked { max-width: min(250px, calc(100vw - 24px)); padding: 4px 10px; gap: 6px; font-size: 0.74rem; }
   .city-hud.docked .city-stars { font-size: 0.86rem; }

@@ -70,9 +70,8 @@ final class RoomMessages {
      * 내 상태(본인에게만): 직업, 진짜 별 수, 해제 카운트다운 중인지와 남은 ms, 뒷골목인지, 감옥 남은 ms,
      * 남은 근무 ms(경찰: 0 이상, 0이면 체포를 마무리하느라 교대를 미루는 중 / 경찰인데 교대가 꺼짐: -1 / 시민: 0)
      */
-    static Map<String, Object> cityMe(String role, int wanted, boolean blink, long clearMs, boolean alley, long jailMs, long shiftMs, boolean seen) {
+    static Map<String, Object> cityMe(String role, int wanted, boolean blink, long clearMs, boolean alley, long jailMs, long shiftMs) {
         Map<String, Object> m = new HashMap<>();
-        m.put("seen", seen); // 수배 없는 시민이 경찰 화면 안(건물에 가리지 않음)에 있다
         m.put("type", "cityMe"); m.put("role", role); m.put("wanted", wanted); m.put("blink", blink);
         m.put("clearMs", clearMs); m.put("alley", alley); m.put("jailMs", jailMs); m.put("shiftMs", shiftMs);
         return m;

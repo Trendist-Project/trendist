@@ -22,6 +22,7 @@ export default {
   'intro_getting-started': 'New here? Start with these',
   'intro_score-and-size': 'Scoring, fights and how your circle grows',
   'intro_keywords': 'How to find and collect keywords',
+  'intro_trend-city': 'City mode with police, wanted stars, jail, districts and events',
   'intro_arena': 'A tour of the arena',
   'intro_icons-and-titles': 'Growth icons, style and titles',
   'intro_skills': 'See what each skill does, with moving pictures of how it looks',

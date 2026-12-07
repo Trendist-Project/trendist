@@ -15,7 +15,7 @@ export default {
   cop: '경찰',
   reelLabel: '직업 배정',
   reelPolice: '경찰이 되었어요. 수배자를 붙잡으면 현상금!',
-  reelCitizen: '시민으로 시작해요. 병원 앞이에요',
+  reelCitizen: '시민으로 시작해요',
   reelForced: '레벨이 오르면 경찰 추첨에 참여해요',
   // 내 상태(HUD)
   hudAria: '트렌드 시티 내 상태',
@@ -24,8 +24,7 @@ export default {
   hidden: '경찰 시야 밖 · {sec}초 뒤 해제',
   alleyFast: '뒷골목: 빨리 풀려요',
   hiddenAria: '경찰 시야 밖, 해제 카운트다운 중',
-  jailTitle: '감옥 · 출소까지 {time}',
-  jailChat: '채팅은 할 수 있어요',
+  jailTitle: '출소까지 {time}',
   // 알림
   arrested: '체포됨!',
   arrestedSub: '감옥에서 출소를 기다려요',
@@ -36,7 +35,7 @@ export default {
   feedArrest: '체포 →',
   // 순찰 봇·현상금
   patrolName: '순찰 경찰',
-  patrolDesc: '수배자를 쫓는 경찰이에요. 붙잡히면 감옥에 3분 갇혀요',
+  patrolDesc: '수배자를 쫓는 경찰이에요. 붙잡히면 별 수에 따라 1~3분 감옥에 갇혀요',
   patrolDispatched: '순찰 경찰 {n}명이 쫓아와요! 시야 밖으로 숨으세요',
   patrolAria: '순찰 경찰 {n}명 추적 중',
   beingArrested: '붙잡히는 중!',
@@ -67,20 +66,13 @@ export default {
   rulePolice: '경찰서 · 감옥이 있어요',
   districtAria: '{name}에 들어왔어요. {rule}',
   districtKicker: '트렌드 시티 · 구역',
-  // 경찰 시야
-  seen: '경찰이 보고 있어요',
-  seenAria: '경찰 시야 안: 지금 때리면 수배돼요',
   // 구역 이벤트
   event_truck: '은행가에 구슬 수송차!',
   event_truckSub: '닿으면 털어요 · ! 구슬이 쏟아지고 바로 ★3',
-  event_truckEnd: '구슬 수송차가 무사히 떠났어요',
   event_sale: '시장 세일 타임!',
   event_saleSub: '시장에 ? 구슬이 3배',
-  event_saleEnd: '시장 세일이 끝났어요',
   event_live: '방송국 생방송 중!',
   event_liveSub: '방송국 송신탑 전광판에 지금 뜨는 키워드가 5초마다 바뀌어요',
-  event_liveEnd: '생방송이 끝났어요',
-  truckRobbed: '🚚 {name}이(가) 구슬 수송차를 털었어요! ★{stars}',
   truckRobbedMe: '수송차를 털었다!',
   truckRobbedMeSub: '! 구슬을 주워요 · 수배 ★{stars}',
   shuffleSoon: '🔀 {sec}초 뒤 도시 구역이 뒤섞여요 (광장 제외)',

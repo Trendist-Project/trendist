@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { GoogleButton } from './GoogleButton';
+import { Select, type SelectOption } from './Select';
 import { COUNTRIES, getCountry, getLang, setCountry, type Country } from '../country';
 import { t } from '../i18n';
 import { api } from '../api/client';
 
-/** loggedIn: 구글 계정으로 로그인한 상태면 true(구글 버튼을 숨긴다), 확인 중이면 null. admin: 로그인한 계정이 관리자면 true([관리자 페이지] 버튼을 보인다) */
-interface Props { onStart(): void; error: string | null; loggedIn: boolean | null; admin: boolean; onLogout(): void }
+/** loggedIn: 구글 계정으로 로그인한 상태면 true(구글 버튼을 숨긴다), 확인 중이면 null. admin: 로그인한 계정이 관리자면 true([관리자 페이지] 버튼을 보인다). nickname: 이 서버 레벨·닉네임(없으면 "로그인됨") */
+interface Props { onStart(): void; error: string | null; loggedIn: boolean | null; admin: boolean; nickname?: { nickname: string; level: number } | null; onLogout(): void }
 
 /** 배경 원: [왼쪽 %, 위 %, 크기 px, 움직임 경로 1~3, 한 바퀴 초, 시작 지연 초]. 원마다 경로·속도를 달리해 따로 떠다니게 한다. */
 const BUBBLES: [number, number, number, number, number, number][] = [
@@ -47,7 +48,15 @@ function chooseCountry(c: Country) {
   location.reload();
 }
 
-export function MainScreen({ onStart, error, loggedIn, admin, onLogout }: Props) {
+/** 서버(나라) 선택지: 문구 "🇰🇷 한국 서버 · 한국어"를 아이콘(국기)·이름·언어(작은 둘째 줄)로 나눠 보여 준다 */
+function serverOptions(): SelectOption<Country>[] {
+  return COUNTRIES.map((c) => {
+    const text = t(`main.country${c}`), sp = text.indexOf(' '), [name, lang] = text.slice(sp + 1).split(' · ');
+    return { value: c, icon: <span className="server-flag" aria-hidden="true">{text.slice(0, sp)}</span>, label: name, hint: lang };
+  });
+}
+
+export function MainScreen({ onStart, error, loggedIn, admin, nickname, onLogout }: Props) {
   const screenRef = useRef<HTMLElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [trending, setTrending] = useState<string[]>(() => readTrending(getCountry(), true) ?? []);
@@ -116,7 +125,6 @@ export function MainScreen({ onStart, error, loggedIn, admin, onLogout }: Props)
           <img className="main-logo" src="/logo.png" alt="" width={96} height={96} />
           <h1>Trendist</h1>
           <p className="tagline">{t('main.tagline')}</p>
-          <p className="muted">{t('main.intro')}</p>
           {/* 게임 방법: 세 단계와 이동법을 한 상자로 묶어 설명 영역임을 보인다 */}
           <section className="main-howbox" aria-labelledby="main-howbox-title">
           <h2 className="main-howbox-title" id="main-howbox-title">{t('main.howTitle')}</h2>
@@ -136,8 +144,17 @@ export function MainScreen({ onStart, error, loggedIn, admin, onLogout }: Props)
         <div className="main-actions">
         <button className="primary big" onClick={onStart} autoFocus>{t('main.start')}</button>
         {/* 이미 로그인한 계정이면 [시작]과 그 아래 [로그아웃](그 계정으로 이어 가거나 다른 계정으로 바꾼다). 확인하는 동안에도 구글 버튼을 잠깐 띄웠다 숨기지 않게 기다린다 */}
-        {loggedIn === true && admin && <button className="big admin-btn" onClick={() => { location.href = '/admin/'; }}>🛠 {t('main.admin')}</button>}
-        {loggedIn === true && <button className="big logout-btn" onClick={onLogout}>🚪 {t('main.logout')}</button>}
+        {/* 로그인했으면 [시작] 아래에 계정 줄: 왼쪽은 접속 상태, 오른쪽은 계정 동작.
+            중요도 순서대로 모양을 나눈다: [시작](주) > [관리자 페이지](보조, 작은 알약) > [로그아웃](드물게 쓰는 동작이라 테두리 없는 글자 버튼) */}
+        {loggedIn === true && (
+          <div className="main-account">
+            <span className="acc-status" title={t('main.signedInTitle')}>{!nickname && <i className="acc-dot" aria-hidden="true" />}{nickname ? <><span className="acc-lv">{t('main.level', { n: nickname.level })}</span><b className="acc-nick">{nickname.nickname}</b></> : <span className="acc-nick plain">{t('main.signedIn')}</span>}</span>
+            <span className="acc-actions">
+              {admin && <button type="button" className="acc-btn admin-btn" onClick={() => { location.href = '/admin/'; }} aria-label={t('main.admin')} title={t('main.admin')}><span aria-hidden="true">🛠</span><span className="acc-label">{t('main.adminShort')}</span></button>}
+              <button type="button" className="acc-btn logout-btn" onClick={onLogout}>{t('main.logout')}</button>
+            </span>
+          </div>
+        )}
         {loggedIn === false && (<>
           <div className="or-divider" aria-hidden="true"><span>{t('main.or')}</span></div>
           <GoogleButton />
@@ -147,12 +164,10 @@ export function MainScreen({ onStart, error, loggedIn, admin, onLogout }: Props)
         {/* 가이드는 별도 페이지(/guide/)다. 새 탭으로 열어 이 화면을 그대로 둔다 */}
         <a className="main-guide-link" href="/guide/" target="_blank" rel="noopener">📖 {t('main.guide')} <span aria-hidden="true">↗</span></a>
         {/* 서버(나라) 선택: 기본은 브라우저 언어로 정해져 있어 대부분 건드리지 않는다. 눈에 덜 띄게 카드 맨 아래 작은 목록으로 둔다 */}
-        <label className="server-select">
-          <span>{t('main.serverLabel')}</span>
-          <select value={getCountry()} onChange={(e) => chooseCountry(e.target.value as Country)} aria-label={t('main.countryLabel')}>
-            {COUNTRIES.map((c) => (<option key={c} value={c}>{t(`main.country${c}`)}</option>))}
-          </select>
-        </label>
+        <div className="server-select">
+          <Select size="sm" className="server-sel" menuWidth="auto" align="center" aria-label={t('main.countryLabel')}
+                  value={getCountry()} options={serverOptions()} onChange={(c) => chooseCountry(c)} />
+        </div>
         </div>
       </section>
     </main>

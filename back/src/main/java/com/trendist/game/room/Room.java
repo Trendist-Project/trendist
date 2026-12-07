@@ -329,8 +329,6 @@ public class Room {
         /** 경찰 근무가 끝나는 시각(방 시계 초, 0 = 아직 정하지 않음)과 마지막으로 근무가 끝난 시각(교대·경찰로 죽음, 한 번도 안 했으면 -∞) */
         double cityPoliceUntil;
         double cityPoliceEndedAt = Double.NEGATIVE_INFINITY;
-        /** 경찰 화면 안에 있는지(트렌드 시티, 0.5초마다. 시민에게 "보고 있음" 표시) */
-        boolean citySeen;
         /** 봇이 건물에 막혀 거의 못 움직인 시간(초)과 마지막으로 부딪힌 건물(CityMap 번호, 감옥 -2), 돌아가는 중이면 끝 시각과 지점 */
         double cityWallT;
         int cityWallHit = -1;

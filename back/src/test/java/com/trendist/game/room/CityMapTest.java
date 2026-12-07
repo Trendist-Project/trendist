@@ -143,6 +143,22 @@ class CityMapTest {
     }
 
     @Test
+    void noOrbsInsideTheJailCell() {
+        CityTest.Out out = new CityTest.Out();
+        Room r = room(out, Room.CityRules.NONE); // 벽이 없어도 감옥 칸은 막는다
+        r.join(1, "s1", "a", 20, 0, List.of());
+        City c = r.city();
+        double h = r.half(), jx = c.jailCx() * h, jy = c.jailCy() * h;
+        for (int i = 0; i < 200; i++) {
+            double x = jx + (Math.random() * 2 - 1) * City.JAIL_H * h, y = jy + (Math.random() * 2 - 1) * City.JAIL_H * h;
+            assertThat(c.acceptOrb(x, y, h)).isFalse();
+            assertThat(c.inBuilding(x, y, h)).isTrue(); // 이미 있던 구슬도 1초 안에 지운다
+        }
+        assertThat(c.acceptOrb(0, 0, h) || !c.inBuilding(0, 0, h)).isTrue(); // 가운데(광장)는 감옥이 아니다
+        assertThat(c.inBuilding(0, 0, h)).isFalse();
+    }
+
+    @Test
     void hospitalAndResidentialHeal() {
         CityTest.Out out = new CityTest.Out();
         Room r = room(out, Room.CityRules.DEFAULT);

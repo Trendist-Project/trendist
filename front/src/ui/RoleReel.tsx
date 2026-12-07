@@ -68,7 +68,7 @@ export function RoleReel({ role, forced, ms, reason = 'respawn', down = false, o
       <div className={`rr-box${locked ? ' lock' : ''}`}>
         <span className="rr-label">{label}</span>
         <div key={tickKey} className={`rr-item ${shown}${!locked ? ' tick' : ''}`} aria-hidden="true">
-          <span className="rr-ico">{shown === 'police' ? '🚓' : '🧑'}</span>
+          <span className="rr-ico">{shown === 'police' ? '🚓' : '🚶'}</span>
           {t(shown === 'police' ? 'city.cop' : 'city.citizen')}
         </div>
       </div>

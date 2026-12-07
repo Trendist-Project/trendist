@@ -407,6 +407,7 @@ final class City {
     /** 구슬 자리: 건물 속이면 안 되고(벽을 쓸 때), 은행가·시장은 배수만큼 더 잘 받는다(나머지 구역은 1/최대배수 확률로 받는다) */
     boolean acceptOrb(double x, double y, double half) {
         if (!on()) return true;
+        if (inJailCell(x, y, half, Room.ORB_RADIUS)) return false; // 감옥 칸 안에는 구슬이 생기지 않는다(감옥에서는 먹지도 못한다)
         if (walled() && CityMap.inside(layout, x, y, half, Room.ORB_RADIUS)) return false;
         Room.CityRules r = rules();
         double max = Math.max(1, Math.max(r.bankOrb(), r.marketOrb()));
@@ -418,8 +419,10 @@ final class City {
         return w >= max || room.random().nextDouble() < w / max;
     }
 
-    /** 건물 속인지(구슬 정리용, 벽을 쓸 때만) */
-    boolean inBuilding(double x, double y, double half) { return walled() && CityMap.inside(layout, x, y, half, -Room.ORB_RADIUS); }
+    /** 구슬을 둘 수 없는 곳인지: 감옥 칸, 그리고 벽을 쓰면 건물 속(구슬 정리·! 구슬·세일 구슬 자리 고르기) */
+    boolean inBuilding(double x, double y, double half) {
+        return on() && (inJailCell(x, y, half, Room.ORB_RADIUS) || walled() && CityMap.inside(layout, x, y, half, -Room.ORB_RADIUS)); // 감옥 칸도 구슬을 두지 않는 곳이다
+    }
 
     /** 1초당 회복 %: 병원·주택가(감옥은 없음) */
     double healPercent(Room.Member m) {
@@ -463,7 +466,6 @@ final class City {
             m.cityHidden += dt / (inAlley(m) ? Math.max(0.01, tu.alleyClearFactor()) : 1);
             if (m.cityHidden >= m.wanted * tu.clearSecondsPerStar()) clearWanted(m);
         }
-        if (room.tickNo() % 10 == 0) for (Room.Member m : all) if (!m.bot && !m.offline) m.citySeen = !m.police && !m.jailed && m.wanted == 0 && seen(m, watchers); // "보고 있음" 표시(수배자는 깜빡임이 대신한다)
         tickArrests(watchers, now, half, tu);
         tickEvents(now, half);
         tickShuffle(now, half);
@@ -823,12 +825,12 @@ final class City {
         long shiftMs = !m.police ? 0 : tu.policeShiftSeconds() <= 0 ? -1 : m.cityPoliceUntil <= 0 ? Math.round(tu.policeShiftSeconds() * 1000)
                 : Math.max(0, Math.round((m.cityPoliceUntil - now) * 1000));
         if (m.police && shiftHeld.contains(m)) shiftMs = 0; // 교대를 체포 마무리 때문에 미루는 중
-        String key = role(m) + "|" + m.wanted + "|" + m.cityBlink + "|" + (jailMs > 0) + "|" + alley + "|" + m.citySeen;
+        String key = role(m) + "|" + m.wanted + "|" + m.cityBlink + "|" + (jailMs > 0) + "|" + alley;
         boolean timed = (m.cityBlink || m.jailed) && now - m.citySentAt >= 1 - 1e-6;
         if (!force && key.equals(m.citySentKey) && !timed) return;
         m.citySentKey = key;
         m.citySentAt = now;
-        room.tell(m, RoomMessages.cityMe(role(m), m.wanted, m.cityBlink, clearMs, alley, jailMs, shiftMs, m.citySeen));
+        room.tell(m, RoomMessages.cityMe(role(m), m.wanted, m.cityBlink, clearMs, alley, jailMs, shiftMs));
     }
 
     // ------------------------------------------------------------ 수배자 위치(cityWanted, 1초마다)

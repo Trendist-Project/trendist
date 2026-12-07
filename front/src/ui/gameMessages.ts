@@ -376,7 +376,7 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
       if (!m.on) { setCityMe(null); setRoleReel(null); setCityPatrol(0); setCityGrab(null); setCityEvent(null); lastPatrol.delete(sess); lastJail.delete(sess); }
       break;
     case 'cityMe': { // 내 상태: 받은 시각부터 해제·감옥·근무 남은 시간을 내려 센다
-      setCityMe({ role: m.role, wanted: m.wanted, blink: m.blink, clearMs: m.clearMs, alley: m.alley, jailMs: m.jailMs, shiftMs: m.shiftMs ?? -1, seen: !!m.seen, at: performance.now() });
+      setCityMe({ role: m.role, wanted: m.wanted, blink: m.blink, clearMs: m.clearMs, alley: m.alley, jailMs: m.jailMs, shiftMs: m.shiftMs ?? -1, at: performance.now() });
       const prevJail = lastJail.get(sess);
       lastJail.set(sess, m.jailMs);
       if (prevJail !== undefined && prevJail > 0 && m.jailMs <= 0) { showToast(t('city.released')); playSfx('gain'); } // 출소(새 메시지 없이 감옥 시간이 0이 된 것으로 안다)
@@ -403,11 +403,8 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
         if (m.kind === 'live') api.trendingKeywords(getCountry()).then((list) => arena.setCityLiveKeywords(list)).catch(() => {}); // 송신탑 전광판: 그 나라 활성 키워드(서버가 1시간 기억해 모두 같은 목록)
         if ((m.total ?? 0) - (m.left ?? 0) < 1500) { playSfx('boss'); arena.announce(t(`city.event_${m.kind}`), m.kind === 'live' ? '#ff6b86' : '#ffcf4a', t(`city.event_${m.kind}Sub`)); }
       } else {
-        setCityEvent(null);
-        if (m.ended === 'truck' && m.by) {
-          if (m.e === sess.myEntity) { playSfx('gain'); arena.announce(t('city.truckRobbedMe'), '#ffcf4a', t('city.truckRobbedMeSub', { stars: m.stars ?? 3 })); }
-          else showToast(t('city.truckRobbed', { name: m.by, stars: m.stars ?? 3 }));
-        } else if (m.ended) showToast(t(`city.event_${m.ended}End`));
+        setCityEvent(null); // 끝났다는 알림은 띄우지 않는다(카드만 사라진다). 수송차를 턴 본인에게만 결과를 알린다
+        if (m.ended === 'truck' && m.by && m.e === sess.myEntity) { playSfx('gain'); arena.announce(t('city.truckRobbedMe'), '#ffcf4a', t('city.truckRobbedMeSub', { stars: m.stars ?? 3 })); }
       }
       break;
     }

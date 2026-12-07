@@ -25,7 +25,7 @@ interface Props<T extends string | number> {
   /** 목록 폭: trigger는 버튼과 같게, auto는 내용에 맞게(버튼보다 좁지 않게) */
   menuWidth?: 'trigger' | 'auto';
   /** 목록을 버튼의 오른쪽 끝에 맞출지 */
-  align?: 'start' | 'end';
+  align?: 'start' | 'end' | 'center';
   /** 검색 칸. 기본은 항목이 10개를 넘으면 */
   searchable?: boolean;
   emptyText?: string;
@@ -61,7 +61,8 @@ export function Select<T extends string | number>({ value, options, onChange, pl
     const el = btn.current; if (!el) return;
     const r = el.getBoundingClientRect(), below = window.innerHeight - r.bottom - 12, above = r.top - 12;
     const up = below < 200 && above > below, width = Math.max(r.width, menuWidth === 'auto' ? 220 : 0);
-    const left = Math.max(8, Math.min(align === 'end' ? r.right - width : r.left, window.innerWidth - width - 8));
+    const want = align === 'end' ? r.right - width : align === 'center' ? r.left + r.width / 2 - width / 2 : r.left; // center: 버튼 가운데 아래
+    const left = Math.max(8, Math.min(want, window.innerWidth - width - 8));
     setPos(up ? { bottom: window.innerHeight - r.top + GAP, left, width, maxH: Math.min(MAX_H, above) } : { top: r.bottom + GAP, left, width, maxH: Math.min(MAX_H, below) });
   }, [menuWidth, align]);
   useLayoutEffect(() => { if (open) place(); }, [open, place]);

@@ -5,7 +5,7 @@ import type { CityGrabState } from './gameMessages';
 
 /** 내 트렌드 시티 상태(cityMe). at은 받은 시각(performance.now): clearMs·jailMs·shiftMs를 그때부터 내려 센다.
  *  shiftMs: 경찰이면 남은 근무 ms(0은 체포 마무리로 교대 대기, -1은 교대 없음), 시민은 0 */
-export interface CityMeState { role: CityRole; wanted: number; blink: boolean; clearMs: number; alley: boolean; jailMs: number; shiftMs: number; seen?: boolean; at: number }
+export interface CityMeState { role: CityRole; wanted: number; blink: boolean; clearMs: number; alley: boolean; jailMs: number; shiftMs: number; at: number }
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
@@ -71,8 +71,7 @@ export function CityHud({ me, patrol = 0, grab = null, onBottom, docked = false 
     return (
       <div ref={box} className={`city-hud city-jail${docked ? ' docked' : ''}`} role="group" aria-label={t('city.hudAria')}>
         {live}
-        <strong><span aria-hidden="true">🔒 </span>{t('city.jailTitle', { time: mmss(sec) })}</strong>
-        <span className="city-sub">{t('city.jailChat')}</span>
+        <strong>{t('city.jailTitle', { time: mmss(sec) })}</strong>
       </div>
     );
   }
@@ -87,7 +86,7 @@ export function CityHud({ me, patrol = 0, grab = null, onBottom, docked = false 
   return (
     <div ref={box} className={`city-hud${docked ? ' docked' : ''}${police ? ' police' : ' citizen'}${me.blink ? ' hiding' : ''}${grab || (me.blink && n > 0) ? ' stacked' : ''}`} role="group" aria-label={t('city.hudAria')}>
       {live}
-      <span className="city-role"><span aria-hidden="true">{police ? '🚓' : '🧑'}</span> {t(police ? 'city.cop' : 'city.citizen')}</span>
+      <span className="city-role"><span aria-hidden="true">{police ? '🚓' : '🚶'}</span> {t(police ? 'city.cop' : 'city.citizen')}</span>
       {shiftSec >= 0 && (
         <span className="city-sub city-shift"><span aria-hidden="true">⏱ </span>{shiftSec > 0 ? t('city.shiftLeft', { time: mmss(shiftSec) }) : t('city.shiftHold')}</span>
       )}
@@ -101,7 +100,6 @@ export function CityHud({ me, patrol = 0, grab = null, onBottom, docked = false 
           {t('city.hidden', { sec: clearSec })}{me.alley && <b className="city-alley"> · {t('city.alleyFast')}</b>}
         </span>
       )}
-      {!police && n === 0 && me.seen && <span className="city-seen" role="img" aria-label={t('city.seenAria')}><span aria-hidden="true">👁 </span>{t('city.seen')}</span>}
       {chased > 0 && <span className="city-patrol" role="img" aria-label={t('city.patrolAria', { n: chased })}><span aria-hidden="true">🚓×{chased}</span></span>}
       {grab && (
         <span className="city-grab">
@@ -139,7 +137,7 @@ export interface CityEventHud { kind: 'truck' | 'sale' | 'live'; endAt: number }
 
 const EVENT_ICON = { truck: '🚚', sale: '🛒', live: '📺' } as const;
 
-/** 구역 이벤트 카드(직업 칩과 따로, 그 아래): 아이콘·제목·남은 시간 한 줄과 짧은 설명 한 줄. 입력은 막지 않는다 */
+/** 구역 이벤트 카드(직업 칩과 따로, 그 아래): 아이콘·제목·남은 시간 한 줄만. 입력은 막지 않는다 */
 export function CityEventCard({ event }: { event: CityEventHud | null }) {
   const [, tick] = useState(0);
   useEffect(() => {
@@ -155,7 +153,6 @@ export function CityEventCard({ event }: { event: CityEventHud | null }) {
         <b><span aria-hidden="true">{EVENT_ICON[event.kind]} </span>{t(`city.event_${event.kind}`)}</b>
         <span className="city-event-time">{mmss(sec)}</span>
       </span>
-      <span className="city-event-sub">{t(`city.event_${event.kind}Sub`)}</span>
     </div>
   );
 }

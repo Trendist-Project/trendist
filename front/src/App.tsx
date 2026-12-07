@@ -8,7 +8,7 @@ import { NicknameScreen } from './ui/NicknameScreen';
 import { GameScreen } from './ui/GameScreen';
 import { RestoreDialog } from './ui/RestoreDialog';
 import { t, useLang } from './i18n';
-import { getLang } from './country';
+import { getCountry, getLang } from './country';
 
 type Phase = { kind: 'main' } | { kind: 'nickname' } | { kind: 'game'; player: PlayerSummary; guest: boolean; key: number };
 
@@ -36,6 +36,10 @@ export function App() {
   const [account, setAccount] = useState<boolean | null>(null);
   // 로그인한 계정이 관리자인지. 시작 화면의 [관리자 페이지] 버튼은 이때만 보인다(서버 /api/me/admin이 판정)
   const [admin, setAdmin] = useState(false);
+  // 로그인한 계정의 이 서버 레벨·닉네임(시작 화면 계정 줄에 보인다). 이 서버에서 아직 플레이한 적이 없으면 null("로그인됨")
+  const [nickname, setNickname] = useState<{ nickname: string; level: number } | null>(null);
+  // 서버의 마지막 플레이 지역을 바꾸지 않게 나라 없이 묻고, 지금 고른 서버의 플레이어일 때만 쓴다
+  const nickOf = (p: PlayerSummary | null) => (p && p.countryCode === getCountry() ? { nickname: p.nickname, level: p.level } : null);
   const googlePending = useRef(false);
   // 탈퇴한 계정으로 구글 로그인했으면 복구할지 묻는다. 같은 ID 토큰으로 복구를 요청한다(4.1)
   const [restoreToken, setRestoreToken] = useState<{ idToken: string; nonce: string | null } | null>(null);
@@ -80,6 +84,7 @@ export function App() {
         if (result === 'WITHDRAWN') { setRestoreToken({ idToken: r.idToken, nonce: r.nonce }); setAccount(false); return; }
         setAccount(true);
         refreshAdmin();
+        api.me().then((me) => setNickname(nickOf(me.player))).catch(() => setNickname(null));
       })
       .catch((e) => { setError(e instanceof ApiFailure ? e.message : t('app.googleLoginFailed')); setAccount(false); })
       .finally(() => { googlePending.current = false; });
@@ -94,7 +99,7 @@ export function App() {
     setAccount(null);
     // 세션만 이어 보고(새 게스트 행은 만들지 않는다) 게스트가 아닌 계정이면 로그인한 상태로 본다
     resumeSession()
-      .then((ok) => (ok ? api.me().then((me) => !me.guest) : false))
+      .then((ok) => (ok ? api.me().then((me) => { if (!me.guest) setNickname(nickOf(me.player)); return !me.guest; }) : false))
       .catch(() => false)
       .then((v) => { if (alive) { setAccount(v); if (v) refreshAdmin(); else setAdmin(false); } });
     return () => { alive = false; };
@@ -121,6 +126,7 @@ export function App() {
   async function logout() {
     await api.logout().catch(() => { /* 서버에 못 닿아도 화면은 나간다 */ });
     setAdmin(false);
+    setNickname(null);
     setAccount(false); // 메인에서 로그아웃하면 단계가 그대로라 계정 확인이 다시 돌지 않으므로 직접 내린다
     setPhase({ kind: 'main' });
   }
@@ -142,7 +148,7 @@ export function App() {
   switch (phase.kind) {
     case 'main':
       return (<>
-        <MainScreen onStart={start} error={error} loggedIn={account} admin={admin} onLogout={logout} />
+        <MainScreen onStart={start} error={error} loggedIn={account} admin={admin} nickname={nickname} onLogout={logout} />
         {restoreToken && <RestoreDialog onRestore={restore} onCancel={() => setRestoreToken(null)} />}
       </>);
     case 'nickname':

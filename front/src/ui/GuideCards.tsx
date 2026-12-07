@@ -23,7 +23,7 @@ import { useSkills } from './useSkills';
 const ACCENT: Record<string, string> = {
   'getting-started': '#3fb68b', 'score-and-size': '#ff7a90', keywords: '#ffd166', arena: '#7dd3fc', 'icons-and-titles': '#b9a8ff',
   skills: '#ff9d5c', boss: '#ffcf5a', faq: '#5fd3c2', account: '#94a3b8',
-  systems: '#7dd3fc', glossary: '#f3a6d0',
+  systems: '#7dd3fc', glossary: '#f3a6d0', 'trend-city': '#7fb2ff',
 };
 export const accentOf = (code: string) => ACCENT[code] ?? '#3fb68b';
 export const CAT_COLOR: Record<string, string> = { attack: '#ff7a90', defense: '#5fd3c2', utility: '#ffd166', cc: '#b9a8ff' };

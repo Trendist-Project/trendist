@@ -76,7 +76,7 @@ export type CityDistrict = 'residential' | 'bank' | 'broadcast' | 'police' | 'pl
 /** 트렌드 시티 메시지. city가 꺼진 방에서는 하나도 오지 않는다 */
 export type CityMessage =
   | { type: 'city'; on: boolean; grid?: CityDistrict[][]; jail?: [number, number, number]; walls?: [string, number, number, number, number][]; rules?: Record<string, number> } // 구역 레이아웃 켜짐/꺼짐. jail = [cx, cy, h], walls = 건물 [종류, x0, y0, x1, y1](모두 half에 대한 비율, 벽을 안 쓰면 빈 목록), rules = 구역 효과 수치(병원·주택가 회복 %, 은행가·시장 구슬 배수, 방송국·번화가 시야 배수, 뒷골목 해제 비율)
-  | { type: 'cityMe'; role: CityRole; wanted: number; blink: boolean; clearMs: number; alley: boolean; jailMs: number; shiftMs?: number; seen?: boolean } // 내 상태(★1 포함 진짜 별 수, 해제·감옥 남은 ms). shiftMs: 경찰이면 남은 근무 ms(0은 체포 마무리로 교대 대기, -1은 교대 없음), 시민은 0. seen: 수배 없는 시민이 경찰 화면 안(건물에 가리지 않음)
+  | { type: 'cityMe'; role: CityRole; wanted: number; blink: boolean; clearMs: number; alley: boolean; jailMs: number; shiftMs?: number } // 내 상태(★1 포함 진짜 별 수, 해제·감옥 남은 ms). shiftMs: 경찰이면 남은 근무 ms(0은 체포 마무리로 교대 대기, -1은 교대 없음), 시민은 0.
   | { type: 'cityRole'; role: CityRole; forced: boolean; ms: number; reason?: 'respawn' | 'shift' | 'call'; down?: boolean } // 직업 배정(연출 길이 ms). reason: 리스폰 추첨·근무 교대·경찰 호출(없으면 respawn), down: 경찰로 쓰러져 시민으로 돌아옴
   | { type: 'cityWanted'; list: [number, number, number, number, number][] } // 미니맵 수배자: [원 번호, x, y, 별, 현상금]
   | { type: 'cityArrest'; e: number; by: number; state: 'start' | 'cancel' | 'done'; ms: number } // 체포 진행(ms는 start에서만)
