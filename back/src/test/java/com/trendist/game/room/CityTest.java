@@ -202,6 +202,30 @@ class CityTest {
     }
 
     @Test
+    void botsGetStarsOnlyForHittingOtherBots() {
+        Out out = new Out();
+        Room r = new Room(1, RoomTest.withBots(10), out);
+        r.setZoneTuning(RoomTest.NO_RANDOM_ZONES);
+        r.setCityTuning(Room.CityTuning.on());
+        Room.Member h = r.join(1, "s1", "h", 20, 300, List.of());
+        for (int i = 0; i < 20 * 12; i++) r.tick();
+        Room.Member p = r.join(2, "s2", "p", 20, 300, List.of());
+        List<Room.Member> bots = r.members().stream().filter(m -> m.bot && !m.cityPatrol).toList();
+        assertThat(bots).hasSizeGreaterThanOrEqualTo(2);
+        Room.Member b1 = bots.get(0), b2 = bots.get(1);
+        b1.police = false; b2.police = false; b1.wanted = 0;
+        p.police = true;
+        r.setView(p, 300, 300);
+        p.x = 600; p.y = 200; b1.x = 800; b1.y = 0; h.x = 900; h.y = 0; b2.x = 900; b2.y = 50;
+        r.city().onAssault(b1, h);
+        assertThat(b1.wanted).isZero();     // 봇이 사람을 때려서는 수배되지 않는다
+        r.city().onAssault(b1, b2);
+        assertThat(b1.wanted).isEqualTo(1); // 경찰이 보는 앞에서 봇끼리 싸우면 ★1
+        r.city().onKill(b1, b2);
+        assertThat(b1.wanted).isEqualTo(2);
+    }
+
+    @Test
     void killsRaiseStars() {
         Out out = new Out();
         Room r = cityRoom(out);

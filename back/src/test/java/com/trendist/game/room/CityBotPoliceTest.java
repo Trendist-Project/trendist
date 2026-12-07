@@ -80,7 +80,6 @@ class CityBotPoliceTest {
             sum += all.stream().filter(m -> m.police).count() / (double) all.size();
         }
         assertThat(sum / rounds).isBetween(0.1, 0.3);
-        assertThat(r.members()).allMatch(m -> m.wanted == 0 || !m.bot); // 봇은 수배되지 않는다
 
         // botPolice 0이면 봇은 항상 시민이다(있던 경찰 봇도 시민으로)
         r.setCityTuning(tune(0.2, false, 900, 0, 0, 300, 10));

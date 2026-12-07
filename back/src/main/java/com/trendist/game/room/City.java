@@ -270,21 +270,22 @@ final class City {
     /** 경찰(사람·봇·순찰 봇)이 낀 쌍: 충돌이 없다(통과). 체포는 tick이 접촉 시간으로 따로 본다 */
     boolean policePair(Room.Member a, Room.Member b) { return on() && (a.police || b.police); }
 
-    /** 수배를 받을 수 있는 원: 방에 있는 사람 시민이고 감옥에 있지 않다 */
-    private boolean eligible(Room.Member m) {
-        return m != null && !m.bot && !m.police && !m.jailed && !m.dead && room.inRoom(m);
+    /** 수배를 받을 수 있는 원: 방에 있는 시민이고 감옥에 있지 않다. 봇은 봇(순찰 봇 제외)을 때렸을 때만 받는다 */
+    private boolean eligible(Room.Member m, Room.Member victim) {
+        if (m == null || m.police || m.cityPatrol || m.jailed || m.dead || !room.inRoom(m)) return false;
+        return !m.bot || victim.bot && !victim.cityPatrol;
     }
 
     /** attacker가 victim을 때렸다(몸싸움에서 이김·스킬 명중, 죽이지 않음) */
     void onAssault(Room.Member attacker, Room.Member victim) {
-        if (!on() || victim == null || attacker == victim || !eligible(attacker)) return;
+        if (!on() || victim == null || attacker == victim || !eligible(attacker, victim)) return;
         if (victim.police && !victim.cityPatrol) raise(attacker, Math.max(attacker.wanted + 1, 2));     // 경찰(사람·경찰 봇)을 때림: 목격과 관계없이 최소 ★2
         else if (attacker.wanted > 0 || seen(attacker)) raise(attacker, attacker.wanted + 1);           // 시민·봇을 때림: 목격됐거나 이미 수배 중일 때만
     }
 
     /** killer가 victim을 처치했다(Room.die) */
     void onKill(Room.Member killer, Room.Member victim) {
-        if (!on() || victim == null || killer == victim || !eligible(killer)) return;
+        if (!on() || victim == null || killer == victim || !eligible(killer, victim)) return;
         if (victim.police && !victim.cityPatrol) raise(killer, Math.max(killer.wanted + 2, 3));
         else if (killer.wanted > 0 || seen(killer)) raise(killer, Math.max(killer.wanted + 1, 2));
     }
@@ -642,14 +643,14 @@ final class City {
 
     // ------------------------------------------------------------ 순찰 봇
 
-    /** 이 수배자에게 붙어야 할 순찰 봇 수. 방에 있는 사람이고 죽거나 끊기거나 감옥에 있지 않아야 쫓는다 */
+    /** 이 수배자에게 붙어야 할 순찰 봇 수. 방에 있는 원(사람·봇)이고 죽거나 끊기거나 감옥에 있지 않아야 쫓는다 */
     private int patrolsNeeded(Room.Member w, Room.CityTuning tu) {
         if (!chaseable(w)) return 0;
         return w.wanted >= 5 ? tu.patrolAt5() : w.wanted >= 3 ? tu.patrolAt3() : 0;
     }
 
     private boolean chaseable(Room.Member w) {
-        return w != null && !w.bot && w.wanted > 0 && !w.jailed && !w.dead && !w.offline && room.inRoom(w);
+        return w != null && w.wanted > 0 && !w.jailed && !w.dead && !w.offline && room.inRoom(w);
     }
 
     /**
@@ -956,7 +957,7 @@ final class City {
         double[] p = truckAt(truckPath(layout), (now - eventStart) / (eventEnd - eventStart));
         double x = p[0] * half, y = p[1] * half;
         for (Room.Member m : room.members()) {
-            if (!eligible(m) || m.offline) continue;
+            if (m.bot || !eligible(m, m) || m.offline) continue; // 수송차는 사람 시민만 턴다
             if (Math.hypot(m.x - x, m.y - y) > TRUCK_R + m.displayRadius) continue;
             truckGone = true;
             raise(m, Math.max(m.wanted, ev.robStars()));

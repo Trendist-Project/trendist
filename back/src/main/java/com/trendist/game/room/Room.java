@@ -2607,6 +2607,7 @@ public class Room {
             if (!b.bot) continue;
             if (city.steerAround(b)) continue; // 트렌드 시티: 건물에 막혀 돌아가는 중
             if (b.cityPatrol) { city.thinkPatrol(b, half); continue; } // 순찰 봇은 수배자만 쫓는다(트렌드 시티)
+            if (b.jailed) continue; // 감옥에 갇힌 봇(봇끼리 싸워 수배됐다 잡혔다)은 출소까지 가만히 있는다
             if (clockSeconds >= b.botNextPlusAt) botLife(b, tu);
             if (b.police && city.on() && city.thinkBotPolice(b, half)) continue; // 경찰 봇: 시야 안의 수배자를 쫓았다(없으면 구슬 줍기·돌아다니기)
             if (clockSeconds < b.botThinkAt) continue;
