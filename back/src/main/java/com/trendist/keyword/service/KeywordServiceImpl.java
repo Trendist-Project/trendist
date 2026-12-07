@@ -831,7 +831,43 @@ public class KeywordServiceImpl implements KeywordService {
         if (percent >= 100) return loseAll(playerId);
         Player p = players.findByIdForUpdate(playerId).orElse(null);
         if (p == null || p.getHoldCount() == 0 || percent <= 0) return Optional.empty();
+        return losePart(p, percent, Instant.now(clock)).map(Part::all);
+    }
+
+    @Override
+    @Transactional
+    public Optional<TakenFraction> takeFraction(long loserId, long winnerId, int percent) {
+        // 두 플레이어 행을 번호 순서로 잠근다(stealRandom과 같다). 그다음 키워드(플레이어 → 키워드 순서)
+        Player first = players.findByIdForUpdate(Math.min(loserId, winnerId)).orElse(null);
+        Player second = players.findByIdForUpdate(Math.max(loserId, winnerId)).orElse(null);
+        if (first == null || second == null || loserId == winnerId || percent <= 0) return Optional.empty();
+        Player loser = first.getId() == loserId ? first : second, winner = loser == first ? second : first;
+        if (loser.getHoldCount() == 0) return Optional.empty();
         Instant now = Instant.now(clock);
+        Optional<Part> part = losePart(loser, percent, now);
+        if (part.isEmpty()) return Optional.empty();
+        if (!loser.getCountry().getId().equals(winner.getCountry().getId())) return Optional.of(new TakenFraction(part.get().all(), List.of(), 0, 0));
+        List<Keyword> got = new ArrayList<>();
+        long gained = 0;
+        int added = 0;
+        for (Long id : part.get().ids()) {
+            Keyword k = keywords.findByIdForUpdate(id).orElse(null);
+            if (k == null) continue;
+            Optional<PlayerKeyword> holding = covering(winnerId, id, now); // 합성 키워드로 가진 것도 이미 가진 것(4.44)
+            if (holding.isPresent()) renewHolding(holding.get(), now);
+            else { gained += addHolding(winner, k, holdings.findByPlayerIdAndKeywordId(winnerId, id), now).gained(); added++; }
+            got.add(k);
+        }
+        got.sort(java.util.Comparator.comparingLong(Keyword::getTrendValue).reversed()); // 결과 카드는 첫 키워드(유행도 가장 높은 것)를 보여 준다
+        return Optional.of(new TakenFraction(part.get().all(), got.stream().map(Keyword::getText).toList(), added, gained));
+    }
+
+    /** 일부 잃기에서 잃은 구성 원본 번호와 그 결과 */
+    private record Part(List<Long> ids, LostAll all) {}
+
+    /** loseFraction·takeFraction 공통: p(잠근 행)가 구성 원본 max(1, 원본 수 × percent%의 내림)개를 무작위로 잃는다 */
+    private Optional<Part> losePart(Player p, int percent, Instant now) {
+        long playerId = p.getId();
         List<PlayerKeyword> candidates = holdings.findLosableByPlayer(playerId, now, codes.keywordStateId(CodeTables.KW_BANNED));
         if (candidates.isEmpty()) return Optional.empty();
         List<Long> originals = new ArrayList<>();
@@ -839,9 +875,9 @@ public class KeywordServiceImpl implements KeywordService {
             if (pk.getKeyword().isMerged()) originals.addAll(partIdsOf(pk.getKeyword().getId()));
             else originals.add(pk.getKeyword().getId());
         }
-        int count = Math.max(1, originals.size() * percent / 100); // 내림, 최소 1개(정수 계산이라 소수점이 생기지 않는다)
+        int count = Math.max(1, originals.size() * Math.min(percent, 100) / 100); // 내림, 최소 1개(정수 계산이라 소수점이 생기지 않는다)
         java.util.Collections.shuffle(originals, ThreadLocalRandom.current());
-        List<Long> lost = originals.subList(0, Math.min(count, originals.size()));
+        List<Long> lost = List.copyOf(originals.subList(0, Math.min(count, originals.size())));
         p.incLose(); // 칭호(4.10): 한 번 부딪혀 잃은 것이므로 한 번으로 센다
         activity.add(p.getCountry().getId(), com.trendist.stats.support.ActivityCounter.Kind.COLLISION);
         long score = 0;
@@ -869,7 +905,7 @@ public class KeywordServiceImpl implements KeywordService {
             if (isState(original, CodeTables.KW_ACTIVE)) activeCount++;
             score += loseOriginal(p, id, now);
         }
-        return Optional.of(new LostAll(lost.size(), activeCount, score));
+        return Optional.of(new Part(lost, new LostAll(lost.size(), activeCount, score)));
     }
 
     /** 구성 원본 하나를 잃는다: 일반 키워드면 그 행을 지우고, 합성 키워드 안에 있으면 그 원본만 뺀다. 내 유행도가 실제로 줄어든 점수를 돌려준다. */

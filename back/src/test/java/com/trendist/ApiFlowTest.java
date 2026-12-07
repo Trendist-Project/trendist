@@ -309,6 +309,26 @@ class ApiFlowTest {
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + t)).andExpect(jsonPath("$.player.holdCount").value(0));
     }
 
+    @Test
+    void takeFractionGivesTheLostKeywordsToTheWinner() throws Exception {
+        // 트렌드 시티 체포(4.46): 수배자가 잃은 키워드를 체포한 경찰이 모두 가져간다
+        String tt = player("압수당함"), tp = player("압수함");
+        long thief = playerIdOf(tt), police = playerIdOf(tp);
+        keywordService.applyExternalTitles("KR", DataSource.GOOGLE, List.of("압수하나", "압수둘", "압수셋", "압수넷", "압수다섯", "압수여섯"));
+        for (int i = 0; i < 6; i++) assertThat(keywordService.openPrizeOrb(thief).status()).isEqualTo("GAINED");
+        var taken = keywordService.takeFraction(thief, police, 33).orElseThrow();
+        assertThat(taken.lost().count()).isPositive();
+        assertThat(taken.lost().count()).isEqualTo(1);    // 6 × 33% = 1.98 → 내림 1개
+        assertThat(taken.texts()).hasSize(1);
+        assertThat(taken.added()).isEqualTo(1);
+        assertThat(taken.gained()).isPositive();
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + tt)).andExpect(jsonPath("$.player.holdCount").value(5));
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + tp)).andExpect(jsonPath("$.player.holdCount").value(1));
+        assertThat(keywordService.takeFraction(thief, police, 50).orElseThrow().texts()).hasSize(2); // 5 × 50% = 2
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + tp)).andExpect(jsonPath("$.player.holdCount").value(3));
+        assertThat(keywordService.takeFraction(police, police, 50)).isEmpty();
+    }
+
     private long playerIdOf(String token) throws Exception {
         return ((Number) JsonPath.read(mvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
                 .andReturn().getResponse().getContentAsString(), "$.player.id")).longValue();

@@ -80,7 +80,7 @@ export type CityMessage =
   | { type: 'cityRole'; role: CityRole; forced: boolean; ms: number; reason?: 'respawn' | 'shift' | 'call'; down?: boolean } // 직업 배정(연출 길이 ms). reason: 리스폰 추첨·근무 교대·경찰 호출(없으면 respawn), down: 경찰로 쓰러져 시민으로 돌아옴
   | { type: 'cityWanted'; list: [number, number, number, number, number][] } // 미니맵 수배자: [원 번호, x, y, 별, 현상금]
   | { type: 'cityArrest'; e: number; by: number; state: 'start' | 'cancel' | 'done'; ms: number } // 체포 진행(ms는 start에서만)
-  | { type: 'cityReward'; target: string; stars: number; exp: number; keywords: string[] } // 체포 보상(경찰 본인)
+  | { type: 'cityReward'; target: string; stars: number; exp: number; keywords: string[]; taken?: string[]; takenGained?: number; takenAdded?: number } // 체포 보상(경찰 본인), taken은 범죄자에게서 가져온 키워드(유행도 높은 순)
   | { type: 'cityPatrol'; n: number } // 나(수배자)를 쫓는 순찰 봇 수가 바뀜(0이면 추적 끝)
   | { type: 'cityBounty'; e: number; nickname: string; stars: number; bounty: number } // 현상금(★4 도달, ★5 오름) 방 전체 알림
   | { type: 'cityShuffle'; in: number } // 구역 섞기: in ms 뒤(0이면 지금 섞였다, 새 배치는 city로)

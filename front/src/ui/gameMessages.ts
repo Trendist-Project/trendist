@@ -419,6 +419,10 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
       break;
     case 'cityReward':
       playSfx('gain');
+      if (m.taken?.length) { // 범죄자에게서 가져온 키워드: 빼앗기와 같은 결과 카드(가장 높은 키워드 하나 + 외 N개)
+        showReveal({ type: 'orbResult', status: m.takenAdded ? 'GAINED' : 'RENEWED', text: m.taken[0], gained: m.takenGained, kind: 'STEAL', who: m.target, more: m.taken.length - 1 });
+        if (m.takenGained) arena.floatText(`+${m.takenGained}`);
+      }
       showToast(t('city.reward', { target: m.target, stars: m.stars, exp: m.exp, n: m.keywords.length }));
       setRefreshKey((k) => k + 1);
       break;

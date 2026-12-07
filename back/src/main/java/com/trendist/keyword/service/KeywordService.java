@@ -73,6 +73,15 @@ public interface KeywordService {
      */
     Optional<LostAll> loseFraction(long playerId, int percent);
 
+    /** 일부 빼앗기의 결과: 진 사람이 잃은 것(lost), 이긴 사람이 받은 키워드 글자(유행도 높은 순, 이미 가진 것은 남은 시간만 갱신, 그것도 포함), 그중 새로 들어간 수, 이긴 사람 유행도가 늘어난 양 */
+    record TakenFraction(LostAll lost, List<String> texts, int added, long gained) {}
+
+    /**
+     * 트렌드 시티 체포(4.46): loseFraction과 같은 규칙으로 진 사람이 잃은 구성 원본을 이긴 사람이 모두 가져간다(일반 키워드로, 이미 가졌으면 남은 시간만 24시간으로).
+     * 나라가 다르면 잃기만 하고 아무도 받지 않는다. 잃은 것이 없으면 빈 값.
+     */
+    Optional<TakenFraction> takeFraction(long loserId, long winnerId, int percent);
+
     /**
      * 빼앗긴 키워드(4.3). result: ADDED(이긴 사람 보관함에 새로 들어감) / RENEWED(이미 가진 키워드라 남은 시간만 24시간으로).
      * gained는 이긴 사람 유행도가 늘어난 양, expiresAt은 이긴 사람 보관함에서 사라지는 시각.

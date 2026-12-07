@@ -616,8 +616,8 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
     }
 
     /**
-     * 트렌드 시티 체포(틱 밖): 수배자는 가진 키워드의 city_arrest_lose_percent%를 잃고(아무도 가져가지 않고 ! 구슬도 떨어뜨리지 않는다, lost cause=arrest),
-     * 경찰은 EXP와 별 수 × 현상금만큼 🔥 키워드를 받아 cityReward로 알린다. 체포한 쪽이 순찰 봇이면 잃기만 한다(보상·cityReward 없음).
+     * 트렌드 시티 체포(틱 밖): 수배자는 가진 키워드의 city_arrest_lose_percent%를 잃고(! 구슬은 떨어뜨리지 않는다, lost cause=arrest) 체포한 경찰이 그 키워드를 모두 가져간다.
+     * 경찰은 EXP와 별 수 × 현상금만큼 🔥 키워드도 받아 cityReward로 알린다(가져온 키워드는 taken, 유행도 높은 순. 화면은 빼앗기와 같은 결과 카드로 보여 준다). 체포한 쪽이 순찰 봇·경찰 봇이면 잃기만 한다(보상·cityReward 없음).
      */
     @Override
     public void cityArrested(Room room, Room.Member police, Room.Member wanted, int stars) {
@@ -627,11 +627,16 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
         boolean thiefBot = wanted.bot;
         db("cityArrested", () -> {
             int losePercent = settings.getInt(SettingKeys.CITY_ARREST_LOSE_PERCENT);
+            java.util.List<String> taken = new java.util.ArrayList<>();
+            long[] takenGained = {0, 0}; // 늘어난 유행도, 새로 들어간 수
             if (losePercent > 0 && !thiefBot) { // 봇은 DB 키워드가 없다
                 try {
-                    keywordService.loseFraction(thiefId, losePercent).ifPresent(lost -> room.submit(r -> {
+                    var lost = police.bot
+                            ? keywordService.loseFraction(thiefId, losePercent) // 봇 경찰은 DB 보관함이 없어 잃기만 한다
+                            : keywordService.takeFraction(thiefId, policeId, losePercent).map(tk -> { taken.addAll(tk.texts()); takenGained[0] = tk.gained(); takenGained[1] = tk.added(); return tk.lost(); });
+                    lost.ifPresent(l -> room.submit(r -> {
                         Room.Member m = r.byPlayer(thiefId);
-                        if (m != null) sendText(m, LossMessages.lost(KeywordLoss.Cause.ARREST, policeName, lost.count(), lost.score(), null));
+                        if (m != null) sendText(m, LossMessages.lost(KeywordLoss.Cause.ARREST, policeName, l.count(), l.score(), null));
                     }));
                 } catch (RuntimeException e) {
                     log.warn("city arrest keyword loss failed for player {}", thiefId, e);
@@ -646,7 +651,7 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
                     if (("GAINED".equals(r.status()) || "RENEWED".equals(r.status())) && r.text() != null) texts.add(r.text());
                 }
                 Map<String, Object> msg = new HashMap<>();
-                msg.put("type", "cityReward"); msg.put("target", thiefName); msg.put("stars", stars); msg.put("exp", gotExp); msg.put("keywords", texts);
+                msg.put("type", "cityReward"); msg.put("target", thiefName); msg.put("stars", stars); msg.put("exp", gotExp); msg.put("keywords", texts); msg.put("taken", taken); msg.put("takenGained", takenGained[0]); msg.put("takenAdded", takenGained[1]);
                 room.submit(r -> { Room.Member m = r.byPlayer(policeId); if (m != null) sendText(m, msg); });
             } catch (RuntimeException e) {
                 log.warn("city arrest reward failed for player {}", policeId, e);
