@@ -1062,4 +1062,3 @@ final class City {
     /** 테스트용: 그 플레이어의 출소 시각(없으면 null) */
     Double jailUntilOf(long playerId) { return jailUntil.get(playerId); }
 }
-// 배포 다시 실행용 주석

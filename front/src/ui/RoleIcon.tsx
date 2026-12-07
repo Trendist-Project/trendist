@@ -28,4 +28,3 @@ export function RoleIcon({ role, size = '1.15em' }: { role: RoleIconKind; size?:
     </svg>
   );
 }
-// 배포 다시 실행용 주석
