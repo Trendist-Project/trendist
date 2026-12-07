@@ -29,7 +29,7 @@ import { SkillWindow } from './SkillWindow';
 import { BottomBar } from './BottomBar';
 import { WheelModal } from './WheelModal';
 import { successToast } from './toast';
-import { loadSideHidden, saveSideHidden, loadSideWidth, loadSideHeight, loadMinimapPref, saveMinimapPref, loadLeaderboardPref, saveLeaderboardPref, loadChatView, saveChatView, loadHelpPref, saveHelpPref, loadRevealPref, saveRevealPref, saveSideSize, applySideVars, type ChatView } from './gamePrefs';
+import { loadSideHidden, saveSideHidden, loadSideWidth, loadSideHeight, loadMinimapPref, saveMinimapPref, loadLeaderboardPref, saveLeaderboardPref, loadChatView, saveChatView, loadHelpPref, saveHelpPref, loadRevealPref, loadDistrictCardPref, saveDistrictCardPref, saveRevealPref, saveSideSize, applySideVars, type ChatView } from './gamePrefs';
 import { startUiSync } from './uiSync';
 import { LayersProvider, useLayer } from './layers';
 import { useMultiTouchClicks } from './touchPress';
@@ -206,6 +206,10 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const [roleReel, setRoleReel] = useState<RoleReelState | null>(null); // 리스폰 직업 추첨 연출
   const [districtBanner, setDistrictBanner] = useState<{ key: number; d: CityDistrict; rule: string } | null>(null); // 구역 이름 띠(트렌드 시티)
   const clearDistrictBanner = useCallback(() => setDistrictBanner(null), []);
+  // 구역 카드를 띄울지(트렌드 시티가 켜진 동안 툴바·메뉴에서 켜고 끈다)
+  const [showDistrictCard, setShowDistrictCard] = useState(loadDistrictCardPref);
+  const districtCardRef = useRef(showDistrictCard);
+  useEffect(() => { districtCardRef.current = showDistrictCard; saveDistrictCardPref(showDistrictCard); if (!showDistrictCard) setDistrictBanner(null); }, [showDistrictCard]);
   const [cityPatrol, setCityPatrol] = useState(0); // 나를 쫓는 순찰 봇 수(트렌드 시티)
   const [cityEvent, setCityEvent] = useState<CityEventHud | null>(null); // 진행 중인 구역 이벤트(트렌드 시티)
   const [cityGrab, setCityGrab] = useState<CityGrabState | null>(null); // 내가 붙잡히는 중인 체포 진행
@@ -296,7 +300,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
     // 서버 방에 들어간 뒤(welcome)부터 끊길 때까지만 ready. 메시지 처리(gameMessages)와 입력이 함께 쓴다
     const sess: GameSession = { ready: false, myEntity: -1, resyncDir: () => {} };
     arena.onView = (hw, hh) => { if (sess.ready) conn.send({ type: 'view', hw, hh }); }; // 관심 영역 전송: 내 화면 둘레의 원만 받는다
-    arena.onCityDistrict = (d, rules) => setDistrictBanner({ key: performance.now(), d, rule: districtRule(d, rules) }); // 구역에 들어가면 이름 띠
+    arena.onCityDistrict = (d, rules) => { if (districtCardRef.current) setDistrictBanner({ key: performance.now(), d, rule: districtRule(d, rules) }); }; // 구역에 들어가면 구역 카드(끈 동안은 띄우지 않는다)
     const toLine = (m: ChatMessage): ChatLine => ({ id: m.id, e: m.e, nickname: m.nickname, text: m.text, at: m.at, mine: m.e === sess.myEntity });
     // 끌려오거나 스턴인 동안의 스킬 버튼 잠금: 끝나는 시각을 들고 있다가 시간이 지나면(조금 여유를 두고) 푼다
     const skillLock: SkillLock = {
@@ -569,6 +573,10 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
                     title={t('gamescreen.minimapTitle')}>🗺 <span className="tool-label">{t('gamescreen.minimap')}</span> </button>
             <button className="reveal-toggle" aria-label={t('gamescreen.reveal')} aria-pressed={showRevealOn} onClick={() => setShowRevealOn((v) => !v)}
                     title={t('gamescreen.revealTitle')}>🔔 <span className="tool-label">{t('gamescreen.reveal')}</span> </button>
+            {cityMe && (
+              <button className="district-toggle" aria-label={t('city.districtCardToggle')} aria-pressed={showDistrictCard} onClick={() => setShowDistrictCard((v) => !v)}
+                      title={t('city.districtCardTitle')}>🏙️ <span className="tool-label">{t('city.districtCardToggle')}</span> </button>
+            )}
             <button className="leaderboard-toggle" aria-label={t('gamescreen.leaderboard')} aria-pressed={showLeaderboard} onClick={() => setShowLeaderboard((v) => !v)}
                     title={t('gamescreen.leaderboardTitle')}>🏆 <span className="tool-label">{t('gamescreen.leaderboard')}</span> </button>
             <button className="chat-toggle" aria-label={t('gamescreen.chat')} aria-pressed={chatView !== 'off'} onClick={() => setChatView((v) => (v === 'off' ? 'open' : 'off'))}
@@ -606,6 +614,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
               {([
                 ['🗺', t('gamescreen.minimap'), showMinimap, () => setShowMinimap((v) => !v)],
                 ['🔔', t('gamescreen.reveal'), showRevealOn, () => setShowRevealOn((v) => !v)],
+                ...(cityMe ? [['🏙️', t('city.districtCardToggle'), showDistrictCard, () => setShowDistrictCard((v) => !v)] as const] : []),
                 ['🏆', t('gamescreen.leaderboard'), showLeaderboard, () => setShowLeaderboard((v) => !v)],
                 ['💬', t('gamescreen.chat'), chatView !== 'off', () => setChatView((v) => (v === 'off' ? 'open' : 'off'))],
                 ['❔', t('gamescreen.help'), showHelp, () => setShowHelp((v) => !v)],

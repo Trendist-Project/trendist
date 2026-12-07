@@ -71,7 +71,7 @@ export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook,
     const set = () => host.style.setProperty('--bar-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
     set();
     const ro = new ResizeObserver(set);
-    ro.observe(el);
+    ro.observe(el, { box: 'border-box' }); // 테두리·여백까지: 체력 막대가 생기며 아래 여백만 늘어도 다시 잰다(기본 content-box는 놓친다)
     return () => { ro.disconnect(); host.style.removeProperty('--bar-h'); };
   }, []);
   const pct = me.nextLevelExp > 0 ? Math.min(100, Math.round((me.exp / me.nextLevelExp) * 100)) : 100;

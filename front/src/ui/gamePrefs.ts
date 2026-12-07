@@ -37,6 +37,15 @@ export function saveRevealPref(on: boolean) {
   try { localStorage.setItem(REVEAL_KEY, on ? '1' : '0'); } catch { /* 무시 */ }
 }
 
+/** 트렌드 시티 구역 카드(다른 구역에 들어가면 뜨는 이름·효과 카드) 표시 여부. 기본값은 켜짐. 이 브라우저에만 기억한다. */
+const DISTRICT_CARD_KEY = 'trendist.districtCard';
+export function loadDistrictCardPref() {
+  try { return localStorage.getItem(DISTRICT_CARD_KEY) !== '0'; } catch { return true; }
+}
+export function saveDistrictCardPref(on: boolean) {
+  try { localStorage.setItem(DISTRICT_CARD_KEY, on ? '1' : '0'); } catch { /* 무시 */ }
+}
+
 /** 리더보드 켜짐 여부도 이 브라우저에만 기억한다. 기본값은 켜짐, 모바일은 화면을 가리지 않게 꺼짐. */
 const LEADERBOARD_KEY = 'trendist.leaderboard';
 export function loadLeaderboardPref() {

@@ -66,6 +66,8 @@ export default {
   rulePolice: '경찰서 · 감옥이 있어요',
   districtAria: '{name}에 들어왔어요. {rule}',
   districtKicker: '트렌드 시티 · 구역',
+  districtCardToggle: '구역 카드',
+  districtCardTitle: '다른 구역에 들어갈 때 구역 이름·효과 카드 보이기',
   // 구역 이벤트
   event_truck: '은행가에 구슬 수송차!',
   event_truckSub: '닿으면 털어요 · ! 구슬이 쏟아지고 바로 ★3',

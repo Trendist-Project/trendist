@@ -59,6 +59,8 @@ export default {
   rulePolice: 'Police HQ · the jail is here',
   districtAria: 'Entered {name}. {rule}',
   districtKicker: 'Trend City · District',
+  districtCardToggle: 'District card',
+  districtCardTitle: 'Show the district name and effect card when you enter a district',
   event_truck: 'Orb truck in the Bank district!',
   event_truckSub: 'Touch it to rob · ! orbs spill out, instant ★3',
   event_sale: 'Market sale time!',
