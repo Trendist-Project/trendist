@@ -403,14 +403,14 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
     layer.front();
   }, [openRequest]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 모바일·가로 모드 폰의 시트: 열려 있을 때 시트 밖을 누르면(아레나·조이스틱 포함) 저절로 닫는다. 위쪽의 [🔍][📦] 버튼은 탭만 바꾸므로 제외한다
+  // 모바일·가로 모드 폰의 시트: 열려 있을 때 시트 밖을 누르면(아레나·조이스틱 포함) 저절로 닫는다. 위쪽 [📦] 버튼·아래 묶음의 📦은 탭만 바꾸므로 제외한다
   useEffect(() => {
     if (!expanded) return;
     const compact = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse)');
     const onDown = (e: PointerEvent) => {
       if (!compact.matches) return; // PC의 오른쪽 패널은 늘 열려 있다
       const el = e.target instanceof Element ? e.target : null;
-      // 시트 안, 위쪽 [🔍][📦] 버튼, 그리고 창(키워드 상세·신고 등)을 누르는 것은 밖으로 치지 않는다: 시트에서 연 키워드 상세를 닫으면 시트는 그대로 남아 있어야 한다
+      // 시트 안, 위쪽 [📦] 버튼·아래 묶음의 📦, 그리고 창(키워드 상세·신고 등)을 누르는 것은 밖으로 치지 않는다: 시트에서 연 키워드 상세를 닫으면 시트는 그대로 남아 있어야 한다
       if (!el || sideRef.current?.contains(el) || el.closest('.side-toggle, .bb-inventory, .modal-backdrop, .title-alert')) return;
       setExpanded(false);
     };

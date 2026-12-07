@@ -579,12 +579,11 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
                     onClick={() => setShowHelp((v) => !v)} title={showHelp ? t('gamescreen.helpClose') : t('gamescreen.helpOpen')}
                     aria-label={showHelp ? t('gamescreen.helpClose') : t('gamescreen.helpOpen')}>?</button>
             {/* 모바일: 위 버튼들은 숨기고(🔍만 남김) 이 메뉴에 이름과 함께 모은다 */}
- {/* 모바일: 메뉴 왼쪽에 검색·보관함 버튼(PC는 오른쪽 패널이 있어서 숨김) */}
+ {/* 모바일: 메뉴 왼쪽에 보관함 버튼(가로 폰, 세로는 아래 묶음에 있다. 검색은 시트의 탭으로 간다. PC는 오른쪽 패널이 있어서 숨김) */}
             {canFullscreen && (
               <button className="fs-toggle" onClick={toggleFullscreen} aria-pressed={isFullscreen}
                       aria-label={isFullscreen ? t('gamescreen.fullscreenExit') : t('gamescreen.fullscreen')} title={isFullscreen ? t('gamescreen.fullscreenExit') : t('gamescreen.fullscreen')}><FullscreenIcon exit={isFullscreen} /></button>
             )}
-            <button className="side-toggle" onClick={() => { setSide(false); setSideRequest({ tab: 'search', key: Date.now() }); }} aria-label={t('side.tabSearch')} title={t('side.tabSearch')}>🔍</button>
             <button className="side-toggle mine-top" onClick={() => { setSide(false); setSideRequest({ tab: 'mine', key: Date.now() }); }} aria-label={t('side.tabMine')} title={t('side.tabMine')}>📦</button>
             <button className="menu-toggle" aria-label={noticeDot ? t('gamescreen.menuAriaNew') : t('gamescreen.menu')} aria-expanded={menuOpen} aria-controls="mobile-menu"
                     onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? '✕' : '☰'}{(noticeDot || wheelReady) && !menuOpen && <span className="dot-badge" aria-hidden="true" />}</button>
