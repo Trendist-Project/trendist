@@ -2,6 +2,8 @@ import { mineBus, type MineEvent } from './mineBus';
 import { setLeaderboard } from './leaderboardStore';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { EmergencyNotice, PlayerSummary } from '../api/types';
+import { api } from '../api/client';
+import { getCountry } from '../country';
 import type { Arena } from '../game/Arena';
 import type { GameConnection } from '../game/connection';
 import { isPartLoss, type ChatMessage, type LossCause, type ServerMessage } from '../game/protocol';
@@ -16,6 +18,9 @@ import type { DashState, SkillCooldowns } from './SkillBar';
 import { handleSelfStatus, type SkillLock } from './selfStatusMessages';
 import { playSfx } from '../game/sound';
 import { pushFeed, type FeedLine } from './KillFeed';
+import type { CityEventHud, CityMeState } from './CityHud';
+import { POLICE_TEXT } from '../game/arena/city';
+import type { RoleReelState } from './RoleReel';
 
 /**
  * 서버가 보낸 게임 메시지(protocol.ts의 ServerMessage)를 화면 상태와 아레나에 반영한다(8절). GameScreen의 연결 이펙트가 메시지마다 부른다.
@@ -69,7 +74,21 @@ export interface GameMessageContext {
   setChatLines: Set<ChatLine[]>;
   setFeed: Set<FeedLine[]>; // 방 전체의 싸움 소식(킬 피드, 4.41)
   tutorialEvent: (e: 'plus' | 'fight') => void; // 첫 입장 튜토리얼(4.43)에 사건을 알린다
+  setCityMe: Set<CityMeState | null>; // 트렌드 시티 내 상태(직업·수배·감옥). city가 꺼져 있으면 null
+  setRoleReel: Set<RoleReelState | null>; // 리스폰 직업 추첨 연출
+  setCityPatrol: Set<number>; // 나(수배자)를 쫓는 순찰 봇 수(0이면 없음)
+  setCityEvent: Set<CityEventHud | null>; // 진행 중인 구역 이벤트
+  setCityGrab: Set<CityGrabState | null>; // 내가 붙잡히는 중이면 체포 진행(시작 시각·길이)
 }
+
+/** 내가 붙잡히는 중인 체포 진행. start는 performance.now 기준 */
+export interface CityGrabState { start: number; ms: number }
+/** 이번 추격에서 가장 많았던 순찰 봇 수(그보다 늘 때만 알린다, 0이 되거나 수배가 끝나면 잊는다. 끊겨도 잊지 않아 새로고침 뒤 같은 수를 다시 받아도 되풀이하지 않는다)와 현상금 알림을 사람·별 수마다 5초에 한 번만 띄우려고 기억한 시각 */
+const lastPatrol = new WeakMap<GameSession, number>();
+/** 직전 cityMe의 감옥 남은 ms(세션별). >0에서 0이 되면 출소 알림. 첫 cityMe는 비교할 값이 없어 알리지 않는다 */
+const lastJail = new WeakMap<GameSession, number>();
+const bountyAt = new Map<string, number>();
+const BOUNTY_TOAST_MS = 5000;
 
 /** 연속 처치(멀티킬): 10초 안에 이어 쓰러뜨리면 이어진다. 내 것과 킬 피드의 다른 사람 것을 따로 센다 */
 const MULTI_MS = 10000;
@@ -94,27 +113,37 @@ function pushScore(m: ScoreMsg, setPlayer: GameMessageContext['setPlayer']) {
 
 /**
  * 구슬 결과 묶음 보여 주기: 한꺼번에 여러 개를 먹으면 결과가 잇따라 오는데, 하나씩 카드·떠오르는 글자·목록 갱신을 하면 브라우저가 그만큼 일을 한다.
- * 맨 처음 결과는 바로 처리하고, 그 뒤 ORB_BATCH_MS(0.05초) 안에 온 것은 모아서 끝에 한 번에 처리한다: 결과 카드는 마지막 키워드 하나만, 떠오르는 점수는 합계 하나, 소리는 한 번, 보관함 목록은 한 번에 고친다.
+ * 첫 결과부터 ORB_FIRST_MS(0.12초) 안에 온 것을 모아 한 번에 처리한다: 결과 카드는 점수가 가장 높은 키워드 하나와 "외 N개"(수배 보너스가 섞이면 작은 표시), 떠오르는 점수는 합계 하나, 소리는 한 번, 보관함 목록은 한 번에 고친다.
  */
-const ORB_BATCH_MS = 50;
+/** 첫 구슬 결과를 모으는 시간(ms): 바로 뒤따라 오는 결과(수배 보너스 등)를 한 장으로 */
+const ORB_FIRST_MS = 120;
 type OrbMsg = Extract<ServerMessage, { type: 'orbResult' }>;
 let orbBuf: OrbMsg[] = [];
 let orbTimer = 0;
 function pushOrb(m: OrbMsg, c: GameMessageContext) {
-  if (orbTimer) { orbBuf.push(m); return; } // 모으는 중: 마지막에 한꺼번에
-  flushOrbs([m], c); // 맨 처음 것은 기다리지 않고 바로 보여 준다(구슬 하나만 먹으면 지연이 없다)
-  orbTimer = window.setTimeout(() => { orbTimer = 0; if (orbBuf.length > 0) { const batch = orbBuf; orbBuf = []; flushOrbs(batch, c); } }, ORB_BATCH_MS);
+  orbBuf.push(m);
+  if (orbTimer) return; // 모으는 중: 마지막에 한꺼번에
+  // 첫 결과도 잠깐(ORB_FIRST_MS) 모은다: 수배 보너스처럼 한 구슬에 바로 뒤따라 오는 결과를 한 장의 카드로 묶으려고.
+  // 카드는 원래 250ms 뒤에 뜨므로(빨려 들어가는 연출) 그만큼 덜 기다려 체감 지연은 같다
+  orbTimer = window.setTimeout(() => { orbTimer = 0; const batch = orbBuf; orbBuf = []; flushOrbs(batch, c, 250 - ORB_FIRST_MS); }, ORB_FIRST_MS);
 }
 
-function flushOrbs(batch: OrbMsg[], c: GameMessageContext) {
+function flushOrbs(batch: OrbMsg[], c: GameMessageContext, delay = 250) {
   if (batch.length === 0) return;
-  // 구슬이 원 안으로 빨려 들어간 뒤에 결과 카드를 띄운다. 키워드가 걸린 마지막 결과를 보여 주고, 없으면(꽝·없음) 마지막 것
-  const shown = [...batch].reverse().find((r) => r.status === 'GAINED' || r.status === 'RENEWED' || r.status === 'LOST') ?? batch[batch.length - 1];
+  // 구슬이 원 안으로 빨려 들어간 뒤에 결과 카드를 띄운다. 키워드를 여러 개 얻었으면 점수(유행도)가 가장 높은 것 하나와 "외 N개"를,
+  // 얻은 것이 없으면 잃은 마지막 것, 그것도 없으면(꽝·없음) 마지막 것. 수배 보너스로 더 얻은 것이 섞였으면 카드에 작은 표시만 붙인다
+  const gains = batch.filter((r) => r.status === 'GAINED' || r.status === 'RENEWED');
+  const top = gains.length > 0 ? gains.reduce((a, b) => (Number(b.trendValue ?? 0) > Number(a.trendValue ?? 0) ? b : a)) : null;
+  const shown = top ?? [...batch].reverse().find((r) => r.status === 'LOST') ?? batch[batch.length - 1];
+  const more = gains.length > 1 ? gains.length - 1 : 0;
+  const bonus = gains.some((r) => r.bonus === 'wanted');
+  const total = gains.reduce((n, r) => n + (r.status === 'GAINED' ? r.gained ?? 0 : 0), 0);
   playSfx('orb');
   const key = performance.now();
-  const kind = shown.status === 'GAINED' || shown.status === 'RENEWED' ? 'GAIN' : shown.status === 'LOST' ? 'LOSE' : undefined;
-  window.setTimeout(() => c.setOrbReveal({ result: { ...shown, kind }, key }), 250);
-  window.setTimeout(() => c.setOrbReveal((cur) => (cur?.key === key ? null : cur)), 250 + ORB_REVEAL_MS);
+  const kind = shown.status === 'GAINED' || shown.status === 'RENEWED' ? 'GAIN' as const : shown.status === 'LOST' ? 'LOSE' as const : undefined;
+  const result = top ? { ...shown, kind, more, wantedBonus: bonus, gained: more > 0 ? total : shown.gained } : { ...shown, kind };
+  window.setTimeout(() => c.setOrbReveal({ result, key }), Math.max(0, delay));
+  window.setTimeout(() => c.setOrbReveal((cur) => (cur?.key === key ? null : cur)), Math.max(0, delay) + ORB_REVEAL_MS);
   // 떠오르는 점수는 얻은 점수와 잃은 점수의 합계 하나
   let net = 0;
   for (const r of batch) { if (r.status === 'GAINED') net += r.gained ?? 0; else if (r.status === 'LOST') net -= r.gained ?? 0; }
@@ -132,7 +161,7 @@ function flushOrbs(batch: OrbMsg[], c: GameMessageContext) {
 }
 
 export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
-  const { arena, conn, sess, skillLock, toLine, hookedUntilRef, myEntityRef, showReveal, showTitleAlert, showToast, flashSkill, applyEmergency, setPlayer, setOnline, setBots, setMonsterNote, setMyBossDmg, setKicked, setMyHp, setSkillOn, setDead, setMyCombo, setHit, setDash, setSkillCd, setSkillActive, setHookedUntil, setSlots, setRefreshKey, setPingMs, setChatLines, setFeed, tutorialEvent } = c;
+  const { arena, conn, sess, skillLock, toLine, hookedUntilRef, myEntityRef, showReveal, showTitleAlert, showToast, flashSkill, applyEmergency, setPlayer, setOnline, setBots, setMonsterNote, setMyBossDmg, setKicked, setMyHp, setSkillOn, setDead, setMyCombo, setHit, setDash, setSkillCd, setSkillActive, setHookedUntil, setSlots, setRefreshKey, setPingMs, setChatLines, setFeed, tutorialEvent, setCityMe, setRoleReel, setCityPatrol, setCityGrab, setCityEvent } = c;
   switch (m.type) {
     case 'welcome':
       setDead(null); arena.setDead(false); // 처음 들어왔거나 리스폰했다
@@ -173,8 +202,8 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
     case 'tuning': arena.setTuning(m); break;
     case 'emergency': applyEmergency(m.notice); break;
     case 'titleGranted': showTitleAlert(m.titleId, m.name, m.description); break;
-    case 'roster': arena.setRoster(m.players, m.flameAt); setOnline(m.players.filter((p) => !p.bot).length); setBots(m.players.filter((p) => p.bot).length); break;
-    case 'rosterDelta': { const all = arena.patchRoster(m.upsert, m.remove, m.flameAt); setOnline(all.filter((p) => !p.bot).length); setBots(all.filter((p) => p.bot).length); break; }
+    case 'roster': arena.setRoster(m.players, m.flameAt); setOnline(m.players.filter((p) => !p.bot).length); setBots(m.players.filter((p) => p.bot && !p.patrol).length); break; // 순찰 봇(트렌드 시티)은 봇 수에 넣지 않는다
+    case 'rosterDelta': { const all = arena.patchRoster(m.upsert, m.remove, m.flameAt); setOnline(all.filter((p) => !p.bot).length); setBots(all.filter((p) => p.bot && !p.patrol).length); break; }
     case 'score': // 점수 메시지가 잇따라 와도 0.05초에 한 번만 화면에 반영한다(맨 처음 것은 바로, 그 사이 온 것은 마지막 값만)
       pushScore(m, setPlayer);
       break;
@@ -227,7 +256,7 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
     case 'lost': {
       // 어떤 키워드를 몇 점짜리로 잃었는지 보여 준다(4.3). 원인은 cause 하나로 고른다(서버 LossMessages)
       const who = m.by || undefined;
-      if (isPartLoss(m.cause)) showReveal({ type: 'orbResult', status: 'LOST', wipe: m.count, who, lostLabel: t(m.cause === 'death' ? 'gamescreen.lostPartDeath' : 'gamescreen.lostPartFlame') }); // 일부를 잃었다(4.36)
+      if (isPartLoss(m.cause)) showReveal({ type: 'orbResult', status: 'LOST', wipe: m.count, who, lostLabel: t(m.cause === 'death' ? 'gamescreen.lostPartDeath' : m.cause === 'arrest' ? 'gamescreen.lostPartArrest' : 'gamescreen.lostPartFlame') }); // 일부를 잃었다(4.36)
       else showReveal({ type: 'orbResult', status: 'LOST', text: m.keyword ?? '', gained: m.score, kind: m.stolen ? 'STOLEN' : 'LOSE', who, lostCount: m.count, lostLabel: lostTitle(m.cause) }); // 아무도 가져가지 않은 것은 '뺏김'이 아니라 '잃음'
       if (m.score > 0) arena.floatText(`-${m.score}`, '#ff8a8a');
       tutorialEvent('fight'); playSfx('lose'); arena.hitReact('taken'); // 잃는 순간의 소리·흔들림(4.39)
@@ -304,7 +333,9 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
         foeStreak.set(m.byE, { n: streak, at: now });
         if (foeStreak.size > 64) for (const [k, v] of foeStreak) if (now - v.at >= MULTI_MS) foeStreak.delete(k);
       }
-      setFeed((l) => pushFeed(l, { id: ++feedId, kind: m.kind, by: m.by, target: m.target, mine: m.byE === sess.myEntity, victim: m.tE === sess.myEntity, streak, at: now }));
+      // 순찰 봇의 체포는 서버의 고정 이름 대신 현지화한 이름(피드는 그 봇이 명단에서 빠지기 전에 온다)
+      const by = m.kind === 'arrest' && arena.isPatrol(m.byE) ? t('city.patrolName') : m.by;
+      setFeed((l) => pushFeed(l, { id: ++feedId, kind: m.kind, by, target: m.target, mine: m.byE === sess.myEntity, victim: m.tE === sess.myEntity, streak, at: now }));
       break;
     }
     case 'invincibility': arena.showInvincible(m.e, m.ms); break;
@@ -339,8 +370,82 @@ export function handleGameMessage(m: ServerMessage, c: GameMessageContext) {
       else if (fx.id === 'berserkEnd' && fx.e === sess.myEntity) setSkillOn((s) => { if (!s.has('berserk')) return s; const n = new Set(s); n.delete('berserk'); return n; });
       break;
     }
+    // 트렌드 시티(켜진 방에서만 온다)
+    case 'city': // 구역 레이아웃 켜짐/꺼짐. 꺼지면 내 상태 칩도 걷는다
+      arena.setCity(m.on, m.grid, m.jail, m.walls, m.rules);
+      if (!m.on) { setCityMe(null); setRoleReel(null); setCityPatrol(0); setCityGrab(null); setCityEvent(null); lastPatrol.delete(sess); lastJail.delete(sess); }
+      break;
+    case 'cityMe': { // 내 상태: 받은 시각부터 해제·감옥·근무 남은 시간을 내려 센다
+      setCityMe({ role: m.role, wanted: m.wanted, blink: m.blink, clearMs: m.clearMs, alley: m.alley, jailMs: m.jailMs, shiftMs: m.shiftMs ?? -1, seen: !!m.seen, at: performance.now() });
+      const prevJail = lastJail.get(sess);
+      lastJail.set(sess, m.jailMs);
+      if (prevJail !== undefined && prevJail > 0 && m.jailMs <= 0) { showToast(t('city.released')); playSfx('gain'); } // 출소(새 메시지 없이 감옥 시간이 0이 된 것으로 안다)
+      arena.setMyJailed(m.jailMs > 0);
+      if (m.wanted <= 0 || m.jailMs > 0) lastPatrol.delete(sess); // 수배가 끝났으면 다음 추격은 새로 알린다
+      break;
+    }
+    case 'cityRole': { // 직업 배정: 리스폰 추첨(welcome과 순서 상관없다)·근무 교대·경찰 호출. 구버전 서버는 reason·down이 없다
+      const reason = m.reason ?? 'respawn';
+      setRoleReel({ role: m.role, forced: m.forced, ms: m.ms, reason, down: !!m.down, key: performance.now() });
+      if (reason === 'shift') showToast(t('city.toastShift'));
+      else if (reason === 'call') showToast(t('city.toastCall'));
+      break;
+    }
+    case 'cityWanted': arena.setCityWanted(m.list); break;
+    case 'cityShuffle': // 광장을 뺀 구역 자리 섞기: 1분 전 예고, 섞이면 큰 안내
+      if (m.in > 0) showToast(t('city.shuffleSoon', { sec: Math.round(m.in / 1000) }));
+      else { playSfx('boss'); arena.announce(t('city.shuffled'), '#7fe3ff', t('city.shuffledSub')); }
+      break;
+    case 'cityEvent': { // 구역 이벤트: 시작(새로 열렸으면 소리·안내), 늦게 들어온 사람에게 지금 상태, 끝(수송차를 털었으면 누가)
+      arena.setCityEvent(m.kind, m.total ?? 0, m.left ?? 0, m.path, m.r);
+      if (m.kind) {
+        setCityEvent({ kind: m.kind, endAt: performance.now() + (m.left ?? 0) });
+        if (m.kind === 'live') api.trendingKeywords(getCountry()).then((list) => arena.setCityLiveKeywords(list)).catch(() => {}); // 송신탑 전광판: 그 나라 활성 키워드(서버가 1시간 기억해 모두 같은 목록)
+        if ((m.total ?? 0) - (m.left ?? 0) < 1500) { playSfx('boss'); arena.announce(t(`city.event_${m.kind}`), m.kind === 'live' ? '#ff6b86' : '#ffcf4a', t(`city.event_${m.kind}Sub`)); }
+      } else {
+        setCityEvent(null);
+        if (m.ended === 'truck' && m.by) {
+          if (m.e === sess.myEntity) { playSfx('gain'); arena.announce(t('city.truckRobbedMe'), '#ffcf4a', t('city.truckRobbedMeSub', { stars: m.stars ?? 3 })); }
+          else showToast(t('city.truckRobbed', { name: m.by, stars: m.stars ?? 3 }));
+        } else if (m.ended) showToast(t(`city.event_${m.ended}End`));
+      }
+      break;
+    }
+    case 'cityArrest':
+      arena.cityArrest(m);
+      if (m.e === sess.myEntity) setCityGrab(m.state === 'start' ? { start: performance.now(), ms: Math.max(1, m.ms) } : null); // 내가 붙잡히는 중: HUD 진행 막대
+      if (m.state === 'done' && m.e === sess.myEntity) { playSfx('death'); arena.hitReact('hurt'); arena.announce(t('city.arrested'), '#ff5a5a', t('city.arrestedSub')); }
+      else if (m.state === 'done' && m.by === sess.myEntity) {
+        const target = arena.entityInfo(m.e)?.nickname;
+        playSfx('kill'); arena.announce(t('city.arrestOk'), POLICE_TEXT, target ? t('city.arrestOkSub', { target }) : undefined);
+      }
+      break;
+    case 'cityReward':
+      playSfx('gain');
+      showToast(t('city.reward', { target: m.target, stars: m.stars, exp: m.exp, n: m.keywords.length }));
+      setRefreshKey((k) => k + 1);
+      break;
+    case 'cityPatrol': { // 나를 쫓는 순찰 봇 수: 늘면(출동·증원) 알리고, 0이면 조용히 걷는다
+      const prev = lastPatrol.get(sess) ?? 0;
+      if (m.n <= 0) lastPatrol.delete(sess); else if (m.n > prev) lastPatrol.set(sess, m.n);
+      if (m.n > prev) { playSfx('boss'); showToast(t('city.patrolDispatched', { n: m.n })); }
+      setCityPatrol(m.n);
+      break;
+    }
+    case 'cityBounty': { // 현상금(★4 도달, ★5 오름): 같은 사람·같은 별 수는 5초에 한 번만(★4 바로 뒤 ★5는 알린다)
+      const key = `${m.e}:${m.stars}`, now = performance.now(), at = bountyAt.get(key);
+      if (at !== undefined && now - at < BOUNTY_TOAST_MS) break;
+      bountyAt.set(key, now);
+      if (bountyAt.size > 64) for (const [k, v] of bountyAt) if (now - v >= BOUNTY_TOAST_MS) bountyAt.delete(k);
+      if (m.e === sess.myEntity) arena.announce(t('city.bountyMe', { stars: m.stars }), '#ffcf4a');
+      else showToast(t('city.bountyOn', { name: m.nickname, stars: m.stars, bounty: m.bounty }));
+      break;
+    }
     // 내가 스킬에 걸렸거나 풀렸다, 스킬을 쓰지 못했다(4.33): 묶음은 selfStatusMessages가 처리한다
-    case 'skillFail': case 'dark': case 'darkEnd': case 'slow': case 'slowEnd': case 'confuse': case 'confuseEnd': case 'stun': case 'stunEnd': case 'pull': case 'pullEnd':
+    case 'skillFail':
+      if (m.reason === 'jailed') { flashSkill(m.id); showToast(t('city.jailedSkill')); break; } // 감옥에서는 스킬을 쓸 수 없다(트렌드 시티)
+      handleSelfStatus(m, arena, skillLock, showToast, flashSkill); break;
+    case 'dark': case 'darkEnd': case 'slow': case 'slowEnd': case 'confuse': case 'confuseEnd': case 'stun': case 'stunEnd': case 'pull': case 'pullEnd':
       handleSelfStatus(m, arena, skillLock, showToast, flashSkill); break;
     case 'dash': {
       // 대시 시작(4.27): 예측을 같은 속도로 올리고 아래 표시줄에 남은 시간·쿨타임을 보여 준다

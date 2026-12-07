@@ -36,7 +36,7 @@ export function SpectateTab() {
     const conn = new GameConnection({
       onSnapshot: (s) => arena.applySnapshot(s),
       onMinimap: (m) => arena.setMinimap(m),
-      onStatus: setStatus,
+      onStatus: (st) => { if (st !== 'open') arena.resetCity(); setStatus(st); }, // 트렌드 시티 상태는 다시 들어올 때 서버가 새로 알려 준다
       onMessage: (m: ServerMessage) => {
         switch (m.type) {
           case 'spectating': setSpectators(m.spectators); setFull(false); break;
@@ -52,6 +52,10 @@ export function SpectateTab() {
           case 'combo': arena.setCombo(m.e, m.combo, m.flameAt); break;
           case 'levelFx': arena.showLevelFx(m.e, m.level); break;
           case 'dashFx': arena.showDashFx(m.e, m.ms); break;
+          // 트렌드 시티: 관전자도 구역·수배자·체포 진행을 본다(꺼진 방에서는 오지 않는다)
+          case 'city': arena.setCity(m.on, m.grid, m.jail); break;
+          case 'cityWanted': arena.setCityWanted(m.list); break;
+          case 'cityArrest': arena.cityArrest(m); break;
           case 'chat':
             arena.showBubble(m.e, m.text);
             setChat((c) => [...c, m].slice(-CHAT_KEEP));

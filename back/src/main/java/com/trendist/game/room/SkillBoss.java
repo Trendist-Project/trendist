@@ -136,7 +136,7 @@ abstract class SkillBoss extends Monster {
         Room.Member best = null; double bestD = Double.MAX_VALUE;
         double now = room.clock();
         for (Room.Member m : room.members()) {
-            if (m.bot || m.dead || m.offline || m.safe || m.stealthUntil > now) continue; // 세이프존 안·은신 중인 사람은 따라가지 않는다
+            if (m.bot || m.dead || m.offline || m.safe || m.jailed || m.stealthUntil > now) continue; // 세이프존 안·은신 중·감옥에 있는 사람은 따라가지 않는다
             double dd = Math.hypot(m.x - x, m.y - y);
             if (dd < bestD) { bestD = dd; best = m; }
         }
@@ -240,7 +240,7 @@ abstract class SkillBoss extends Monster {
 
     private void bodyContacts(Room room, double now, Room.Tuning tu) {
         for (Room.Member m : new ArrayList<>(room.members())) {
-            if (m.bot || m.dead || m.safe || m.hookedBy != null || m.protectUntil > now) continue;
+            if (m.bot || m.dead || m.safe || m.jailed || m.hookedBy != null || m.protectUntil > now) continue; // 감옥(트렌드 시티)의 원은 유령처럼 보스 몸을 지나간다(피해·넉백·콤보 없음)
             Double again = lastHit.get(m);
             if (again != null && now < again) continue; // 방금 쳤다: 연타되지 않게 잠깐 기다린다
             double dx = m.x - x, dy = m.y - y, dist = Math.hypot(dx, dy), min = radius + m.displayRadius;

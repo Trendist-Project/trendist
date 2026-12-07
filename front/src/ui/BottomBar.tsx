@@ -15,7 +15,7 @@ export interface MeSummary { nickname: string; level: number; currentScore: numb
  * 채팅은 왼쪽 아래 끝, 미니맵은 오른쪽 아래에 있어서 서로 겹치지 않는다. 작은 화면(모바일)에서는 초상화·정보는 빼고(왼쪽 위 줄에 레벨·유행도를 둔다)
  * 스킬·이모트를 오른쪽 아래에 2줄로 모아, 왼쪽 엄지가 쓰는 조이스틱 자리를 비운다(CSS).
  */
-export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook, cooldowns, skillOn, skillActive, dud, dash, lockedUntil, onUse, onDash, onProfile, emoteOpen, onToggleEmote, onEmote }: {
+export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook, cooldowns, skillOn, skillActive, dud, dash, lockedUntil, onUse, onDash, onProfile, emoteOpen, onToggleEmote, onEmote, onInventory }: {
   me: MeSummary;
   /** 내 체력(%)과 맞음·회복 번쩍임(4.36). 스킬 줄 바로 아래 한 줄로 그린다. 죽었거나 연결 전이면 null(막대를 숨긴다) */
   hp: { pct: number; flash: HpFlash; barrier?: number } | null;
@@ -36,6 +36,8 @@ export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook,
   onUse: (id: SkillId) => void;
   onDash: () => void;
   onProfile: () => void;
+  /** 모바일 세로: 엄지가 닿는 명령 줄에서 보관함을 연다(위쪽 📦 대신) */
+  onInventory?: () => void;
   emoteOpen: boolean;
   onToggleEmote: () => void;
   onEmote: (code: string) => void;
@@ -103,6 +105,11 @@ export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook,
       </div>
       <div className="bb-skills">
         <SkillBar skills={skills} slots={slots} keys={keys} level={me.level} cooldowns={cooldowns} skillOn={skillOn} skillActive={skillActive} dud={dud} dash={dash} lockedUntil={lockedUntil} onUse={onUse} onDash={onDash} onOpenWindow={onOpenSkills} />
+        {onInventory && (
+          <button className="bb-inventory" onClick={onInventory} aria-label={t('side.tabMine')} title={t('side.tabMine')}>
+            <span aria-hidden="true">📦</span>{me.holdCount > 0 && <b className="bb-inv-count" aria-hidden="true">{me.holdCount > 99 ? '99+' : me.holdCount}</b>}
+          </button>
+        )}
         <div className="bb-emote">
           {emoteOpen && (
             <div className="emote-palette" role="menu" aria-label={t('gamescreen.emote')}>

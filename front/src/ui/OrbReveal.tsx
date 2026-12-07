@@ -9,7 +9,8 @@ export const ORB_REVEAL_MS = 3000;
 export type RevealKind = 'GAIN' | 'LOSE' | 'STEAL' | 'STOLEN';
 /** wipe는 🔥 불꽃으로 키워드를 모두 날린(GAINED) 또는 모두 잃은(LOST) 개수. 키워드를 빼앗거나 빼앗긴 것이 아니라 표시(kind)는 없다 */
 /** lostCount는 독 스택으로 한 번에 여러 개를 잃었을 때의 개수(2개 이상이면 개수만 크게 보여 주고 어떤 키워드인지는 보여 주지 않는다) */
-export type RevealResult = OrbResult & { kind?: RevealKind; who?: string; wipe?: number; kill?: string; lostCount?: number; lostLabel?: string; merge?: MergeReveal };
+/** more는 한꺼번에 함께 얻은 다른 키워드 수(카드는 점수가 가장 높은 것만), wantedBonus는 그중 트렌드 시티 수배 보너스로 더 얻은 것이 있다는 뜻 */
+export type RevealResult = OrbResult & { kind?: RevealKind; who?: string; wipe?: number; kill?: string; lostCount?: number; lostLabel?: string; merge?: MergeReveal; more?: number; wantedBonus?: boolean };
 /** 키워드 합성 결과(4.44): 성(★ 개수), +1성 보너스 여부와 덤으로 붙은 키워드 이름 */
 export type MergeReveal = { stars: number; bonus: boolean; bonusText?: string };
 const TAG_KEY: Record<RevealKind, string> = { GAIN: 'gamescreen.tagGain', LOSE: 'gamescreen.tagLose', STEAL: 'gamescreen.tagSteal', STOLEN: 'gamescreen.tagStolen' };
@@ -116,6 +117,12 @@ export function OrbReveal({ result }: { result: RevealResult }) {
         {result.who && <span className="orb-who">👤 {result.who}</span>}
         {gained && !!result.gained && <span className="orb-gain">{t('gamescreen.orbGain', { n: result.gained ?? 0 })}</span>}
       </p>
+      {(!!result.more || result.wantedBonus) && (
+        <p className="orb-extra">
+          {!!result.more && <span className="orb-more">{t('gamescreen.orbMore', { n: result.more })}</span>}
+          {result.wantedBonus && <span className="orb-bonus">{t('gamescreen.orbWantedBonus')}</span>}
+        </p>
+      )}
       <span className="orb-timer" style={{ animationDuration: `${ORB_REVEAL_MS}ms` }} />
     </div>
   );

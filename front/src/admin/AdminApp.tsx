@@ -21,6 +21,7 @@ import { ThemeTab } from './ThemeTab';
 import { ALL_ITEMS, Icon, isTab, NAV, type Tab } from './AdminNav';
 import { Select } from '../ui/Select';
 import { MarkupEditor } from './MarkupEditor';
+import { ScheduleSwitch } from './monster/ScheduleSwitch';
 import { confirmToast, successToast } from '../ui/toast';
 import { adminConfirm, errMsg, fmt } from './format';
 import { SkillIcon } from '../ui/SkillIcon';
@@ -579,8 +580,8 @@ function SettingsTab() {
 
   useEffect(() => { adminApi.settings().then(setItems).catch(() => setItems([])); }, []);
 
-  const save = async (s: AdminSetting) => {
-    const value = draft[s.name];
+  const save = async (s: AdminSetting, direct?: string) => {
+    const value = direct ?? draft[s.name];
     if (value === undefined || value === s.value) return;
     try {
       const updated = await adminApi.updateSetting(s.name, value);
@@ -599,6 +600,7 @@ function SettingsTab() {
   const shown = group ? matched.filter((s) => s.group === group) : matched;
   const dirtyOf = (list: AdminSetting[]) => list.filter((s) => draft[s.name] !== undefined && draft[s.name] !== s.value).length;
   const dirtyCount = dirtyOf(items ?? []);
+  const onOff = (s: AdminSetting) => s.type === 'INT' && Number(s.min) === 0 && Number(s.max) === 1;
   const row = (s: AdminSetting) => {
     const v = draft[s.name] ?? s.value;
     const dirty = draft[s.name] !== undefined && draft[s.name] !== s.value;
@@ -615,6 +617,10 @@ function SettingsTab() {
           </div>
         </div>
         <div className="set-edit-col">
+          {onOff(s) ? ( // 0·1 정수 설정(켜기/끄기)은 스위치: 누르면 바로 저장한다
+            <ScheduleSwitch enabled={s.value === '1'} label={s.value === '1' ? '켜짐' : '꺼짐'} title={s.value === '1' ? '누르면 꺼요(바로 반영)' : '누르면 켜요(바로 반영)'}
+                            onChange={(on) => { void save(s, on ? '1' : '0'); }} />
+          ) : (<>
           <form className="set-edit" onSubmit={(e: FormEvent) => { e.preventDefault(); save(s); }}>
             <input value={v} inputMode="decimal" onChange={(e) => setDraft((d) => ({ ...d, [s.name]: e.target.value }))} aria-label={`${s.name} 값${s.unit ? `(${s.unit})` : ''}`} />
             {s.unit && <span className="set-unit" aria-hidden="true">{s.unit}</span>}
@@ -623,6 +629,7 @@ function SettingsTab() {
           {s.defaultValue != null && !isDefault && (
             <button type="button" className="set-reset" onClick={() => setDraft((d) => ({ ...d, [s.name]: s.defaultValue as string }))}>기본값({s.defaultValue}{s.unit ? ` ${s.unit}` : ''})으로</button>
           )}
+          </>)}
           {msg[s.name] && <div className={msg[s.name].ok ? 'ok small' : 'error small'}>{msg[s.name].text}</div>}
         </div>
       </li>

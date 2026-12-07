@@ -1,6 +1,7 @@
 export default {
   tagline: 'Know the trend. Grow bigger.',
   intro: 'Eat ? orbs or search and add keywords to grow your orb.',
+  howTitle: 'How to play',
   step1: '❓ Eat orbs',
   step2: '🔥 Collect keywords',
   step3: '⭕ Your orb grows',

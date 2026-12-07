@@ -63,7 +63,28 @@ export interface RosterEntry {
   art?: string | null;
   /** 테두리 효과 코드, 이름표 글자색·모양(4.9), 연속 빼앗기 콤보(4.25) */
   borderEffect?: string | null; nameColor?: string | null; nameStyle?: string | null; combo?: number;
+  /** 트렌드 시티(켜진 방에서만 온다): 직업, 공개 수배 별 수(★2 이상만, 아니면 0), 감옥에 있는지 */
+  role?: CityRole; wanted?: number; jailed?: boolean;
+  /** 트렌드 시티 순찰 봇(경찰 NPC). 순찰 봇 항목에만 true로 오고, 다른 항목에는 키가 없다 */
+  patrol?: boolean;
 }
+
+/** 트렌드 시티 직업과 구역 코드(서버 City와 같다). 구역 배치는 3×3, 행은 북→남, 열은 서→동 */
+export type CityRole = 'citizen' | 'police';
+export type CityDistrict = 'residential' | 'bank' | 'broadcast' | 'police' | 'plaza' | 'downtown' | 'hospital' | 'market' | 'alley';
+
+/** 트렌드 시티 메시지. city가 꺼진 방에서는 하나도 오지 않는다 */
+export type CityMessage =
+  | { type: 'city'; on: boolean; grid?: CityDistrict[][]; jail?: [number, number, number]; walls?: [string, number, number, number, number][]; rules?: Record<string, number> } // 구역 레이아웃 켜짐/꺼짐. jail = [cx, cy, h], walls = 건물 [종류, x0, y0, x1, y1](모두 half에 대한 비율, 벽을 안 쓰면 빈 목록), rules = 구역 효과 수치(병원·주택가 회복 %, 은행가·시장 구슬 배수, 방송국·번화가 시야 배수, 뒷골목 해제 비율)
+  | { type: 'cityMe'; role: CityRole; wanted: number; blink: boolean; clearMs: number; alley: boolean; jailMs: number; shiftMs?: number; seen?: boolean } // 내 상태(★1 포함 진짜 별 수, 해제·감옥 남은 ms). shiftMs: 경찰이면 남은 근무 ms(0은 체포 마무리로 교대 대기, -1은 교대 없음), 시민은 0. seen: 수배 없는 시민이 경찰 화면 안(건물에 가리지 않음)
+  | { type: 'cityRole'; role: CityRole; forced: boolean; ms: number; reason?: 'respawn' | 'shift' | 'call'; down?: boolean } // 직업 배정(연출 길이 ms). reason: 리스폰 추첨·근무 교대·경찰 호출(없으면 respawn), down: 경찰로 쓰러져 시민으로 돌아옴
+  | { type: 'cityWanted'; list: [number, number, number, number, number][] } // 미니맵 수배자: [원 번호, x, y, 별, 현상금]
+  | { type: 'cityArrest'; e: number; by: number; state: 'start' | 'cancel' | 'done'; ms: number } // 체포 진행(ms는 start에서만)
+  | { type: 'cityReward'; target: string; stars: number; exp: number; keywords: string[] } // 체포 보상(경찰 본인)
+  | { type: 'cityPatrol'; n: number } // 나(수배자)를 쫓는 순찰 봇 수가 바뀜(0이면 추적 끝)
+  | { type: 'cityBounty'; e: number; nickname: string; stars: number; bounty: number } // 현상금(★4 도달, ★5 오름) 방 전체 알림
+  | { type: 'cityShuffle'; in: number } // 구역 섞기: in ms 뒤(0이면 지금 섞였다, 새 배치는 city로)
+  | { type: 'cityEvent'; kind: 'truck' | 'sale' | 'live' | null; total?: number; left?: number; path?: [number, number][]; r?: number; ended?: 'truck' | 'sale' | 'live'; by?: string; e?: number; stars?: number }; // 구역 이벤트 시작·지금 상태(kind), 끝(kind null, 수송차를 털었으면 by)
 
 /** 스킬 코드(4.33). 서버 Room.SKILLS와 같다 */
 export type SkillId = string; // DB(skills)의 스킬 코드. 동작이 있는 코드는 서버 Room.SKILLS
@@ -73,9 +94,9 @@ export type SkillId = string; // DB(skills)의 스킬 코드. 동작이 있는 �
  * 키워드를 잃은 원인(서버 KeywordLoss.Cause.code). fight 몸싸움·hook 갈고리·absorb 흡수는 이긴 쪽이 가져가고,
  * poison 독·quake 충격파·fireball 화염구는 아무도 가져가지 않으며, flame 불꽃·death 체력 0은 가진 것의 일부를 잃는다
  */
-export type LossCause = 'fight' | 'hook' | 'absorb' | 'poison' | 'quake' | 'fireball' | 'slow' | 'darkness' | 'silence' | 'stun' | 'root' | 'confuse' | 'zone' | 'burst' | 'flame' | 'death';
+export type LossCause = 'fight' | 'hook' | 'absorb' | 'poison' | 'quake' | 'fireball' | 'slow' | 'darkness' | 'silence' | 'stun' | 'root' | 'confuse' | 'zone' | 'burst' | 'flame' | 'death' | 'arrest';
 /** 가진 것의 일부를 한꺼번에 잃는 원인(키워드 이름 없이 개수만 온다) */
-export const isPartLoss = (c: LossCause) => c === 'flame' || c === 'death';
+export const isPartLoss = (c: LossCause) => c === 'flame' || c === 'death' || c === 'arrest';
 
 export type SkillFx =
   | { id: 'repel'; e: number; x: number; y: number; r0: number; rMax: number; speed: number } // 반발(방어형: 밀어내기만)
@@ -134,6 +155,7 @@ export type MonsterMessage =
 
 export type ServerMessage =
   | MonsterMessage
+  | CityMessage
   | { type: 'leaderboard'; top: import('../api/types').RankingEntry[]; me: import('../api/types').RankingEntry | null } // 실시간 랭킹(2초마다): 접속 중인 사람 TOP 10과 내 순위
   | { type: 'spectating'; country: string; spectators: number } // 관전 접속이 받아들여짐(관리자 관전, 13.13)
   | { type: 'welcome'; entityNo: number; playerId: number; x: number; y: number; score: number; level: number }
@@ -143,13 +165,13 @@ export type ServerMessage =
   | { type: 'hps'; list: [number, number][] } // 체력바 공개(설정 hp_public)일 때 모두의 체력: [원 번호, %]. 목록에 없는 원은 100%
   | { type: 'hpHit'; e: number; by: number; dmg: number; pct: number } // 맞았다: 맞은 원, 때린 원, 깎인 %(최대 체력 기준), 남은 %
   | { type: 'kill'; target: string } // 내가 상대를 죽였다(4.31)
-  | { type: 'feed'; kind: 'steal' | 'kill'; by: string; byE: number; target: string; tE: number } // 방 전체에 알리는 싸움 소식(4.41): 키워드를 빼앗았다 / 쓰러뜨렸다. 키워드 이름은 싣지 않는다(3.3)
+  | { type: 'feed'; kind: 'steal' | 'kill' | 'arrest'; by: string; byE: number; target: string; tE: number } // 방 전체에 알리는 싸움 소식(4.41): 키워드를 빼앗았다 / 쓰러뜨렸다. 키워드 이름은 싣지 않는다(3.3)
   | { type: 'levelFx'; e: number; level: number } // 레벨업 이펙트(4.30): 그 원에서 빛기둥이 솟는다
   | { type: 'dashFx'; e: number; ms: number } // 누군가 대시를 시작했다(4.27): 그 원에 강조 효과를 그린다
   | { type: 'dash'; ms: number; cooldownMs: number; mult: number } // 대시 시작(4.27): 지속 시간, 다시 쓸 수 있을 때까지, 속도 배수
   | { type: 'skill'; id: SkillId; cooldownMs: number; activeMs?: number } // 내가 스킬을 썼다(4.33): 다시 쓸 수 있을 때까지, activeMs는 효과가 이어지는 시간(칸에 "켜져 있음" 표시)
   | { type: 'cooldowns'; skills: Record<string, number>; dashActiveMs: number; dashReadyMs: number; dashMult: number } // 다시 들어왔을 때 서버가 알려 주는 지금 쿨타임(남은 ms, 4.33)
-  | { type: 'skillFail'; id: SkillId; reason: 'safe' | 'level' | 'unequipped' | 'hpFull' | 'noTarget' | 'silenced' | 'hpLow'; level?: number } // 스킬을 쓸 수 없었다(세이프존 안의 공격 스킬)
+  | { type: 'skillFail'; id: SkillId; reason: 'safe' | 'level' | 'unequipped' | 'hpFull' | 'noTarget' | 'silenced' | 'hpLow' | 'jailed'; level?: number } // 스킬을 쓸 수 없었다(세이프존 안의 공격 스킬)
   | { type: 'skillFx' } & SkillFx // 누군가 스킬을 썼다(4.33): 그 연출을 그린다
   | { type: 'loadout'; slots: (string | null)[] } // 장착한 스킬 4칸(4.33). 입장할 때와 바뀔 때마다 온다. 빈 칸은 null
   | { type: 'dark'; ms: number } // 내가 암흑에 맞았다(4.33): ms 동안 화면이 어두워진다
@@ -203,5 +225,7 @@ export interface OrbResult {
   gained?: number;
   /** GAINED·RENEWED일 때 그 키워드의 번호와 새 만료 시각: 화면이 보관함 목록을 직접 고치는 데 쓴다 */
   keywordId?: number;
+  /** 'wanted': 트렌드 시티 수배 중 보너스로 더 얻은 키워드 */
+  bonus?: 'wanted';
   expiresAt?: string;
 }

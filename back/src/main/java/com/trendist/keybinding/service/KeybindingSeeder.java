@@ -24,8 +24,8 @@ public class KeybindingSeeder {
     private final ActionTypeRepository actionTypes;
     private final GameActionRepository actions;
 
-    /** 이미 다른 기능이 쓰는 키(이동·이모트 E·미니맵 M·스킬창 K·채팅·창 닫기, 브라우저가 쓰는 F5·F11·F12)는 묶을 수 없다 */
-    static final Set<String> RESERVED = Set.of("KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyM", "KeyK",
+    /** 이미 다른 기능이 쓰는 키(이동·이모트 E·미니맵 M·스킬창 K·보관함 I·채팅·창 닫기, 브라우저가 쓰는 F5·F11·F12)는 묶을 수 없다 */
+    static final Set<String> RESERVED = Set.of("KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyM", "KeyK", "KeyI",
             "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "Tab", "F5", "F11", "F12");
 
     private static final String[][] CATEGORIES = {{"DIGIT", "숫자"}, {"LETTER", "글자"}, {"FUNCTION", "기능키"}, {"NUMPAD", "숫자패드"}, {"SPECIAL", "기타"}};

@@ -1052,8 +1052,8 @@ class ApiFlowTest {
         assertThatThrownBy(() -> settingService.update(1, SettingKeys.BOT_PLAYERS, "1.5")).hasMessageContaining("정수");
         assertThatThrownBy(() -> settingService.update(1, SettingKeys.BOT_PLAYERS, "999")).hasMessageContaining("범위");
         assertThatThrownBy(() -> settingService.update(1, SettingKeys.BOT_PLAYERS, "abc")).hasMessageContaining("숫자");
-        assertThat(settingService.list()).anyMatch(i -> i.name().equals(SettingKeys.BOT_PLAYERS) && "10".equals(i.defaultValue()));
-        settingService.update(1, SettingKeys.BOT_PLAYERS, "10");
+        assertThat(settingService.list()).anyMatch(i -> i.name().equals(SettingKeys.BOT_PLAYERS) && "20".equals(i.defaultValue()));
+        settingService.update(1, SettingKeys.BOT_PLAYERS, "20");
     }
 
     @Test

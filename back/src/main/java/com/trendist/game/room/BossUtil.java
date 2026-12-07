@@ -12,15 +12,15 @@ import java.util.Map;
 final class BossUtil {
     private BossUtil() {}
 
-    /** 패턴에 맞을 수 있는 사람인가: 봇·죽은 사람·나간 사람·세이프존 안·무적 중이 아니다 */
+    /** 패턴에 맞을 수 있는 사람인가: 봇·죽은 사람·나간 사람·세이프존 안·무적 중·감옥(트렌드 시티, 유령처럼 보스와 주고받는 것이 없다)이 아니다 */
     static boolean hittable(Room.Member m, double now) {
-        return !m.bot && !m.dead && !m.offline && !m.safe && m.protectUntil <= now;
+        return !m.bot && !m.dead && !m.offline && !m.safe && m.protectUntil <= now && !m.jailed;
     }
 
-    /** 방의 사람(봇·죽은·나간 사람 제외) 복사본 */
+    /** 방의 사람(봇·죽은·나간·감옥에 있는 사람 제외) 복사본 */
     static List<Room.Member> humans(Room room) {
         List<Room.Member> out = new ArrayList<>();
-        for (Room.Member m : room.members()) if (!m.bot && !m.dead && !m.offline) out.add(m);
+        for (Room.Member m : room.members()) if (!m.bot && !m.dead && !m.offline && !m.jailed) out.add(m);
         return out;
     }
 

@@ -32,6 +32,8 @@ spring:
 
 # 키워드 AI 한 줄 설명용 제미나이 API 키(로컬, 4.12). 없으면 기능이 꺼진다
 trendist:
+  city:
+    force-enabled: true   # 로컬에서는 트렌드 시티를 켠다(운영 기본은 city_enabled=0)
   perf:
     enabled: true      # 성능 계측 로그([perf], 10초마다 요약). 느린 작업은 바로 WARN
     slow-ms: 300

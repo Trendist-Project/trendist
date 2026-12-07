@@ -142,6 +142,9 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
                 Room.ComboTuning c = comboTuning();
                 Room.DashTuning dash = dashTuning();
                 Room.HpTuning hp = hpTuning();
+                Room.CityTuning city = cityTuning();
+                Room.CityRules cityRules = cityRules();
+                Room.CityEvents cityEvents = cityEvents();
                 com.trendist.game.room.SkillConfig skill = skillConfig();
                 java.util.Set<String> disabledSkills = skillCatalog.disabledCodes();
                 java.util.Map<String, Integer> requiredLevels = skillCatalog.requiredLevels();
@@ -159,6 +162,9 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
                     if (!c.equals(r.comboTuning())) r.setComboTuning(c);
                     if (!hp.equals(r.hpTuning())) r.setHpTuning(hp);
                     if (!dash.equals(r.dashTuning())) r.setDashTuning(dash);
+                    if (!city.equals(r.cityTuning())) r.setCityTuning(city);
+                    r.setCityRules(cityRules); // 바뀌었을 때만 레이아웃을 다시 보낸다
+                    r.setCityEvents(cityEvents);
                     r.setAreaGrowSpeed(settings.getDouble(SettingKeys.AREA_GROW_SPEED));
                     r.setAreaShrinkSpeed(settings.getDouble(SettingKeys.AREA_SHRINK_SPEED));
                     r.setOfflineKeepSeconds(settings.getInt(SettingKeys.OFFLINE_KEEP_SECONDS));
@@ -192,6 +198,9 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
             r.setComboTuning(comboTuning());
             r.setHpTuning(hpTuning());
             r.setDashTuning(dashTuning());
+            r.setCityTuning(cityTuning()); // 트렌드 시티(기본 꺼짐)
+            r.setCityRules(cityRules());
+            r.setCityEvents(cityEvents());
             r.setSkillConfig(skillConfig());
             r.setSkillSlotCount(skillLoadouts.slotCount()); // 장착 칸 수는 actions의 SKILL_SLOT 동작 수(4.33)
             r.setDisabledSkills(skillCatalog.disabledCodes());
@@ -249,6 +258,43 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
                 settings.getDouble(SettingKeys.EXP_SCORE_CAP),
                 settings.getDouble(SettingKeys.EAT_MIN_REACH),
                 settings.getDouble(SettingKeys.VIEW_RANGE_MULTIPLIER));
+    }
+
+    /** dev 프로필에서 트렌드 시티를 설정과 관계없이 켠다(application-dev.yml). 운영·테스트는 false라 city_enabled를 따른다 */
+    @org.springframework.beans.factory.annotation.Value("${trendist.city.force-enabled:false}")
+    private boolean cityForce;
+
+    /** 트렌드 시티 설정. 퍼센트 값은 0~1 비율로 바꾼다 */
+    private Room.CityTuning cityTuning() {
+        return new Room.CityTuning(cityForce || settings.getInt(SettingKeys.CITY_ENABLED) > 0,
+                settings.getDouble(SettingKeys.CITY_POLICE_RATIO) / 100.0, settings.getInt(SettingKeys.CITY_POLICE_MIN_LEVEL),
+                settings.getDouble(SettingKeys.CITY_SPAWN_PROTECT_SECONDS), settings.getDouble(SettingKeys.CITY_ARREST_SECONDS),
+                settings.getDouble(SettingKeys.CITY_ARREST_MARGIN_PX), settings.getDouble(SettingKeys.CITY_WANTED_CLEAR_SECONDS),
+                settings.getDouble(SettingKeys.CITY_ALLEY_CLEAR_PERCENT) / 100.0, settings.getDouble(SettingKeys.CITY_JAIL_SECONDS),
+                settings.getInt(SettingKeys.CITY_ARREST_EXP), settings.getInt(SettingKeys.CITY_BOUNTY_PER_STAR),
+                settings.getInt(SettingKeys.CITY_PATROL_AT_3), settings.getInt(SettingKeys.CITY_PATROL_AT_5), settings.getInt(SettingKeys.CITY_PATROL_MAX),
+                settings.getDouble(SettingKeys.CITY_PATROL_SPEED_PERCENT) / 100.0, settings.getDouble(SettingKeys.CITY_PATROL_DASH_SECONDS),
+                settings.getDouble(SettingKeys.CITY_PATROL_DASH_COOLDOWN_SECONDS), settings.getDouble(SettingKeys.CITY_PATROL_VIEW_PX),
+                settings.getInt(SettingKeys.CITY_BOT_POLICE) > 0, settings.getDouble(SettingKeys.CITY_BOT_POLICE_VIEW_PX),
+                settings.getDouble(SettingKeys.CITY_POLICE_SHIFT_SECONDS), settings.getDouble(SettingKeys.CITY_POLICE_CALL_INTERVAL_SECONDS),
+                settings.getDouble(SettingKeys.CITY_POLICE_COOLDOWN_SECONDS));
+    }
+
+    /** 트렌드 시티 지도 규칙(건물 벽·구역 효과). 퍼센트 배수는 비율로 바꾼다 */
+    private Room.CityRules cityRules() {
+        return new Room.CityRules(settings.getInt(SettingKeys.CITY_WALLS) > 0,
+                settings.getDouble(SettingKeys.CITY_HOSPITAL_HEAL_PERCENT), settings.getDouble(SettingKeys.CITY_RESIDENTIAL_HEAL_PERCENT),
+                settings.getDouble(SettingKeys.CITY_BANK_ORB_PERCENT) / 100.0, settings.getDouble(SettingKeys.CITY_MARKET_ORB_PERCENT) / 100.0,
+                settings.getDouble(SettingKeys.CITY_BROADCAST_VIEW_PERCENT) / 100.0, settings.getDouble(SettingKeys.CITY_DOWNTOWN_VIEW_PERCENT) / 100.0,
+                settings.getDouble(SettingKeys.CITY_MAP_SIZE), settings.getDouble(SettingKeys.CITY_JAIL_MIN_SECONDS),
+                settings.getInt(SettingKeys.CITY_WANTED_ORB_EXTRA));
+    }
+
+    /** 트렌드 시티 구역 이벤트(구슬 수송차·시장 세일·생방송) */
+    private Room.CityEvents cityEvents() {
+        return new Room.CityEvents(settings.getDouble(SettingKeys.CITY_EVENT_INTERVAL_SECONDS), settings.getDouble(SettingKeys.CITY_EVENT_SECONDS),
+                settings.getInt(SettingKeys.CITY_TRUCK_ORBS), settings.getInt(SettingKeys.CITY_TRUCK_ROB_STARS),
+                settings.getDouble(SettingKeys.CITY_SALE_ORB_PERCENT) / 100.0, (settings.getInt(SettingKeys.CITY_SHUFFLE) > 0 ? settings.getDouble(SettingKeys.CITY_SHUFFLE_MINUTES) * 60 : 0));
     }
 
     /** 대시 설정(4.27). */
@@ -569,6 +615,45 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
         });
     }
 
+    /**
+     * 트렌드 시티 체포(틱 밖): 수배자는 가진 키워드의 city_arrest_lose_percent%를 잃고(아무도 가져가지 않고 ! 구슬도 떨어뜨리지 않는다, lost cause=arrest),
+     * 경찰은 EXP와 별 수 × 현상금만큼 🔥 키워드를 받아 cityReward로 알린다. 체포한 쪽이 순찰 봇이면 잃기만 한다(보상·cityReward 없음).
+     */
+    @Override
+    public void cityArrested(Room room, Room.Member police, Room.Member wanted, int stars) {
+        Room.CityTuning tu = room.cityTuning();
+        long policeId = police.playerId, thiefId = wanted.playerId;
+        String thiefName = wanted.nickname, policeName = police.nickname;
+        boolean thiefBot = wanted.bot;
+        db("cityArrested", () -> {
+            int losePercent = settings.getInt(SettingKeys.CITY_ARREST_LOSE_PERCENT);
+            if (losePercent > 0 && !thiefBot) { // 봇은 DB 키워드가 없다
+                try {
+                    keywordService.loseFraction(thiefId, losePercent).ifPresent(lost -> room.submit(r -> {
+                        Room.Member m = r.byPlayer(thiefId);
+                        if (m != null) sendText(m, LossMessages.lost(KeywordLoss.Cause.ARREST, policeName, lost.count(), lost.score(), null));
+                    }));
+                } catch (RuntimeException e) {
+                    log.warn("city arrest keyword loss failed for player {}", thiefId, e);
+                }
+            }
+            if (police.bot) return; // 순찰 봇·경찰 봇이 체포하면 잃기만 하고 보상은 없다
+            try {
+                long gotExp = tu.arrestExp() > 0 ? playerService.awardMonster(policeId, tu.arrestExp(), 0, false) : 0;
+                java.util.List<String> texts = new java.util.ArrayList<>();
+                for (int i = 0; i < stars * tu.bountyPerStar(); i++) {
+                    KeywordDtos.OrbResult r = keywordService.grantRewardKeyword(policeId); // 현상금: 무작위 🔥 키워드(! 구슬과 같은 규칙)
+                    if (("GAINED".equals(r.status()) || "RENEWED".equals(r.status())) && r.text() != null) texts.add(r.text());
+                }
+                Map<String, Object> msg = new HashMap<>();
+                msg.put("type", "cityReward"); msg.put("target", thiefName); msg.put("stars", stars); msg.put("exp", gotExp); msg.put("keywords", texts);
+                room.submit(r -> { Room.Member m = r.byPlayer(policeId); if (m != null) sendText(m, msg); });
+            } catch (RuntimeException e) {
+                log.warn("city arrest reward failed for player {}", policeId, e);
+            }
+        });
+    }
+
     @Override
     public void saveSkillSlots(Room room, Room.Member member, java.util.List<String> slots) {
         long playerId = member.playerId;
@@ -651,18 +736,21 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
     }
 
     /** 구슬 하나를 먹었다: 같은 플레이어의 구슬은 줄에 모아 한 DB 작업 칸에서 차례로 처리한다(아래 drainOrbs) */
-    private record OrbReq(Room room, boolean prize) {}
+    private record OrbReq(Room room, boolean prize, int extra) {}
     private static final int ORB_BULK_MAX = 200; // 한 번(DB 작업 칸 한 번 차지)에 줄에서 꺼내는 구슬 수
     private static final int ORB_BULK_MIN = 3;   // ! 구슬이 이 개수 이상 쌓이면 묶음 SQL로 한 번에 처리한다
     private final Map<Long, java.util.concurrent.ConcurrentLinkedQueue<OrbReq>> orbPending = new ConcurrentHashMap<>();
     private final java.util.Set<Long> orbDraining = ConcurrentHashMap.newKeySet();
 
     @Override
-    public void requestOrb(Room room, Room.Member eater, boolean prize) {
+    public void requestOrb(Room room, Room.Member eater, boolean prize) { requestOrb(room, eater, prize, 0); }
+
+    @Override
+    public void requestOrb(Room room, Room.Member eater, boolean prize, int extra) {
         long playerId = eater.playerId;
         java.util.concurrent.ConcurrentLinkedQueue<OrbReq> q = orbPending.computeIfAbsent(playerId, k -> new java.util.concurrent.ConcurrentLinkedQueue<>());
         boolean start;
-        synchronized (q) { q.add(new OrbReq(room, prize)); start = orbDraining.add(playerId); } // 이미 처리 중이면 그 처리가 이어서 가져간다
+        synchronized (q) { q.add(new OrbReq(room, prize, extra)); start = orbDraining.add(playerId); } // 이미 처리 중이면 그 처리가 이어서 가져간다
         if (start) db("requestOrb", () -> drainOrbs(playerId, q));
     }
 
@@ -677,7 +765,7 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
             // 줄에 쌓인 것을 한꺼번에 꺼낸다. ! 구슬이 ORB_BULK_MIN개 이상 쌓였으면(키워드를 많이 떨어뜨린 사람의 구슬을 몰아 먹은 경우) 묶음 SQL로 한 번에 처리한다
             for (int i = 0; i < ORB_BULK_MAX; i++) { OrbReq r = q.poll(); if (r == null) break; batch.add(r); }
             if (batch.isEmpty()) return;
-            java.util.List<OrbReq> prizes = batch.stream().filter(OrbReq::prize).toList();
+            java.util.List<OrbReq> prizes = batch.stream().filter(r -> r.prize() && r.extra() == 0).toList(); // 수배 보너스가 붙은 구슬은 하나씩 처리한다
             boolean bulk = prizes.size() >= ORB_BULK_MIN;
             perf.value("구슬 한 번에 꺼낸 개수", batch.size());
             if (bulk) {
@@ -689,7 +777,7 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
                     for (OrbReq r : prizes) processOrb(playerId, r);
                 }
             }
-            for (OrbReq r : batch) if (!bulk || !r.prize()) processOrb(playerId, r); // 묶음에 넣지 않은 구슬은 하나씩 바로 처리하고 알린다
+            for (OrbReq r : batch) if (!bulk || !prizes.contains(r)) processOrb(playerId, r); // 묶음에 넣지 않은 구슬은 하나씩 바로 처리하고 알린다
         } finally {
             boolean more;
             synchronized (q) {
@@ -705,6 +793,14 @@ public class RoomManagerImpl implements RoomManager, Room.Outbox {
         try {
             KeywordDtos.OrbResult res = r.prize() ? keywordService.openPrizeOrb(playerId) : keywordService.openOrb(playerId);
             sendOrb(playerId, r.room(), res);
+            // 트렌드 시티 수배 중 보너스: 🔥 키워드를 얻었으면 extra개를 더(! 구슬과 같은 규칙, 구슬 횟수는 세지 않는다)
+            if (r.extra() > 0 && ("GAINED".equals(res.status()) || "RENEWED".equals(res.status()))) {
+                for (int i = 0; i < r.extra(); i++) {
+                    Map<String, Object> msg = orbMessage(keywordService.grantRewardKeyword(playerId));
+                    msg.put("bonus", "wanted");
+                    r.room().submit(rr -> { Room.Member m = rr.byPlayer(playerId); if (m != null) sendText(m, msg); });
+                }
+            }
         } catch (RuntimeException e) {
             log.warn("orb reward failed for player {}", playerId, e);
         }

@@ -18,6 +18,8 @@ public class Room {
     private static final int MINIMAP_TOP = 20;   // 큰 아이콘 상위 20명(4.2)
     /** 목표 속도로 다가가는 빠르기. 50ms마다 차이가 절반이 된다(클라이언트 Arena 예측과 같은 값). */
     static final double ACCEL_RATE = Math.log(2) / 0.05;
+    /** 대시가 끝난 뒤 배수가 1로 부드럽게 내려오는 시간(초, 클라이언트 예측 DASH_TAIL과 같다): 끝나는 순간 속도가 뚝 떨어지지 않게 */
+    static final double DASH_TAIL = 0.5;
     /** 지연 보상으로 앞당기는 시간의 상한(초). 지연이 아주 크거나 값을 속여도 이 이상은 보상하지 않는다 */
     static final double LAG_COMP_MAX_SEC = 0.15;
     public static final double ORB_RADIUS = 14; // ? 구슬 반지름(px)
@@ -63,6 +65,8 @@ public class Room {
         default void saveSkillSlots(Room room, Member member, List<String> slots) {}
         /** ? 구슬을 먹었다. 보상(무작위 🔥 키워드)은 틱 밖에서 정하고 먹은 사람에게 알린다(4.20). */
         void requestOrb(Room room, Member eater, boolean prize);
+        /** extra: 구슬로 🔥 키워드를 얻었을 때 더 얻는 개수(트렌드 시티 수배 중 보너스, 0이면 보통 구슬) */
+        default void requestOrb(Room room, Member eater, boolean prize, int extra) { requestOrb(room, eater, prize); }
         /** 사람(killer)이 상대를 죽였다(사람·봇 모두). 죽인 횟수를 올리고 칭호를 확인한다(4.31). */
         default void requestKill(Room room, Member killer) {}
         /** 사람(attacker)이 공격에 성공했다(봇의 키워드를 불꽃으로 모두 잃게 한 경우 등). 빼앗은 횟수를 +1 하고 칭호를 확인한다(4.3). */
@@ -79,6 +83,11 @@ public class Room {
         default void monsterStarted(Room room, Monster.Spec spec, Monster.Start start) {}
         /** 몬스터가 끝났다(처치·시간 초과·제거, 4.35): 플레이어별 피해를 기록하고 보상을 준다. 틱 밖에서 한다 */
         default void monsterEnded(Room room, Monster.Result result) {}
+        /**
+         * 트렌드 시티: 경찰(police)이 수배자(wanted)를 체포했다. stars는 체포 때 별 수다.
+         * 틱 밖에서 수배자의 키워드 일부를 잃게 하고 경찰에게 보상(EXP·🔥 키워드)을 준 뒤 알린다.
+         */
+        default void cityArrested(Room room, Member police, Member wanted, int stars) {}
         void send(Member m, ByteBuffer binary);
         void sendText(Member m, Map<String, Object> message);
         /** 같은 메시지를 여러 사람에게(받는 쪽은 한 번만 직렬화해서 나눠 쓴다) */
@@ -137,6 +146,73 @@ public class Room {
      */
     public record DashTuning(double multiplier, double seconds, double cooldownSeconds) {
         public static final DashTuning DEFAULT = new DashTuning(2, 3, 10);
+    }
+
+    /**
+     * 트렌드 시티(시민·경찰·수배·체포·감옥). enabled가 꺼져 있으면 아무 규칙도 돌지 않고 메시지·명단·스폰·충돌이 예전과 같다.
+     * policeRatio는 방의 사람 중 경찰 목표 비율(0~1), policeMinLevel 미만은 항상 시민, spawnProtectSeconds는 리스폰·출소 직후 보호(추첨 연출 길이),
+     * arrestSeconds·arrestMarginPx는 체포에 필요한 접촉 시간과 접촉 여유, clearSecondsPerStar는 별 하나당 숨어야 하는 시간, alleyClearFactor는 뒷골목에서 그 시간의 비율(0.1~1),
+     * jailSeconds는 감옥 시간, arrestExp·bountyPerStar는 체포한 경찰의 EXP와 별 하나당 🔥 키워드 수다.
+     * 순찰 봇: patrolAt3·patrolAt5는 ★3(★4 포함)·★5 수배자 한 명에게 붙는 수, patrolMax는 방 전체 상한, patrolSpeedMult는 사람 최대 속도 대비 배수,
+     * patrolDashSeconds·patrolDashCooldown은 대시 지속·쿨타임(배수는 DashTuning), patrolViewPx는 순찰 봇의 화면 범위(가로·세로 절반, 목격 판정)다.
+     * 봇 직업·근무: botPolice면 일반 봇도 직업 추첨·호출 대상이고(경찰 봇은 botPoliceViewPx 안의 수배자를 쫓는다), policeShiftSeconds는 경찰 근무 시간(0이면 교대 없음),
+     * policeCallInterval은 경찰이 모자랄 때 시민 한 명을 경찰로 부르는 최소 간격(0이면 호출 없음), policeCooldownSeconds는 근무가 끝난 뒤 다시 불릴 수 있기까지의 시간이다.
+     */
+    /**
+     * 트렌드 시티 지도 규칙: 건물 벽을 쓸지, 구역 효과(병원·주택가 1초당 회복 %, 은행가·시장 ? 구슬 생성 배수, 방송국(CCTV)·번화가에서 경찰 화면 배수).
+     * 배수는 1 = 효과 없음. mapSize: 시티가 켜진 동안 활동 영역 한 변(px, 인원과 상관없이 고정, 0이면 평소처럼 인원에 따라).
+     * jailMinSeconds: ★1 감옥 시간(★5는 CityTuning.jailSeconds, 사이는 별 수에 비례, 0이면 별 수와 관계없이 jailSeconds).
+     * wantedOrbExtra: 수배 중에 구슬로 🔥 키워드를 얻으면 더 얻는 개수(1이면 2배).
+     */
+    public record CityRules(boolean walls, double hospitalHeal, double residentialHeal, double bankOrb, double marketOrb,
+                            double broadcastView, double downtownView, double mapSize, double jailMinSeconds, int wantedOrbExtra) {
+        public static final CityRules DEFAULT = new CityRules(true, 3, 1, 2.0, 1.5, 1.5, 2.0, 30000, 60, 1);
+        /** 설정을 읽기 전의 방(테스트 포함): 벽도 구역 효과도 없다 */
+        public static final CityRules NONE = new CityRules(false, 0, 0, 1, 1, 1, 1, 0, 0, 0);
+    }
+
+    /**
+     * 트렌드 시티 구역 이벤트(은행가 구슬 수송차·시장 세일·방송국 생방송): 끝난 뒤 intervalSeconds가 지나면 다음 이벤트가 seconds 동안 열린다(0이면 없음).
+     * truckOrbs: 수송차를 털면 떨어지는 ! 구슬 수, robStars: 턴 사람의 수배 단계(이미 더 높으면 그대로), saleMultiplier: 세일 동안 시장 구슬 수(평소 한 칸 몫의 배수).
+     * shuffleSeconds: 이만큼마다 광장을 뺀 구역 자리를 무작위로 섞는다(0이면 섞지 않는다, 1분 전에 미리 알린다).
+     */
+    public record CityEvents(double intervalSeconds, double seconds, int truckOrbs, int robStars, double saleMultiplier, double shuffleSeconds) {
+        public static final CityEvents DEFAULT = new CityEvents(150, 60, 20, 3, 3, 3600);
+        public static final CityEvents NONE = new CityEvents(0, 60, 20, 3, 3, 0);
+        /** 섞기 없이(테스트) */
+        public CityEvents(double intervalSeconds, double seconds, int truckOrbs, int robStars, double saleMultiplier) {
+            this(intervalSeconds, seconds, truckOrbs, robStars, saleMultiplier, 0);
+        }
+    }
+
+    public record CityTuning(boolean enabled, double policeRatio, int policeMinLevel, double spawnProtectSeconds, double arrestSeconds,
+                             double arrestMarginPx, double clearSecondsPerStar, double alleyClearFactor, double jailSeconds, long arrestExp, int bountyPerStar,
+                             int patrolAt3, int patrolAt5, int patrolMax, double patrolSpeedMult, double patrolDashSeconds, double patrolDashCooldown,
+                             double patrolViewPx, boolean botPolice, double botPoliceViewPx, double policeShiftSeconds, double policeCallInterval,
+                             double policeCooldownSeconds) {
+        /** 순찰 봇 설정은 기본값으로 채우고 봇 직업·교대·호출은 끈다(순찰 봇 이전의 11개 인자) */
+        public CityTuning(boolean enabled, double policeRatio, int policeMinLevel, double spawnProtectSeconds, double arrestSeconds,
+                          double arrestMarginPx, double clearSecondsPerStar, double alleyClearFactor, double jailSeconds, long arrestExp, int bountyPerStar) {
+            this(enabled, policeRatio, policeMinLevel, spawnProtectSeconds, arrestSeconds, arrestMarginPx, clearSecondsPerStar, alleyClearFactor, jailSeconds,
+                    arrestExp, bountyPerStar, 2, 4, 12, 1.0, 1.5, 4, 700);
+        }
+        /** 봇 직업·교대·호출은 끈다(봇 직업 이전의 18개 인자) */
+        public CityTuning(boolean enabled, double policeRatio, int policeMinLevel, double spawnProtectSeconds, double arrestSeconds,
+                          double arrestMarginPx, double clearSecondsPerStar, double alleyClearFactor, double jailSeconds, long arrestExp, int bountyPerStar,
+                          int patrolAt3, int patrolAt5, int patrolMax, double patrolSpeedMult, double patrolDashSeconds, double patrolDashCooldown,
+                          double patrolViewPx) {
+            this(enabled, policeRatio, policeMinLevel, spawnProtectSeconds, arrestSeconds, arrestMarginPx, clearSecondsPerStar, alleyClearFactor, jailSeconds,
+                    arrestExp, bountyPerStar, patrolAt3, patrolAt5, patrolMax, patrolSpeedMult, patrolDashSeconds, patrolDashCooldown, patrolViewPx,
+                    false, 900, 0, 0, 300);
+        }
+        /** 설정을 읽기 전의 기본(꺼짐). 운영 안전을 위해 city_enabled 기본도 0이다 */
+        public static final CityTuning DEFAULT = new CityTuning(false, 0.2, 10, 2.4, 1.5, 30, 10, 0.5, 180, 20, 1, 2, 4, 12, 1.0, 1.5, 4, 700,
+                true, 900, 600, 10, 300);
+        /** 테스트용: 기본값에서 켜기만 한다(봇 직업·교대·호출은 꺼진 채) */
+        public static CityTuning on() { return new CityTuning(true, 0.2, 10, 2.4, 1.5, 30, 10, 0.5, 180, 20, 1, 2, 4, 12, 1.0, 1.5, 4, 700); }
+        /** 테스트용: 켜고 모든 값을 기본으로(봇 직업·교대·호출까지) */
+        public static CityTuning all() { return new CityTuning(true, 0.2, 10, 2.4, 1.5, 30, 10, 0.5, 180, 20, 1, 2, 4, 12, 1.0, 1.5, 4, 700,
+                true, 900, 600, 10, 300); }
     }
 
     /** 장착 칸 수의 기본값(4.33). 실제 칸 수는 서버가 actions의 SKILL_SLOT 동작 수로 정한다(setSkillSlotCount). 칸은 처음부터 모두 열려 있다 */
@@ -235,6 +311,30 @@ public class Room {
         Integer botOrb;      // 노리는 구슬(다른 봇과 같은 구슬로 몰리지 않게)
         /** 이번 틱 구간 안에 도착한 조작. 도착한 시점(구간 안 비율)부터 적용해 틱 경계로 반올림되지 않게 한다. */
         final List<Control> controls = new ArrayList<>();
+        /** 트렌드 시티(City): 경찰인지(아니면 시민), 진짜 별 수(0~5, ★1 포함), 감옥에 있는지. 꺼져 있으면 언제나 false·0·false다 */
+        public boolean police;
+        public int wanted;
+        public boolean jailed;
+        /** 모든 경찰 시야 밖에 있었던 시간(초, 뒷골목 배율 반영)과 해제 카운트다운 중인지(깜빡임) */
+        double cityHidden;
+        boolean cityBlink;
+        /** 마지막으로 본인에게 보낸 cityMe 시각(방 시계 초)과 그때의 상태(바뀌었을 때만 다시 보낸다) */
+        double citySentAt;
+        String citySentKey;
+        /** 순찰 봇(트렌드 시티의 NPC 경찰): 키워드·구슬·성장 없이 cityTarget(쫓는 수배자)만 쫓는다. 죽지 않고 스킬 대상도 아니다 */
+        boolean cityPatrol;
+        Member cityTarget;
+        /** 사람: 나를 쫓는 순찰 봇 수를 마지막으로 알린 값(cityPatrol 메시지, 바뀔 때만 보낸다) */
+        int cityPatrolSent;
+        /** 경찰 근무가 끝나는 시각(방 시계 초, 0 = 아직 정하지 않음)과 마지막으로 근무가 끝난 시각(교대·경찰로 죽음, 한 번도 안 했으면 -∞) */
+        double cityPoliceUntil;
+        double cityPoliceEndedAt = Double.NEGATIVE_INFINITY;
+        /** 경찰 화면 안에 있는지(트렌드 시티, 0.5초마다. 시민에게 "보고 있음" 표시) */
+        boolean citySeen;
+        /** 봇이 건물에 막혀 거의 못 움직인 시간(초)과 마지막으로 부딪힌 건물(CityMap 번호, 감옥 -2), 돌아가는 중이면 끝 시각과 지점 */
+        double cityWallT;
+        int cityWallHit = -1;
+        double cityDetourUntil, cityDetourX, cityDetourY;
 
         Member(int entityNo, long playerId, Object session) {
             this.entityNo = entityNo; this.playerId = playerId; this.session = session;
@@ -271,6 +371,10 @@ public class Room {
     private volatile ComboTuning comboTuning = ComboTuning.DEFAULT;
     private volatile HpTuning hpTuning = HpTuning.DEFAULT;
     private volatile DashTuning dashTuning = DashTuning.DEFAULT;
+    private volatile CityTuning cityTuning = CityTuning.DEFAULT;
+    private volatile CityRules cityRules = CityRules.NONE; // 설정을 읽기 전(테스트 포함)에는 벽·구역 효과 없음
+    /** 트렌드 시티 규칙(직업·수배·체포·감옥). Room은 훅만 건다 */
+    private final City city = new City(this);
     private volatile SkillConfig skillConfig = SkillConfig.DEFAULT;
     /** DB(skills.enabled)에서 꺼 둔 스킬 코드. 쓰려 해도 아무 일도 없다(4.33) */
     private volatile Set<String> disabledSkills = Set.of();
@@ -336,6 +440,15 @@ public class Room {
     public HpTuning hpTuning() { return hpTuning; }
     public void setDashTuning(DashTuning d) { this.dashTuning = d; }
     public DashTuning dashTuning() { return dashTuning; }
+    public void setCityTuning(CityTuning c) { this.cityTuning = c; }
+    /** 트렌드 시티 지도 규칙(벽·구역 효과). 바뀌면 다음 틱에 모두에게 레이아웃을 다시 보낸다 */
+    private volatile CityEvents cityEvents = CityEvents.NONE;
+    public void setCityEvents(CityEvents e) { this.cityEvents = e; }
+    public CityEvents cityEvents() { return cityEvents; }
+    public void setCityRules(CityRules r) { if (!r.equals(cityRules)) { this.cityRules = r; city.rulesChanged(); } }
+    public CityRules cityRules() { return cityRules; }
+    public CityTuning cityTuning() { return cityTuning; }
+    City city() { return city; }
     private int skillSlots = DEFAULT_SKILL_SLOTS;
     /** 장착 칸 수(actions의 SKILL_SLOT 행 수). 입장하기 전에 정한다 */
     public void setSkillSlotCount(int n) { this.skillSlots = Math.max(1, n); }
@@ -361,12 +474,14 @@ public class Room {
     /** 연결이 끊겨도 원이 아레나에 남아 있는 시간(초). 0이면 끊기는 순간 뺀다(4.32). */
     public void setOfflineKeepSeconds(double seconds) { this.offlineKeepSeconds = Math.max(0, seconds); }
     /** 지금 활동 영역 한 변(저장용) */
-    public double currentArea() { return areaNow > 0 ? areaNow : activeArea(members.size()); }
+    public double currentArea() { return areaNow > 0 ? areaNow : activeArea(areaCount()); }
+    /** 활동 영역을 정하는 원 수: 순찰 봇(트렌드 시티)은 세지 않는다(쫓아 나타날 때마다 맵이 커지지 않게). 꺼져 있으면 members.size()와 같다 */
+    private int areaCount() { return members.size() - patrolCount; }
     private double currentHalf() { return currentArea() / 2; }
 
     /** 영역을 목표에 맞춘다: 커질 때는 areaGrowSpeed, 줄 때는 areaShrinkSpeed만큼씩(0이면 바로). 맵 벽이 부드럽게 움직이도록 양쪽 모두 속도를 제한한다. */
     private void updateArea(double dt) {
-        double target = activeArea(members.size());
+        double target = activeArea(areaCount());
         if (areaNow <= 0) { areaNow = target; return; }
         if (target > areaNow) {
             double speed = areaGrowSpeed;
@@ -401,7 +516,8 @@ public class Room {
     public Member join(long playerId, Object session, String nickname, int level, double score, Collection<Long> keywordIds,
                        Appearance look) {
         Member old = byPlayer.get(playerId);
-        if (spectators.removeIf(s -> s.dead && s.playerId == playerId)) refreshSpectatorSize(); // 죽어서 구경하던 연결이 다시 들어온다(리스폰, 4.31)
+        boolean respawn = spectators.removeIf(s -> s.dead && s.playerId == playerId);
+        if (respawn) refreshSpectatorSize(); // 죽어서 구경하던 연결이 다시 들어온다(리스폰, 4.31)
         if (old != null) return takeOver(old, session, nickname, keywordIds, look);
         Member m = new Member(nextEntity++, playerId, session);
         m.lastHeardNanos = nanoClock.getAsLong();
@@ -409,7 +525,7 @@ public class Room {
         m.hp = hpTuning.max(); // 새로 들어오면(처음·죽은 뒤 다시 들어올 때) 체력은 가득이다
         m.title = look.title(); m.skin = look.skin() == null ? Skin.DEFAULT : look.skin(); m.trail = look.trail();
         m.radius = radiusFor(score); m.displayRadius = m.radius;
-        if (areaNow <= 0) areaNow = activeArea(members.size() + 1); // 방의 첫 입장: 처음 크기를 정한다. 그 뒤로는 틱이 속도에 맞춰 키운다
+        if (areaNow <= 0) areaNow = activeArea(areaCount() + 1); // 방의 첫 입장: 처음 크기를 정한다. 그 뒤로는 틱이 속도에 맞춰 키운다
         double area = currentArea();
         double[] spawn = centerSpawn(area);
         m.x = spawn[0]; m.y = spawn[1];
@@ -418,6 +534,7 @@ public class Room {
         members.put(m.entityNo, m);
         byPlayer.put(playerId, m);
         size = humanCount();
+        city.onJoin(m, respawn); // 트렌드 시티: 직업 추첨·시작 위치(병원·경찰서)·보호·감옥 복귀(꺼져 있으면 아무것도 하지 않는다)
         outbox.sendText(m, rosterMessage()); // 새로 들어온 사람은 전체 목록을 받고, 나머지는 바뀐 것(이 사람)만 받는다
         broadcastRoster();
         outbox.sendText(m, orbListMessage());
@@ -456,6 +573,7 @@ public class Room {
         outbox.sendText(old, RoomMessages.chatHistory(List.copyOf(chatHistory)));
         outbox.sendText(old, hpMessage(old, 0)); // 새로고침해도 체력은 그대로다(다시 들어와서 회복하는 일이 없다)
         hpPublicDirty = true;
+        city.onTakeOver(old); // 직업·별·감옥은 그대로, 지금 상태만 다시 알린다
         return old;
     }
 
@@ -471,6 +589,7 @@ public class Room {
         outbox.sendText(sp, orbListMessage());
         outbox.sendText(sp, zonesMessage());
         outbox.sendText(sp, RoomMessages.chatHistory(List.copyOf(chatHistory)));
+        city.onSpectator(sp);
         return sp;
     }
 
@@ -570,9 +689,13 @@ public class Room {
     /** byHp이면 체력이 0이 되어 죽은 것이다(죽은 사람에게 알리는 {died}에 cause: hp를 싣는다) */
     private void die(Member loser, Member killer, boolean byHp) {
         if (loser.dead || members.get(loser.entityNo) != loser) return;
+        if (loser.cityPatrol) { removePatrol(loser); return; } // 순찰 봇은 정상 경로로는 죽지 않는다. 혹시 들어오면 다시 나오지 않고 빠지기만 한다
         combos.lose(loser, killer); // 죽은 쪽의 콤보만 끝낸다. 이긴 쪽의 콤보는 그 처치를 낸 히트·튕김이 이미 올렸다(4.25)
         healOnKill(killer, loser); // 처치 회복(4.36)
         endBuffs(loser);
+        boolean copDown = city.on() && loser.police && !loser.cityPatrol; // 경찰로 죽은 봇은 시민으로 다시 나온다(onDeath가 police를 바꾸기 전에 잡는다)
+        city.onKill(killer, loser); // 트렌드 시티: 시민이 처치하면 별이 오른다
+        city.onDeath(loser);        // 수배 중에 죽으면 수배가 풀린다
         loser.dead = true;
         members.remove(loser.entityNo);
         broadcast(RoomMessages.feed("kill", killer.nickname, killer.entityNo, loser.nickname, loser.entityNo));
@@ -580,7 +703,7 @@ public class Room {
         if (loser.bot) {
             // 봇도 사람처럼 죽는다(4.31): 방에서 빠지고, 다음 봇 채우기(1초마다)에서 같은 봇이 남은 키워드·EXP를 가지고 가운데 세이프존에서 다시 나온다(리스폰)
             botRespawns++;
-            botRevives.addLast(new BotRevive(loser.botExp, List.copyOf(loser.botKeywords), loser.botStyle, loser.botReact));
+            botRevives.addLast(new BotRevive(loser.botExp, List.copyOf(loser.botKeywords), loser.botStyle, loser.botReact, copDown, loser.cityPoliceEndedAt));
             while (botRevives.size() > 32) botRevives.pollFirst();
             broadcastRoster();
             if (!killer.bot) outbox.sendText(killer, RoomMessages.kill(loser.nickname));
@@ -606,8 +729,8 @@ public class Room {
     }
 
     private int botRespawns; // 죽어서 다시 나와야 하는 봇 수(4.31)
-    /** 죽은 봇이 다시 나올 때 가져갈 것(EXP·남은 키워드·성격). 죽은 순서대로 다시 나온다 */
-    private record BotRevive(long exp, List<BotKw> keywords, int style, double react) {}
+    /** 죽은 봇이 다시 나올 때 가져갈 것(EXP·남은 키워드·성격, 트렌드 시티: 경찰로 죽었는지·근무가 끝난 시각). 죽은 순서대로 다시 나온다 */
+    private record BotRevive(long exp, List<BotKw> keywords, int style, double react, boolean copDown, double policeEndedAt) {}
     private final java.util.ArrayDeque<BotRevive> botRevives = new java.util.ArrayDeque<>();
 
     public Member byPlayer(long playerId) { return byPlayer.get(playerId); }
@@ -748,6 +871,7 @@ public class Room {
         status.tick();
         updateBuffs();
         collide(tu);
+        city.tick(dt, half); // 트렌드 시티: 수배 해제·체포·출소·내 상태 알림
         tickMonsters(dt);
         skills.hook.finish();
         eatOrbs();
@@ -763,6 +887,7 @@ public class Room {
             Map<Long, Live> view = new HashMap<>();
             for (Member m : members.values()) if (!m.bot) view.put(m.playerId, new Live(m.playerId, m.entityNo, m.nickname, m.level, m.score)); // 랭킹·정보 팝업은 사람만
             liveView = view;
+            city.sendWanted(); // 트렌드 시티: 수배자 위치(받는 사람마다 다름)
             if (tick % 40 == 0) sendLeaderboard(view); // 2초마다 실시간 랭킹을 소켓으로 밀어 준다(화면이 따로 조회하지 않아도 된다)
         }
     }
@@ -771,6 +896,8 @@ public class Room {
     // ------------------------------------------------------------ 몬스터(4.35)
 
     double clock() { return clockSeconds; }
+    /** 지금 틱 번호(1초마다 하는 일을 고르는 데 쓴다) */
+    long tickNo() { return tick; }
     Outbox outbox() { return outbox; }
     double half() { return currentHalf(); }
     Tuning tuningNow() { return tuning; }
@@ -843,7 +970,7 @@ public class Room {
      * 체력(HP) 방식이 꺼져 있으면 아무 일도 없다. 모두에게 맞은 %를 알린다({hpHit}, 때린 원은 -1).
      */
     void monsterHurt(Member m, String by, double percent) {
-        if (!hpTuning.enabled() || m.bot || m.dead || percent <= 0) return;
+        if (!hpTuning.enabled() || m.bot || m.dead || m.jailed || percent <= 0) return; // 감옥(트렌드 시티)에 있으면 보스에게 맞지 않는다
         double total = modifyDamage(null, m, hpTuning.max() * percent / 100.0); // 피해 감소 → 보호막 순서
         double dmg = absorb(m, total);
         percent = total / hpTuning.max() * 100.0;                              // 화면에는 쉴드가 막은 몫까지 합친 전체 피해를 보인다
@@ -856,8 +983,10 @@ public class Room {
 
     /** 몬스터에게 즉사한다(4.35): 키워드는 그대로 두고 죽음(4.31)과 같이 방에서 빠져 구경 목록으로 간다 */
     void monsterKill(Member loser, String by) {
-        if (loser.dead || members.get(loser.entityNo) != loser) return;
+        if (loser.dead || loser.jailed || members.get(loser.entityNo) != loser) return;
+        if (loser.cityPatrol) return; // 순찰 봇은 보스 접촉 등으로 죽지 않는다(넉백만 받는다)
         combos.reset(loser);
+        city.onDeath(loser);
         loser.dead = true;
         members.remove(loser.entityNo);
         byPlayer.remove(loser.playerId);
@@ -907,15 +1036,27 @@ public class Room {
         }
         double r = m.displayRadius;
         m.x = clamp(m.x, -half + r, half - r); m.y = clamp(m.y, -half + r, half - r);
+        city.walls(m, half, dt); // 트렌드 시티 건물·감옥 벽 밖으로(막힌 봇은 돌아갈 곳을 정한다)
+        city.confine(m, half); // 감옥에 있으면 감옥 칸 안으로
     }
 
     /**
      * h초 동안 목표 속도로 다가가며 움직인다. 속도 차이가 지수로 줄어드는 식을 정확히 풀어서, 나눠 계산해도
      * 한 번에 계산한 것과 같고 클라이언트 예측(Arena)과도 같은 결과가 된다.
      */
+    /** 대시 배수: 대시 중이면 설정 배수, 끝난 뒤 DASH_TAIL초 동안 1까지 감속 곡선(1 - k)²으로 내려온다 */
+    double dashFactor(Member m) {
+        double mult = dashTuning.multiplier();
+        if (clockSeconds < m.dashUntil) return mult;
+        double k = (clockSeconds - m.dashUntil) / DASH_TAIL;
+        if (k >= 1 || m.dashUntil <= 0) return 1;
+        return 1 + (mult - 1) * (1 - k) * (1 - k);
+    }
+
     private void advance(Member m, double h, Tuning tu) {
         if (h <= 0) return;
-        double speed = tu.maxSpeed() * (clockSeconds < m.dashUntil ? dashTuning.multiplier() : 1) * status.speedMult(m); // 크기와 관계없이 모두 같다. 대시 중이면 배수, 슬로우·속박이면 감속, 광폭화면 가속
+        double speed = tu.maxSpeed() * dashFactor(m) * status.speedMult(m) // 크기와 관계없이 모두 같다. 대시 중이면 배수(끝난 뒤 0.5초에 걸쳐 1로), 슬로우·속박이면 감속, 광폭화면 가속
+                * (m.cityPatrol ? cityTuning.patrolSpeedMult() : 1); // 순찰 봇은 설정 배수(트렌드 시티)
         double wantX = 0, wantY = 0;
         if (m.dirX != 0 || m.dirY != 0) {
             wantX = m.dirX * speed; wantY = m.dirY * speed;
@@ -1073,7 +1214,7 @@ public class Room {
     private Member eaterOf(Map<Long, List<Member>> grid, double ox, double oy) {
         Iterable<Member> candidates = grid == null ? members.values()
                 : grid.getOrDefault(cellKey((int) Math.floor(ox / EAT_CELL), (int) Math.floor(oy / EAT_CELL)), List.of());
-        for (Member m : candidates) if (sweepCovers(m, ox, oy)) return m;
+        for (Member m : candidates) if (!m.jailed && !m.cityPatrol && sweepCovers(m, ox, oy)) return m; // 감옥에서는 구슬을 먹지 않는다. 순찰 봇도 먹지 않는다
         return null;
     }
 
@@ -1090,7 +1231,7 @@ public class Room {
             it.remove();
             broadcast(RoomMessages.orbEaten(o.getKey(), eater.entityNo));
             if (eater.bot) botOrb(eater);
-            else outbox.requestOrb(this, eater, false);
+            else outbox.requestOrb(this, eater, false, city.orbExtra(eater));
         }
     }
 
@@ -1111,7 +1252,7 @@ public class Room {
             it.remove();
             broadcast(RoomMessages.orbEaten(o.getKey(), eater.entityNo));
             if (eater.bot) botPlus(eater, tuning);
-            else outbox.requestOrb(this, eater, true);
+            else outbox.requestOrb(this, eater, true, city.orbExtra(eater));
         }
     }
 
@@ -1124,22 +1265,62 @@ public class Room {
     /** 멤버 버전(봇은 byPlayer에 없다) */
     public void dropPrizeOrbs(Member m, int lostActiveCount) {
         if (m == null) return; // 호출하는 쪽은 키워드를 실제로 잃었을 때만 부른다: 활성이 없었어도 구슬은 최소 1개
-        int count = Math.max(1, lostActiveCount / 2);
+        dropPrizeOrbsAt(m.x, m.y, m.displayRadius, Math.max(1, lostActiveCount / 2));
+    }
+
+    /** (x, y) 둘레 radius 바깥에 ! 구슬 count개(활동 영역 안·세이프존과 건물 밖, 방 상한까지). 트렌드 시티 구슬 수송차도 쓴다 */
+    void dropPrizeOrbsAt(double cx, double cy, double radius, int count) {
         double half = currentHalf(), expires = clockSeconds + PRIZE_ORB_SECONDS;
         java.util.random.RandomGenerator rnd = random;
         for (int i = 0; i < count && prizeOrbs.size() < PRIZE_ORB_MAX; i++) {
             for (int tries = 0; tries < 8; tries++) {
                 double ang = rnd.nextDouble() * Math.PI * 2;
-                double dist = m.displayRadius + 50 + rnd.nextDouble() * (120 + Math.sqrt(count) * 45);
-                double x = Math.max(-half + ORB_RADIUS, Math.min(half - ORB_RADIUS, m.x + Math.cos(ang) * dist));
-                double y = Math.max(-half + ORB_RADIUS, Math.min(half - ORB_RADIUS, m.y + Math.sin(ang) * dist));
-                if (inSafeZone(x, y, ORB_RADIUS)) continue;
+                double dist = radius + 50 + rnd.nextDouble() * (120 + Math.sqrt(count) * 45);
+                double x = Math.max(-half + ORB_RADIUS, Math.min(half - ORB_RADIUS, cx + Math.cos(ang) * dist));
+                double y = Math.max(-half + ORB_RADIUS, Math.min(half - ORB_RADIUS, cy + Math.sin(ang) * dist));
+                if (inSafeZone(x, y, ORB_RADIUS) || city.inBuilding(x, y, half)) continue;
                 int id = nextOrb++;
                 prizeOrbs.put(id, new double[]{x, y, expires});
                 broadcast(RoomMessages.orbSpawn(id, x, y, true));
                 break;
             }
         }
+    }
+
+    /** 사각형(x0..x1, y0..y1) 안의 ? 구슬 수(트렌드 시티 시장 세일) */
+    int orbCountIn(double x0, double y0, double x1, double y1) {
+        int n = 0;
+        for (double[] p : orbs.values()) if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) n++;
+        return n;
+    }
+
+    /** 사각형 안 빈 곳(세이프존·건물·원 바로 위 제외)에 ? 구슬 하나. 전체 목표 개수와 상관없이 만든다(트렌드 시티 시장 세일). 8번 안에 못 찾으면 만들지 않는다 */
+    boolean spawnOrbIn(double x0, double y0, double x1, double y1) {
+        double half = currentHalf();
+        for (int tries = 0; tries < 8; tries++) {
+            double x = x0 + random.nextDouble() * (x1 - x0), y = y0 + random.nextDouble() * (y1 - y0);
+            boolean blocked = Math.abs(x) > half - ORB_RADIUS || Math.abs(y) > half - ORB_RADIUS || inSafeZone(x, y, ORB_RADIUS) || city.inBuilding(x, y, half);
+            for (Member m : members.values()) {
+                if (blocked) break;
+                if (Math.hypot(m.x - x, m.y - y) < m.displayRadius + 60) blocked = true;
+            }
+            if (blocked) continue;
+            int id = nextOrb++;
+            orbs.put(id, new double[]{x, y});
+            broadcast(RoomMessages.orbSpawn(id, x, y, false));
+            return true;
+        }
+        return false;
+    }
+
+    /** 지금 영역의 ? 구슬 목표 개수 */
+    int orbTargetNow() { return orbTarget(tuning, currentHalf()); }
+
+    /** 떠 있는 ? 구슬과 ! 구슬을 모두 지우고 모두에게 빈 구슬 목록을 보낸다(트렌드 시티 구역 섞기 직전). 그 뒤로는 평소처럼 다시 생긴다 */
+    void clearAllOrbs() {
+        orbs.clear();
+        prizeOrbs.clear();
+        broadcast(orbListMessage());
     }
 
     /** 테스트·관리용: 지금 떠 있는 ! 구슬 수. */
@@ -1167,7 +1348,8 @@ public class Room {
         Iterator<Map.Entry<Integer, double[]>> it = orbs.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, double[]> o = it.next();
-            if (Math.abs(o.getValue()[0]) > half - ORB_RADIUS || Math.abs(o.getValue()[1]) > half - ORB_RADIUS) {
+            if (Math.abs(o.getValue()[0]) > half - ORB_RADIUS || Math.abs(o.getValue()[1]) > half - ORB_RADIUS
+                    || (tick % 20 == 0 && city.inBuilding(o.getValue()[0], o.getValue()[1], half))) { // 영역이 줄어 건물 속에 들어간 구슬도 지운다
                 it.remove();
                 broadcast(RoomMessages.orbEaten(o.getKey(), 0));
             }
@@ -1185,7 +1367,8 @@ public class Room {
         for (int tries = 0; tries < 8; tries++) {
             double x = (random.nextDouble() * 2 - 1) * (half - margin);
             double y = (random.nextDouble() * 2 - 1) * (half - margin);
-            boolean blocked = inSafeZone(x, y, ORB_RADIUS); // 세이프존 위에는 만들지 않는다(4.22)
+            boolean blocked = inSafeZone(x, y, ORB_RADIUS) // 세이프존 위에는 만들지 않는다(4.22)
+                    || !city.acceptOrb(x, y, half);  // 트렌드 시티: 건물 속은 안 되고, 은행가·시장은 더 자주 생긴다
             for (Member m : members.values()) {
                 if (blocked) break;
                 if (Math.hypot(m.x - x, m.y - y) < m.displayRadius + 60) { blocked = true; break; } // 원 바로 위에는 만들지 않는다
@@ -1285,6 +1468,9 @@ public class Room {
                 long key = a.entityNo < b.entityNo ? ((long) a.entityNo << 32) | b.entityNo : ((long) b.entityNo << 32) | a.entityNo;
                 if (!checked.add(key)) continue;
                 if (a.dead || b.dead) continue; // 이번 틱에 앞선 싸움에서 죽었다(4.31)
+                if (city.jailed(a) || city.jailed(b)) continue; // 감옥에 있는 원은 아무와도 부딪히지 않는다(트렌드 시티)
+                if (city.policePair(a, b)) continue;            // 경찰이 낀 충돌은 아무 일도 없다(통과). 체포는 City.tick이 접촉 시간으로만 본다
+                if (a.cityPatrol && b.cityPatrol) continue;     // 순찰 봇끼리는 겹쳐도 부딪히지 않는다(함께 붙잡다가 서로 튕겨 떨어지지 않게)
                 // 갈고리(4.33): 끌려오는 원은 쓴 사람과만 부딪히고(무조건), 다른 원과의 충돌은 모두 무효다
                 boolean forced = a.hookedBy == b || b.hookedBy == a;
                 if (!forced && (a.hookedBy != null || b.hookedBy != null)) continue;
@@ -1318,7 +1504,7 @@ public class Room {
                     b.x += nx * overlap / 2; b.y += ny * overlap / 2;
                     knock(a, -nx, -ny, 1, tu); knock(b, nx, ny, 1, tu);
                     a.targetX = null; b.targetX = null; // 같이 튕기면 둘 다 목표 해제
-                    combos.bounce(a, b);                // 서로 튕겨 나갔으니 둘 다 콤보를 잃는다(4.25)
+                    combos.bounce(a, b); // 서로 튕겨 나갔으니 둘 다 콤보를 잃는다(4.25)
                 } else {
                     small.x += sign * nx * overlap; small.y += sign * ny * overlap;
                     knock(small, sign * nx, sign * ny, Math.min(ratio, tu.knockbackCap()), tu); small.targetX = null;
@@ -1330,6 +1516,7 @@ public class Room {
                 if (aFlame != bFlame) {
                     // 불꽃이 붙은 쪽(사람·봇)이 불꽃 없는 쪽과 부딪히면 점수와 상관없이 이기고, 상대는 키워드를 모두 잃는다(4.25)
                     Member hot = aFlame ? a : b, cold = hot == a ? b : a;
+                    city.onAssault(hot, cold); // 트렌드 시티: 이긴 시민은 목격되면 수배된다
                     if (cold.protectUntil <= clockSeconds && cold.bot && !cold.botKeywords.isEmpty()) {
                         botWipe(cold, hot, tu, hpTuning.flameLosePercent()); // 봇의 (메모리) 키워드를 일부(비율은 설정, 100이면 모두) 잃는다(4.36)
                     } else if (cold.protectUntil <= clockSeconds && !cold.bot && !cold.keywords.isEmpty()) {
@@ -1343,6 +1530,7 @@ public class Room {
                 // 현재 유행도가 낮은 쪽이 키워드 하나를 잃는다(4.3). 같으면 없음. 둘 다 불꽃이어도 이 규칙이다
                 } else if (effScore(a) != effScore(b)) { // 광폭화는 유행도에 잃은 체력 비율만큼 곱해 비교한다(표시값은 그대로)
                     Member loser = effScore(a) < effScore(b) ? a : b, winner = loser == a ? b : a;
+                    city.onAssault(winner, loser);
                     if (loser.protectUntil <= clockSeconds && loser.bot && !loser.botKeywords.isEmpty()) {
                         loser.protectUntil = clockSeconds + tu.loseProtectSeconds();
                         BotKw lost = botLose(loser, tu); // 봇도 사람처럼 (메모리의) 실제 키워드 하나를 잃는다(4.21)
@@ -1409,6 +1597,9 @@ public class Room {
             boolean inCenter = Math.abs(m.x) <= c && Math.abs(m.y) <= c; // 시간제로 생기는 무작위 세이프존은 회복하지 않는다
             if (tick % 20 == 0 && inCenter && hp.safeRegenPercent() > 0 && m.hp < hp.max()) {
                 healPercent(m, hp.safeRegenPercent()); // 회복 알림({hp, heal})도 같이 나가 다른 회복처럼 + 표시가 뜬다
+            } else if (tick % 20 == 0 && m.hp < hp.max()) {
+                double heal = city.healPercent(m); // 트렌드 시티: 병원·주택가 회복
+                if (heal > 0) healPercent(m, heal);
             }
         }
         if (tick % 5 != 0) return;
@@ -1525,7 +1716,7 @@ public class Room {
     }
 
     /** 원이 방에서 빠질 때(나감·죽음) 버프·보호막·광폭화 표시를 지운다 */
-    private void endBuffs(Member m) {
+    void endBuffs(Member m) {
         if (amplified(m)) broadcast(SkillFx.buffEnd("amplify", m.entityNo));
         if (fortified(m)) broadcast(SkillFx.buffEnd("fortify", m.entityNo));
         if (hasBarrier(m)) broadcast(SkillFx.barrierEnd(m.entityNo, false));
@@ -1599,6 +1790,7 @@ public class Room {
      */
     public void dash(Member m) {
         if (m.bot || members.get(m.entityNo) != m || held(m) || status.rooted(m) || disabledSkills.contains("dash")) return; // 끌려오는 동안·속박 중에는 쓸 수 없다(4.33)
+        if (m.jailed) return; // 감옥에서는 대시도 못 쓴다(실패 알림 없이 무시)
         if (!equippedSkills(m).contains("dash")) return; // 대시도 칸에 장착해야 쓴다(4.27)
         DashTuning d = dashTuning;
         if (clockSeconds < m.dashReadyAt) return;
@@ -1622,6 +1814,7 @@ public class Room {
         int idx = SKILLS.indexOf(id);
         PlayerSkill s = skills.get(id);
         if (idx < 0 || s == null || m.bot || m.dead || m.offline || !inRoom(m) || (held(m) && !s.usableWhileHeld()) || disabledSkills.contains(id)) return;
+        if (m.jailed) { tell(m, SkillFx.fail(id, "jailed")); return; } // 감옥(트렌드 시티)에서는 스킬을 쓰지 못한다
         if (status.silenced(m) && !s.usableWhileHeld()) { tell(m, SkillFx.fail(id, "silenced")); return; } // 침묵: 스킬을 쓰지 못한다(정화만 된다)
         if (clockSeconds < m.skillReadyAt[idx]) return;
         if (!unlocked(m, id)) return; // 해금 레벨이 안 되면 쓰지 못한다(서버가 판정)
@@ -1748,7 +1941,7 @@ public class Room {
      * 모든 스킬 판정이 이 조건을 같이 쓰고, 스킬마다 다른 조건(끌려오는 원 제외 등)은 그 스킬이 더한다.
      */
     boolean targetable(Member by, Member t) {
-        return t != by && !t.dead && !t.safe && t.protectUntil <= clockSeconds && t.ccImmuneUntil <= clockSeconds;
+        return t != by && !t.dead && !t.safe && t.protectUntil <= clockSeconds && t.ccImmuneUntil <= clockSeconds && !t.jailed && !t.cityPatrol; // 순찰 봇은 어떤 스킬에도 맞지 않는다
     }
 
     /** 키워드를 잃은 뒤 무적(4.3)을 준다. 이미 무적이면 그대로 둔다 */
@@ -1785,6 +1978,8 @@ public class Room {
         combos.hit(attacker, victim);
         boolean live = attacker != null && present(attacker);
         if (live && skillDamage(attacker, victim)) return false;
+        if (live) city.onAssault(attacker, victim);                          // 트렌드 시티: 시민이 맞히면 수배(경찰을 맞히면 바로 ★2)
+        if (live && city.blocksSkillLoss(attacker, victim)) return false;    // 경찰이 수배 없는 원을 맞히면 체력만 깎이고 키워드는 잃지 않는다
         return skillKeywordLoss(KeywordLoss.Cause.ofSkill(skillCode), live ? attacker : null, victim, count);
     }
 
@@ -2049,6 +2244,12 @@ public class Room {
         e.put("trail", m.trail); e.put("art", k.art()); e.put("borderEffect", k.borderEffect());
         e.put("nameColor", k.nameColor()); e.put("nameStyle", k.nameStyle());
         e.put("combo", m.combo);
+        if (cityTuning.enabled()) { // 트렌드 시티가 켜져 있을 때만(꺼져 있으면 명단이 예전과 같다). ★1은 공개하지 않는다
+            e.put("role", m.police ? "police" : "citizen");
+            e.put("wanted", m.wanted >= 2 ? m.wanted : 0);
+            e.put("jailed", m.jailed);
+            if (m.cityPatrol) e.put("patrol", true); // 순찰 봇에만 붙인다(다른 항목에는 키가 없다)
+        }
         return e;
     }
 
@@ -2069,7 +2270,7 @@ public class Room {
      * 이름표가 바뀌었다(입장·퇴장·사망·레벨·콤보·꾸미기·봇): 바뀐 사람만 모두에게 보낸다(추가·수정은 upsert, 나간 사람은 remove).
      * 예전에는 매번 전체 목록(사람 수 × 항목)을 모두에게 보내 사람 수의 제곱으로 커졌다.
      */
-    private void broadcastRoster() {
+    void broadcastRoster() {
         Map<Integer, Map<String, Object>> now = new HashMap<>();
         for (Member m : members.values()) now.put(m.entityNo, rosterEntry(m));
         List<Map<String, Object>> upsert = new ArrayList<>();
@@ -2155,14 +2356,15 @@ public class Room {
     void maintainBots(Tuning tu) {
         double cap = botCap(tu);
         for (Member b : List.copyOf(members.values())) {
-            if (!b.bot || b.score <= cap) continue;
+            if (!b.bot || b.cityPatrol || b.score <= cap) continue; // 순찰 봇(트렌드 시티)은 City가 따로 관리한다
             if (!b.botKeywords.isEmpty()) { b.botKeywords.removeFirst(); botRecompute(b, tu); }
             else { members.remove(b.entityNo); broadcastRoster(); }
         }
-        int humans = humanCount(), bots = members.size() - humans;
+        int humans = humanCount(), bots = 0;
+        for (Member m : members.values()) if (m.bot && !m.cityPatrol) bots++; // 순찰 봇은 봇 채우기에 세지 않는다
         int want = humans == 0 ? 0 : Math.max(tu.botMinPlayers(), tu.botPlayers() - humans);
         if (bots < want) addBot(tu);
-        else if (bots > want) members.values().stream().filter(m -> m.bot).findFirst().ifPresent(b -> {
+        else if (bots > want) members.values().stream().filter(m -> m.bot && !m.cityPatrol).findFirst().ifPresent(b -> {
             members.remove(b.entityNo);
             broadcastRoster();
         });
@@ -2186,6 +2388,7 @@ public class Room {
             m.botExp = rv.exp();
             for (BotKw k : rv.keywords()) if (catalog.containsKey(k.id())) m.botKeywords.add(k);
             m.botStyle = rv.style(); m.botReact = rv.react();
+            m.cityPoliceEndedAt = rv.policeEndedAt();
         } else {
         double expMax = Math.min(300, cap);
         for (int attempt = 0; attempt < 12; attempt++) {
@@ -2219,12 +2422,46 @@ public class Room {
         double[] spawn = respawn ? centerSpawn(area) : findSpawn(area);
         if (respawn) botRespawns--;
         m.x = spawn[0]; m.y = spawn[1];
+        city.onBotJoin(m, rv != null && rv.copDown()); // 트렌드 시티: 봇 직업(경찰로 죽었으면 시민). 시작 위치는 그대로다
         members.put(m.entityNo, m);
+        broadcastRoster();
+    }
+
+    private int patrolCount; // 방에 있는 순찰 봇 수(활동 영역 계산에서 뺀다)
+
+    /**
+     * 순찰 봇(트렌드 시티)을 만든다: 키워드·점수 없이 target을 쫓는 NPC 경찰. 크기는 부르는 쪽이 정하고(고정), 화면 범위는 patrolViewPx다.
+     * 일반 봇 수(maintainBots)·활동 영역에는 세지 않는다.
+     */
+    Member spawnPatrol(double x, double y, double radius, Member target) {
+        Member m = new Member(nextEntity++, -(++botSeq), null);
+        m.bot = true; m.police = true; m.cityPatrol = true;
+        m.nickname = "POLICE"; // 클라이언트가 roster의 patrol을 보고 현지화한다
+        m.level = 1; m.score = 0;
+        m.hp = hpTuning.max();
+        m.radius = radius; m.displayRadius = radius;
+        m.viewHalfW = cityTuning.patrolViewPx(); m.viewHalfH = cityTuning.patrolViewPx();
+        m.cityTarget = target;
+        m.x = x; m.y = y; m.prevX = x; m.prevY = y; m.movedX = x; m.movedY = y;
+        m.botNextPlusAt = Double.MAX_VALUE;
+        members.put(m.entityNo, m);
+        patrolCount++;
+        broadcastRoster();
+        return m;
+    }
+
+    /** 순찰 봇을 뺀다(명단에서 remove로 간다) */
+    void removePatrol(Member b) {
+        if (!b.cityPatrol || members.get(b.entityNo) != b) return;
+        members.remove(b.entityNo);
+        patrolCount--;
+        b.cityTarget = null;
         broadcastRoster();
     }
 
     /** 봇의 유행도와 레벨을 사람과 같은 식으로 다시 정한다: min(EXP, 100) + Σ 키워드 점수, 레벨은 레벨표. */
     private void botRecompute(Member b, Tuning tu) {
+        if (b.cityPatrol) return; // 순찰 봇은 키워드·EXP·크기가 바뀌지 않는다(목록 갱신·추가·구슬 경로를 한 번에 막는다)
         int lv = levelForExp.applyAsInt(b.botExp);
         if (lv != b.level) { b.level = lv; broadcastRoster(); }
         b.score = Math.min(b.botExp, tu.expScoreCap()) + lv + botValue(b); // 레벨 값이 유행도에 1:1로 더해진다(4.8)
@@ -2370,7 +2607,10 @@ public class Room {
         BotGrid grid = null; // 이번 틱에 생각할 봇이 있을 때만, 한 번 만든다
         for (Member b : members.values()) {
             if (!b.bot) continue;
+            if (city.steerAround(b)) continue; // 트렌드 시티: 건물에 막혀 돌아가는 중
+            if (b.cityPatrol) { city.thinkPatrol(b, half); continue; } // 순찰 봇은 수배자만 쫓는다(트렌드 시티)
             if (clockSeconds >= b.botNextPlusAt) botLife(b, tu);
+            if (b.police && city.on() && city.thinkBotPolice(b, half)) continue; // 경찰 봇: 시야 안의 수배자를 쫓았다(없으면 구슬 줍기·돌아다니기)
             if (clockSeconds < b.botThinkAt) continue;
             b.botThinkAt = clockSeconds + b.botReact * (0.7 + rnd.nextDouble() * 0.6);
             boolean dark = status.has(b, StatusEffects.Kind.DARK); // 암흑이면 자기 원 둘레만 보인다(사람과 같다)
@@ -2383,8 +2623,11 @@ public class Room {
             double look = Math.max(fleeRange, chaseRange) + b.displayRadius + grid.maxRadius;
             for (Member o : grid.membersNear(b.x, b.y, look)) {
                 if (o == b) continue;
+                if (o.cityPatrol) continue; // 순찰 봇은 사냥감도 위협도 아니다
+                if (city.on() && (o.police || b.police)) continue; // 경찰과는 부딪혀도 아무 일이 없으니 쫓지도 피하지도 않는다(트렌드 시티)
                 if (dark && Math.hypot(o.x - b.x, o.y - b.y) > sight) continue; // 암흑: 시야 밖의 원은 보이지 않는다
                 if (o.stealthUntil > clockSeconds) continue; // 은신 중인 원은 봇에게도 안 보인다: 쫓지도 피하지도 않는다(사람과 같다, 4.33)
+                if (o.jailed) continue; // 감옥(트렌드 시티)의 원은 부딪히지 않으니 쫓지도 피하지도 않는다
                 double d = Math.hypot(o.x - b.x, o.y - b.y) - o.displayRadius - b.displayRadius;
                 // 세이프존 안의 원은 잡을 수 없고, 내가 세이프존 안이면 도망칠 필요가 없다(4.22)
                 if (d >= Math.max(fleeRange, chaseRange)) continue;
@@ -2533,8 +2776,9 @@ public class Room {
         }
     }
 
-    /** 인원이 적으면 활동 영역을 좁힌다(4.2). 100명(방 정원)에서 기준 맵 한 변, 아무리 적어도 그 1/4보다 좁히지 않는다. */
+    /** 인원이 적으면 활동 영역을 좁힌다(4.2). 100명(방 정원)에서 기준 맵 한 변, 아무리 적어도 그 1/4보다 좁히지 않는다. 트렌드 시티가 켜진 동안은 인원과 상관없이 고정 크기다(4.46). */
     double activeArea(int n) {
+        if (cityTuning.enabled() && cityRules.mapSize() > 0) return cityRules.mapSize(); // 사람이 들고 날 때 도시가 커졌다 작아지지 않게
         double full = tuning.worldSize();
         return clamp(full * Math.sqrt(Math.max(n, 1) / 100.0), full / 4, full);
     }

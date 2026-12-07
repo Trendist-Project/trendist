@@ -117,6 +117,9 @@ export function MainScreen({ onStart, error, loggedIn, admin, onLogout }: Props)
           <h1>Trendist</h1>
           <p className="tagline">{t('main.tagline')}</p>
           <p className="muted">{t('main.intro')}</p>
+          {/* 게임 방법: 세 단계와 이동법을 한 상자로 묶어 설명 영역임을 보인다 */}
+          <section className="main-howbox" aria-labelledby="main-howbox-title">
+          <h2 className="main-howbox-title" id="main-howbox-title">{t('main.howTitle')}</h2>
           <ol className="steps">
             {(['main.step1', 'main.step2', 'main.step3'] as const).map((k) => {
               const [icon, label] = iconText(t(k));
@@ -128,6 +131,7 @@ export function MainScreen({ onStart, error, loggedIn, admin, onLogout }: Props)
             const [icon, label] = iconText(t(touch ? 'main.moveTouch' : 'main.movePc')); // 터치 기기는 끌어서, PC는 WASD·방향키·우클릭
             return <p className="main-move"><span className="how-ico" aria-hidden="true">{icon}</span><span>{label}</span></p>;
           })()}
+          </section>
         </div>
         <div className="main-actions">
         <button className="primary big" onClick={onStart} autoFocus>{t('main.start')}</button>

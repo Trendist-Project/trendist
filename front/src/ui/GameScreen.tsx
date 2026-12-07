@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MergeResult, Notice, PlayerSummary } from '../api/types';
 import { Arena } from '../game/Arena';
 import { GameConnection } from '../game/connection';
-import type { ChatMessage, ServerMessage } from '../game/protocol';
+import type { ChatMessage, CityDistrict, ServerMessage } from '../game/protocol';
 import { ChatPanel, type ChatLine } from './ChatPanel';
 import { KeywordModal } from './KeywordModal';
 import { MergedKeywordModal } from './MergedKeywordModal';
@@ -22,7 +22,7 @@ import type { KeybindingsResponse, SkillInfo } from '../api/types';
 import { FALLBACK, useSkills } from './useSkills';
 import { isAimed } from './skillMeta';
 import type { SkillLock } from './selfStatusMessages';
-import { handleGameMessage, type GameMessageContext, type GameSession } from './gameMessages';
+import { handleGameMessage, type CityGrabState, type GameMessageContext, type GameSession } from './gameMessages';
 import { attachGameInput } from './gameInput';
 import { SLOT_COUNT, actionOf, cacheSlotKeys, defaultSlotKeys, keysFromBindings, legacyChanges, loadSlotKeys, markLegacySynced, type SlotKeys } from '../game/skillKeys';
 import { SkillWindow } from './SkillWindow';
@@ -40,6 +40,8 @@ import { fmtNumber, t, tOr } from '../i18n';
 import { MonsterHud, MonsterNoteCard, type MonsterNote } from './MonsterHud';
 import { SkillIcon } from './SkillIcon';
 import { KillFeed, type FeedLine } from './KillFeed';
+import { CityDistrictBanner, CityEventCard, CityHud, districtRule, type CityEventHud, type CityMeState } from './CityHud';
+import { RoleReel, type RoleReelState } from './RoleReel';
 import { PerfHud, perfHudEnabled } from './PerfHud';
 import { PingBadge } from './PingBadge';
 import { setPing } from './pingStore';
@@ -143,6 +145,10 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const [sideHidden, setSideHidden] = useState(loadSideHidden);
   const setSide = useCallback((hidden: boolean) => { setSideHidden(hidden); saveSideHidden(hidden); }, []);
   const hideSide = useCallback(() => setSide(true), [setSide]);
+  const sideHiddenRef = useRef(sideHidden);
+  sideHiddenRef.current = sideHidden;
+  const [mineToggle, setMineToggle] = useState(0); // I 키: 보관함 열고 닫기 요청
+  const [autoMergeKey, setAutoMergeKey] = useState(0); // Alt+S: 자동 합성 요청
   const [showLeaderboard, setShowLeaderboard] = useState(loadLeaderboardPref);
   const [showHelp, setShowHelp] = useState(loadHelpPref);
   const [panel, setPanel] = useState<'notice' | 'profile' | 'skills' | 'wheel' | 'sound' | null>(null);
@@ -171,7 +177,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const [targetCard, setTargetCard] = useState<number | null>(null); // 클릭한 플레이어의 작은 정보 카드(왼쪽 위)
   const [followUi, setFollowUi] = useState<number | null>(null); // 지금 따라가는 원(카드에 "따라가는 중"을 보이고 10초 닫힘을 멈춘다)
   const [targetTouch, setTargetTouch] = useState(0); // 원을 누를 때마다 올라가서 카드의 10초를 다시 시작한다
-  const [infoBot, setInfoBot] = useState<{ nickname: string; level: number; score: number } | null>(null);
+  const [infoBot, setInfoBot] = useState<{ nickname: string; level: number; score: number; patrol?: boolean; cop?: boolean } | null>(null);
   // 정보 보기 모드(모바일): 켜져 있으면 다음 탭은 이동이 아니라 그 원의 정보를 연다
   const [sideRequest, setSideRequest] = useState<{ tab: 'search' | 'mine'; key: number } | null>(null); // 모바일 메뉴에서 시트를 여는 요청
   const [menuOpen, setMenuOpen] = useState(false); // 모바일 ☰ 메뉴
@@ -196,6 +202,14 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const [searchRequest, setSearchRequest] = useState<{ text: string; key: number } | null>(null);
   const [chatLines, setChatLines] = useState<ChatLine[]>([]);
   const [feed, setFeed] = useState<FeedLine[]>([]); // 방 전체의 싸움 소식(4.41)
+  const [cityMe, setCityMe] = useState<CityMeState | null>(null); // 트렌드 시티 내 상태(꺼진 방이면 null)
+  const [roleReel, setRoleReel] = useState<RoleReelState | null>(null); // 리스폰 직업 추첨 연출
+  const [districtBanner, setDistrictBanner] = useState<{ key: number; d: CityDistrict; rule: string } | null>(null); // 구역 이름 띠(트렌드 시티)
+  const clearDistrictBanner = useCallback(() => setDistrictBanner(null), []);
+  const [cityPatrol, setCityPatrol] = useState(0); // 나를 쫓는 순찰 봇 수(트렌드 시티)
+  const [cityEvent, setCityEvent] = useState<CityEventHud | null>(null); // 진행 중인 구역 이벤트(트렌드 시티)
+  const [cityGrab, setCityGrab] = useState<CityGrabState | null>(null); // 내가 붙잡히는 중인 체포 진행
+  const reducedMotion = useRef(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches).current;
   // 첫 입장 튜토리얼(4.43): 처음 보는 사람(키워드도 레벨도 없음)에게만. 이미 키워드가 있으면 끝낸 것으로 친다
   const [tutorial, setTutorial] = useState(() => { if (tutorialDone()) return false; if (initialPlayer.holdCount > 0 || initialPlayer.level > 1) { markTutorialDone(); return false; } return true; });
   const tutorialApi = useRef<TutorialApi | null>(null);
@@ -283,6 +297,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
     // 서버 방에 들어간 뒤(welcome)부터 끊길 때까지만 ready. 메시지 처리(gameMessages)와 입력이 함께 쓴다
     const sess: GameSession = { ready: false, myEntity: -1, resyncDir: () => {} };
     arena.onView = (hw, hh) => { if (sess.ready) conn.send({ type: 'view', hw, hh }); }; // 관심 영역 전송: 내 화면 둘레의 원만 받는다
+    arena.onCityDistrict = (d, rules) => setDistrictBanner({ key: performance.now(), d, rule: districtRule(d, rules) }); // 구역에 들어가면 이름 띠
     const toLine = (m: ChatMessage): ChatLine => ({ id: m.id, e: m.e, nickname: m.nickname, text: m.text, at: m.at, mine: m.e === sess.myEntity });
     // 끌려오거나 스턴인 동안의 스킬 버튼 잠금: 끝나는 시각을 들고 있다가 시간이 지나면(조금 여유를 두고) 푼다
     const skillLock: SkillLock = {
@@ -297,7 +312,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
       onSnapshot: (s) => arena.applySnapshot(s),
       onMinimap: (entries) => arena.setMinimap(entries),
       onStatus: (s) => {
-        if (s !== 'open') { sess.ready = false; arena.clearControl(); }
+        if (s !== 'open') { sess.ready = false; arena.clearControl(); arena.resetCity(); setCityMe(null); setRoleReel(null); setCityPatrol(0); setCityGrab(null); setCityEvent(null); } // 트렌드 시티 상태는 다시 들어올 때 서버가 새로 알려 준다
         setStatus(s);
       },
       onMessage: (m: ServerMessage) => {
@@ -308,7 +323,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
     const ctx: GameMessageContext = {
       arena, conn, sess, skillLock, toLine, hookedUntilRef, myEntityRef, showReveal, showTitleAlert, showToast, flashSkill, applyEmergency,
       setPlayer, setOnline, setBots, setMonsterNote, setMyBossDmg, setKicked, setMyHp, setSkillOn, setDead, setMyCombo, setHit, setDash, setSkillCd, setSkillActive,
-      setHookedUntil, setSlots, setRefreshKey, setOrbReveal: setOrbRevealGuarded, setPingMs: setPing, setChatLines, setFeed, tutorialEvent: (e) => tutorialApi.current?.event(e),
+      setHookedUntil, setSlots, setRefreshKey, setOrbReveal: setOrbRevealGuarded, setPingMs: setPing, setChatLines, setFeed, tutorialEvent: (e) => tutorialApi.current?.event(e), setCityMe, setRoleReel, setCityPatrol, setCityGrab, setCityEvent,
     }; // 메시지는 연결이 열린 뒤에야 오므로 conn을 만든 다음에 묶어도 된다
     sendEmoteRef.current = (code: string) => { if (sess.ready) conn.send({ type: 'emote', code }); };
     // 대시(4.27): 쿨타임·움직이는 중인지는 서버가 보고, 시작하면 {type: 'dash'}로 알려 온다
@@ -334,6 +349,9 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
       hookedUntilRef, slotsRef, levelRef, skillsRef, sendSkillRef, sendEmoteRef, chatOnRef, chatInputRef, emoteOpenRef,
       setMenuOpen, setEmoteOpen, setPanel, setTargetCard, setTargetTouch, setFollowUi,
       openInfo: (hit) => { setInfoBot(arena.botInfo(hit)); setInfoLook(arena.entityInfo(hit)?.look ?? null); setInfoEntity(hit); },
+      // 숨긴 패널은 먼저 다시 보이고 보관함 탭으로 연다. 보이는 중이면 패널이 알아서 열고 닫는다
+      toggleInventory: () => { if (sideHiddenRef.current) { setSide(false); setSideRequest({ tab: 'mine', key: Date.now() }); } else setMineToggle(Date.now()); },
+      autoMerge: () => { if (sideHiddenRef.current) setSide(false); setAutoMergeKey(Date.now()); },
     });
     aimPoint = input.aimPoint;
     return () => {
@@ -394,7 +412,9 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
     const id = window.setTimeout(() => setUnlockAlert((a) => (a?.key === unlockAlert.key ? null : a)), 9000);
     return () => window.clearTimeout(id);
   }, [unlockAlert]);
-  const setBossBottom = useCallback((px: number) => arenaRef.current?.setBossBottom(px), []);
+  // 보스 HUD의 아래 끝(px): 그 아래로 내려야 하는 것에 CSS 변수로 넘긴다
+  const [bossBottomPx, setBossBottomPx] = useState(0);
+  const setBossBottom = useCallback((px: number) => { arenaRef.current?.setBossBottom(px); setBossBottomPx(px); }, []);
   const readMonster = useCallback(() => arenaRef.current?.monsterHud() ?? null, []);
   const readMeLook = useCallback(() => arenaRef.current?.meLook() ?? null, []);
   const readTarget = useCallback((e: number) => arenaRef.current?.entityInfo(e) ?? null, []);
@@ -471,7 +491,8 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
           </div>
         </div>
       )}
-      <div className={showMinimap ? 'arena-wrap with-minimap' : 'arena-wrap'}>
+      <div className={`arena-wrap${showMinimap ? ' with-minimap' : ''}${cityMe && !dead ? ' city-on' : ''} chat-${chatView}`}
+           style={{ '--boss-bottom': `${bossBottomPx}px` } as CSSProperties}>
         {sideHidden && (
           <button type="button" className="side-show" onClick={() => setSide(false)} aria-label={t('gamescreen.sideShow')} title={t('gamescreen.sideShow')}>
             <span aria-hidden="true">◀</span><span className="side-show-label">{t('gamescreen.sideShowShort')}</span>
@@ -511,6 +532,8 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
           {status !== 'open' && <span className="warn">{status === 'connecting' ? t('gamescreen.connecting') : t('gamescreen.reconnecting')}</span>}
         </div>
         <KillFeed lines={feed} />
+        {!dead && <CityDistrictBanner banner={districtBanner} reducedMotion={reducedMotion} onDone={clearDistrictBanner} />}
+        {roleReel && <RoleReel key={roleReel.key} role={roleReel.role} forced={roleReel.forced} ms={roleReel.ms} reason={roleReel.reason} down={roleReel.down} reducedMotion={reducedMotion} onDone={() => setRoleReel((r) => (r?.key === roleReel.key ? null : r))} />}
         {tutorial && status === 'open' && !dead && <Tutorial position={() => arenaRef.current?.myPosition() ?? null} bind={bindTutorial} onStep={onTutorialStep} onFill={(text) => setFillRequest({ text, key: Date.now() })} onClose={() => setTutorial(false)} onOpenSearch={() => { setSide(false); setSideRequest({ tab: 'search', key: Date.now() }); }} />}
         {targetCard !== null && (
           <TargetCard entityNo={targetCard} following={followUi === targetCard} touchKey={targetTouch} read={readTarget} onClose={closeTargetCard}
@@ -518,7 +541,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
                       onOpenKeyword={setOpenKeyword} />
         )}
         <BottomBar me={player} hp={!dead && status === 'open' && myHp.pct >= 0 ? myHp : null} skills={skills} slots={slots} keys={slotKeys} onOpenSkills={() => setPanel('skills')} readLook={readMeLook} cooldowns={skillCd} skillOn={skillOn} skillActive={skillActive} dud={skillDud} dash={dash} lockedUntil={hookedUntil}
-                   onUse={(id) => sendSkillRef.current(id)} onDash={() => sendDashRef.current()} onProfile={() => setPanel('profile')}
+                   onUse={(id) => sendSkillRef.current(id)} onDash={() => sendDashRef.current()} onProfile={() => setPanel('profile')} onInventory={() => { setSide(false); setSideRequest({ tab: 'mine', key: Date.now() }); }}
                    emoteOpen={emoteOpen} onToggleEmote={() => setEmoteOpen((v) => !v)}
                    onEmote={(code) => { sendEmoteRef.current(code); setEmoteOpen(false); }} />
         <div className="arena-tools" {...toolsLayer.props}>
@@ -561,8 +584,8 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
               <button className="fs-toggle" onClick={toggleFullscreen} aria-pressed={isFullscreen}
                       aria-label={isFullscreen ? t('gamescreen.fullscreenExit') : t('gamescreen.fullscreen')} title={isFullscreen ? t('gamescreen.fullscreenExit') : t('gamescreen.fullscreen')}><FullscreenIcon exit={isFullscreen} /></button>
             )}
-            <button className="side-toggle" onClick={() => setSideRequest({ tab: 'search', key: Date.now() })} aria-label={t('side.tabSearch')} title={t('side.tabSearch')}>🔍</button>
-            <button className="side-toggle" onClick={() => setSideRequest({ tab: 'mine', key: Date.now() })} aria-label={t('side.tabMine')} title={t('side.tabMine')}>📦</button>
+            <button className="side-toggle" onClick={() => { setSide(false); setSideRequest({ tab: 'search', key: Date.now() }); }} aria-label={t('side.tabSearch')} title={t('side.tabSearch')}>🔍</button>
+            <button className="side-toggle mine-top" onClick={() => { setSide(false); setSideRequest({ tab: 'mine', key: Date.now() }); }} aria-label={t('side.tabMine')} title={t('side.tabMine')}>📦</button>
             <button className="menu-toggle" aria-label={noticeDot ? t('gamescreen.menuAriaNew') : t('gamescreen.menu')} aria-expanded={menuOpen} aria-controls="mobile-menu"
                     onClick={() => setMenuOpen((v) => !v)}>{menuOpen ? '✕' : '☰'}{(noticeDot || wheelReady) && !menuOpen && <span className="dot-badge" aria-hidden="true" />}</button>
           </div>
@@ -601,6 +624,9 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
             </nav>
           )}
           {showLeaderboard && <Leaderboard myPlayerId={player.id} />}
+          {/* 트렌드 시티 직업 칩: PC·모바일 모두 오른쪽 도구 줄의 리더보드 아래, 콤보 위 */}
+          {!dead && <CityHud me={cityMe} patrol={cityPatrol} grab={cityGrab} reducedMotion={reducedMotion} docked />}
+          {!dead && cityMe && <CityEventCard event={cityEvent} />}
           {/* 내 콤보(4.25): 위쪽 가운데는 구슬 결과와 겹쳐서 오른쪽 도구 줄, 리더보드 아래에 둔다 */}
           {myCombo.combo >= 1 && (
             <div key={myCombo.key} className={myCombo.combo >= myCombo.flameAt ? 'combo-hud on-fire' : 'combo-hud'} role="status" aria-live="polite">
@@ -678,7 +704,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
         </div>
       </div>
       <SidePanel onPlused={onPlused} onMerged={onMerged} refreshKey={refreshKey} onError={showToast} onHide={hideSide}
-                 onOpenKeyword={setOpenKeyword} onSharePlayer={sharePlayer} searchRequest={searchRequest} fillRequest={fillRequest} closeRequest={closeSheetKey} openRequest={sideRequest} />
+                 onOpenKeyword={setOpenKeyword} onSharePlayer={sharePlayer} searchRequest={searchRequest} fillRequest={fillRequest} closeRequest={closeSheetKey} openRequest={sideRequest} mineToggleRequest={mineToggle} autoMergeRequest={autoMergeKey} />
       {infoEntity !== null && (
         <PlayerInfoModal entityNo={infoEntity} bot={infoBot} look={infoLook} onClose={() => setInfoEntity(null)}
                          onOpenKeyword={(id, merged) => { setInfoEntity(null); setOpenKeyword(id, merged); }} onNotice={showToast} onShare={sharePlayer} />

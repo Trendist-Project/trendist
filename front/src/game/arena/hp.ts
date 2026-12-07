@@ -64,6 +64,9 @@ export class HpLayer {
     }
   }
 
+  /** 원 e 위에 체력바를 그리는지(체력이 100% 미만이거나 쉴드가 있다). 위에 다른 표시를 올릴 때 쓴다 */
+  hasBar(e: number) { return this.bars.has(e) || this.barriers.has(e); }
+
   /** 원 e(그리는 위치·반지름) 위의 체력바. z는 줌. 쉴드는 롤처럼 체력 끝에 흰 조각으로 이어 붙는다 */
   drawBar(ctx: CanvasRenderingContext2D, e: EntityState, z: number, now: number) {
     const hb = this.bars.get(e.e), sh = this.barriers.get(e.e);

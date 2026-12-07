@@ -245,7 +245,9 @@ body.side-resizing .arena { pointer-events: none; }
 .tabs .side-hide { flex: none; width: 44px; padding: 0; color: var(--muted); font-size: 0.95rem; }
 .tabs .side-hide:hover { color: var(--text); background: rgba(255,255,255,0.06); }
 .game.side-hidden { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+/* PC에서 숨긴 오른쪽 패널. 모바일·가로 폰은 패널이 아래 시트라 숨김 설정을 쓰지 않는다(보관함 버튼이 아무것도 열지 못하던 문제) */
 .game.side-hidden .side { display: none; }
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .game.side-hidden .side { display: flex; } .game.side-hidden .side-show { display: none; } }
 .side-show { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 7px; border-radius: 12px 0 0 12px; border: 1px solid var(--line); border-right: 0; background: var(--panel); color: var(--text); box-shadow: -4px 0 14px rgba(0,0,0,0.35); }
 .side-show:hover { border-color: #7dd3fc; color: #7dd3fc; }
 .side-show-label { writing-mode: vertical-rl; font-size: 0.85rem; font-weight: 600; letter-spacing: 1px; }
@@ -512,6 +514,7 @@ button.primary.danger { background: #e35d5d; border-color: #e35d5d; color: #fff;
 .player-name strong { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge.admin { border: 1px solid #f2b84b; color: #f2b84b; }
 .badge.bot { background: #94a3b8; color: #0b0f17; font-weight: 700; }
+.badge.patrol { background: #2a6bff; color: #fff; font-weight: 700; } /* 트렌드 시티 순찰 봇 */
 .player-keywords h3 { margin: 0 0 6px; font-size: 1rem; display: flex; align-items: baseline; gap: 6px; }
 .player-keywords ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .player-keywords li { border: 1px solid var(--line); border-radius: 10px; background: #0f151f; }
@@ -2860,6 +2863,10 @@ button.link-back:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .main-actions .primary.big { animation: none; } }
 
 @media (max-width: 760px) and (orientation: portrait) { .main-actions .primary.big { height: clamp(46px, 7vh, 58px); } .bg-pill { font-size: 0.72rem; } }
+/* 시작 아래 관리자·로그아웃 버튼도 시작과 같은 크기·모서리로 맞춘다(색·그림자만 다르다) */
+.main-actions button.admin-btn, .main-actions button.logout-btn { height: 58px; border-radius: 16px; font-size: 1.05rem; font-weight: 700; }
+.main-actions .google-btn { height: 58px; border-radius: 16px; }
+@media (max-width: 760px) and (orientation: portrait) { .main-actions button.admin-btn, .main-actions button.logout-btn, .main-actions .google-btn { height: clamp(46px, 7vh, 58px); } }
 
 /* 게임 안 ? 구슬(game/arena/orbs.ts paintOrb)과 같은 모양: 금색 구체, 흰 테두리, 갈색 ?, 금빛 광채 */
 .orb-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 1rem; font-weight: 800; line-height: 1; color: #5a3200; background: radial-gradient(circle at 36% 32%, #fff3c4, #ffc84a 55%, #e08a00); border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 14px rgba(255,209,102,0.55); }
@@ -2870,6 +2877,12 @@ button.link-back:hover { color: var(--text); }
 .main-move span:last-child { word-break: keep-all; overflow-wrap: break-word; }
 @media (max-width: 760px) and (orientation: portrait) { .main-move { margin-top: clamp(6px, 1.2vh, 10px); padding: clamp(6px, 1vh, 9px) 10px; font-size: clamp(0.74rem, 1.7vh, 0.84rem); } }
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .main-move { margin-top: 8px; padding: 5px 9px; font-size: 0.74rem; } }
+.main-howbox { position: relative; margin: 18px 0 4px; padding: 16px 10px 10px; border-radius: 18px; background: rgba(120,170,255,0.06); border: 1px dashed rgba(150,190,255,0.32); }
+.main-howbox-title { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); margin: 0; padding: 2px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; color: #cfe0ff; background: #1a2436; border: 1px solid rgba(150,190,255,0.4); }
+.main-howbox .steps { margin: 0 !important; }
+.main-howbox .main-move { margin-top: 8px; background: rgba(255,255,255,0.04); }
+@media (max-width: 760px) and (orientation: portrait) { .main-howbox { margin: clamp(12px, 2vh, 18px) 0 2px; padding: clamp(12px, 1.8vh, 16px) 8px 8px; } .main-howbox .main-move { margin-top: clamp(5px, 1vh, 8px); } }
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .main-howbox { margin: 12px 0 0; padding: 12px 8px 7px; } .main-howbox .main-move { margin-top: 6px; } }
 
 /* 튜토리얼 4단계: 알아두기 */
 .tutorial-rules { list-style: none; margin: 8px 0 10px; padding: 0; display: grid; gap: 8px; text-align: left; }
@@ -2883,3 +2896,160 @@ button.link-back:hover { color: var(--text); }
 
 .bg-pill.real { left: var(--l); top: var(--t); }
 @media (max-width: 760px) and (orientation: portrait) { .bg-pill.real { left: var(--pl); top: var(--pt); max-width: 30vw; } }
+
+/* 트렌드 시티: 내 상태 칩(위쪽 가운데)과 감옥 카운트다운, 킬 피드의 체포 줄, 리스폰 직업 추첨 연출. 입력은 막지 않는다 */
+.kill-feed li.arrest:not(.mine):not(.victim) { border-left-color: #3c6fd8; } /* 내 체포(mine)·내가 체포됨(victim)은 초록·빨강 테두리를 지킨다 */
+.city-hud { position: absolute; left: 50%; top: max(12px, calc(var(--boss-bottom, 0px) + 8px)); /* 보스 HUD가 있으면 그 아래 */ transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100% - 200px); padding: 5px 12px; border-radius: 999px; background: rgba(11,15,23,0.78); border: 1px solid rgba(255,255,255,0.18); color: #eef2f8; font-size: 0.82rem; }
+.city-hud.citizen { border-color: rgba(63,182,139,0.6); }
+.city-hud.police { border-color: rgba(60,111,216,0.85); }
+.city-hud .city-role { font-weight: 800; white-space: nowrap; }
+.city-hud.citizen .city-role { color: #3fb68b; }
+.city-hud.police .city-role { color: #7fb2ff; }
+.city-hud .city-stars { letter-spacing: 0.06em; white-space: nowrap; font-size: 1rem; line-height: 1; }
+.city-hud .city-stars i { font-style: normal; color: rgba(255,255,255,0.22); }
+.city-hud .city-stars i.on { color: #ffcf4a; text-shadow: 0 0 2px #2a1a00, 0 0 6px rgba(255,207,74,0.5); }
+.city-hud.hiding .city-stars i.on { animation: city-blink 1s steps(2, start) infinite; }
+.city-hud.hiding-still { border-style: dashed; }
+.city-hud .city-sub { color: #c6d0de; font-size: 0.74rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.city-hud .city-alley { color: #ffcf4a; font-weight: 700; }
+/* 순찰 봇 추적 배지(🚓×n)와 붙잡히는 중 줄(칩 안 맨 아래 한 줄, 빨강·파랑 진행 막대) */
+.city-hud .city-patrol { white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; color: #cfe0ff; background: rgba(42,107,255,0.28); border: 1px solid rgba(127,178,255,0.7); border-radius: 999px; padding: 1px 7px; line-height: 1.3; }
+.city-hud .city-seen { white-space: nowrap; font-weight: 700; color: #ffe3a3; background: rgba(255,170,40,0.2); border: 1px solid rgba(255,200,90,0.6); border-radius: 999px; padding: 1px 8px; line-height: 1.3; }
+/* 구역 카드(GTA 지역명처럼): 화면 아래쪽 가운데, 입력은 막지 않는다. 구역 색(--dc)으로 위쪽 띠·테두리·아이콘 배지를 칠한다 */
+.city-district { --dc: #e9dcc8; position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 22%; z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 14px; text-align: left; overflow: hidden;
+  padding: 12px 22px 12px 14px; border-radius: 18px; min-width: 240px; max-width: calc(100% - 32px);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dc) 14%, #0b0e15), #0b0e15 60%); /* 불투명: 뒤 지도가 비쳐 글씨가 번져 보이지 않게 */
+  border: 1px solid color-mix(in srgb, var(--dc) 60%, transparent); box-shadow: 0 14px 36px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+  color: #ffffff; animation: cityDistrictIn 2.6s ease both; -webkit-font-smoothing: antialiased; }
+/* 가운데 맞춤을 translate(-50%)로 하면 폭이 홀수일 때 반 픽셀에 걸려 글씨가 흐려진다: 좌우 auto 여백으로 맞추고 애니메이션은 세로 이동·투명도만 쓴다 */
+.city-district .cd-icon, .city-district .cd-text { position: relative; z-index: 1; } /* 반짝임(::after)이 글씨 위를 덮지 않게 */
+.city-district::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--dc), transparent); }
+.city-district::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.08), transparent); animation: cityDistrictShine 2.6s ease both; }
+.city-district .cd-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; font-size: 1.8rem; line-height: 1;
+  background: color-mix(in srgb, var(--dc) 22%, rgba(255,255,255,0.04)); border: 1px solid color-mix(in srgb, var(--dc) 60%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--dc) 35%, transparent); }
+.city-district .cd-text { display: grid; gap: 2px; min-width: 0; }
+.city-district small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; color: color-mix(in srgb, var(--dc) 55%, #ffffff); }
+.city-district b { font-family: "Black Han Sans", "Noto Sans KR", system-ui, sans-serif; font-weight: 400; font-size: 1.8rem; letter-spacing: .02em; line-height: 1.1; color: var(--dc); text-shadow: 0 1px 0 #000; }
+.city-district .cd-rule { justify-self: start; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.86rem; font-weight: 700; line-height: 1.3; color: #ffffff; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16); }
+.city-district.city-d-hospital { --dc: #ff9aa8; } .city-district.city-d-police { --dc: #9cc0ff; } .city-district.city-d-bank { --dc: #ffd77a; }
+.city-district.city-d-broadcast { --dc: #d7a8ff; } .city-district.city-d-downtown { --dc: #7fe3ff; } .city-district.city-d-market { --dc: #ffb07a; }
+.city-district.city-d-alley { --dc: #b7c0cc; } .city-district.city-d-residential { --dc: #a8e58f; } .city-district.city-d-plaza { --dc: #e9dcc8; }
+.city-district.still, .city-district.still::after { animation: cityDistrictFade 2.6s linear both; }
+.city-district.still::after { display: none; }
+@keyframes cityDistrictIn { 0% { opacity: 0; transform: translateY(14px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
+@keyframes cityDistrictFade { 0% { opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cityDistrictShine { 0%, 15% { left: -50%; } 45%, 100% { left: 120%; } }
+@media (max-width: 760px) { .city-district { bottom: 26%; padding: 9px 14px 9px 10px; gap: 10px; min-width: 0; } .city-district .cd-icon { width: 40px; height: 40px; font-size: 1.35rem; border-radius: 11px; }
+  .city-district b { font-size: 1.35rem; } .city-district .cd-rule { font-size: 0.78rem; } }
+/* 구역 이벤트 카드: 직업 칩 아래 따로. 오른쪽 정렬, 내용만큼만 넓다. 수송차·세일은 금색, 생방송은 분홍 */
+.city-event { pointer-events: none; display: grid; justify-items: end; gap: 1px; max-width: min(240px, calc(100vw - 24px)); padding: 5px 10px 6px; border-radius: 12px;
+  background: rgba(11,15,23,0.82); border: 1px solid rgba(255,207,74,0.6); color: #eef2f8; text-align: right; }
+.city-event-live { border-color: rgba(255,79,154,0.7); }
+.city-event-head { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.city-event b { font-size: 0.8rem; color: #ffd76a; }
+.city-event-live b { color: #ff8fbf; }
+.city-event-time { font-size: 0.74rem; font-weight: 800; font-variant-numeric: tabular-nums; padding: 0 6px; border-radius: 999px; background: rgba(255,207,74,0.18); color: #ffe9a8; }
+.city-event-live .city-event-time { background: rgba(255,59,92,0.2); color: #ffd0d9; }
+.city-event-sub { font-size: 0.7rem; line-height: 1.3; color: #c6d0de; }
+@media (max-width: 760px) { .city-event { max-width: min(210px, calc(100vw - 24px)); padding: 4px 8px 5px; } .city-event b { font-size: 0.74rem; } .city-event-sub { font-size: 0.66rem; } }
+.city-hud .city-grab { flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 2px; border-top: 1px solid rgba(255,255,255,0.12); }
+/* 붙잡힘 줄·해제 문구로 칩이 여러 줄이 되면 양 끝이 반원이 되지 않게 둥근 사각형으로 */
+.city-hud.stacked { border-radius: 14px; row-gap: 4px; }
+.city-hud .city-grab b { color: #ff7a8a; font-weight: 900; white-space: nowrap; }
+.city-hud .city-grab-bar { position: relative; width: 96px; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.18); overflow: hidden; }
+.city-hud .city-grab-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ff2846, #2a6bff); transition: width 0.25s linear; animation: city-grab-flash 0.7s steps(2, start) infinite; /* 초당 3회 미만(광과민성) */ }
+.city-hud .city-grab.still .city-grab-bar i { animation: none; transition: none; }
+@keyframes city-grab-flash { to { background: linear-gradient(90deg, #2a6bff, #ff2846); } }
+.city-hud.city-jail { flex-direction: column; gap: 2px; border-radius: 14px; padding: 9px 18px; border-color: #c9ced6; background: rgba(30,33,40,0.92); }
+.city-hud.city-jail strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@keyframes city-blink { to { opacity: 0.25; } }
+@media (max-width: 1000px) { .city-hud { top: max(50px, calc(var(--boss-bottom, 0px) + 8px)); } }
+@media (max-width: 760px) and (orientation: portrait) { .city-hud { border-radius: 14px; top: max(44px, calc(var(--boss-bottom, 0px) + 8px)); max-width: calc(100% - var(--minimap-size, 84px) * 2 - 24px); gap: 6px; padding: 4px 9px; font-size: 0.74rem; } .city-hud .city-sub { white-space: normal; text-align: center; } .city-hud.city-jail strong { font-size: 0.98rem; } .city-hud .city-grab-bar { width: 64px; } .city-hud .city-patrol { padding: 0 5px; } }
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .city-hud { top: max(8px, calc(var(--boss-bottom, 0px) + 6px)); } }
+
+.role-reel { position: absolute; inset: 0; z-index: 7; pointer-events: none; text-align: center; overflow: hidden; }
+/* 카드 묶음은 화면 가운데 위쪽: 아래 끝이 가운데보다 56px 위라서 시작 지점에 나타나는 내 원을 가리지 않는다 */
+.role-reel .rr-stack { position: absolute; left: 0; right: 0; bottom: calc(50% + 56px); display: grid; justify-items: center; gap: 10px; }
+.role-reel .rr-box { position: relative; width: min(240px, 64vw); height: 92px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.25); background: rgba(8,10,16,0.82); display: grid; place-items: center; overflow: hidden; }
+.role-reel .rr-label { position: absolute; top: 6px; left: 0; right: 0; font-size: 11px; letter-spacing: 0.12em; color: #9aa6b8; }
+.role-reel .rr-item { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 1.9rem; font-weight: 800; color: #eef2f8; }
+.role-reel .rr-ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; }
+.role-reel .rr-item.citizen .rr-ico { background: #3fb68b; }
+.role-reel .rr-item.police .rr-ico { background: #3c6fd8; }
+.role-reel .rr-item.tick { animation: rr-tick 0.09s ease-out; }
+.role-reel .rr-box.lock { animation: rr-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.role-reel.locked.fx-police .rr-box { border-color: #3c6fd8; }
+.role-reel.locked.fx-citizen .rr-box { border-color: #3fb68b; }
+.role-reel .rr-msg { margin: 0; min-height: 1.4em; padding: 4px 14px; border-radius: 999px; background: rgba(8,10,16,0.8); font-size: 0.9rem; color: #eef2f8; max-width: calc(100% - 32px); }
+.role-reel .rr-msg:empty { visibility: hidden; }
+.role-reel .rr-strobe { position: absolute; inset: 0; opacity: 0; animation: rr-strobe 0.9s steps(1) 1; }
+.role-reel .rr-burst { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid #3fb68b; opacity: 0; animation: rr-burst 0.8s ease-out 1; }
+@keyframes rr-tick { from { transform: translateY(-22px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@keyframes rr-pop { 0% { transform: scale(1); } 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes rr-burst { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(7); opacity: 0; } }
+@keyframes rr-strobe {
+  0%, 33%, 66% { opacity: 0.45; background: radial-gradient(circle at 25% 50%, #ff2846 0, transparent 60%); }
+  16%, 50%, 83% { opacity: 0.45; background: radial-gradient(circle at 75% 50%, #2a6bff 0, transparent 60%); }
+  100% { opacity: 0; }
+}
+@media (max-height: 520px) {
+  .role-reel .rr-stack { bottom: calc(50% + 40px); gap: 6px; }
+  .role-reel .rr-box { height: 64px; }
+  .role-reel .rr-item { font-size: 1.4rem; margin-top: 10px; }
+  .role-reel .rr-msg { font-size: 0.8rem; padding: 3px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-hud.hiding .city-stars i.on, .city-hud .city-grab-bar i, .role-reel .rr-item.tick, .role-reel .rr-box.lock, .role-reel .rr-strobe, .role-reel .rr-burst { animation: none; }
+}
+
+/* PC 단축키 표시(보관함 자동 합성 Alt+S 등): 마우스가 있는 화면에서만 */
+.pc-kbd { display: none; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font: 700 0.68rem/1.4 system-ui, sans-serif; color: #cfe0ff; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); border-bottom-width: 2px; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) { .pc-kbd { display: inline-block; } }
+
+/* 모바일 세로: 보관함·이모트 버튼은 명령 줄 밖, 오른쪽 가장자리의 접힌 💬 버튼 바로 위에 나란히 띄운다(엄지가 닿는 자리).
+   채팅을 펼치면 채팅 오른쪽에 세로로, 채팅을 끄면 명령 줄 바로 위에 나란히. 가진 키워드 수 배지 */
+.bb-inventory { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .bb-inventory { display: grid; place-items: center; flex: none; padding: 0; font-size: 1.3rem;
+    background: linear-gradient(180deg, #24324a, #1a2436); border: 1px solid rgba(150,190,255,0.35); }
+  .bb-inventory:active { transform: translateY(1px); }
+  /* 오른쪽 가장자리 세로 한 줄(아래부터): 보관함 → 접힌 💬 채팅 → 이모트. 모두 44px 둥근 버튼, 8px 간격 */
+  .bb-inventory, .bb-emote { position: absolute; z-index: 1; right: 2px; } /* 명령 줄 오른쪽 끝(right 8px) + 2px = 💬와 같은 right 10px */
+  .bb-inventory, .bottom-bar .emote-toggle { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+  .bottom-bar .emote-toggle { font-size: 1.2rem; }
+  .bb-inventory { bottom: calc(100% + 10px); }
+  .bb-emote { bottom: calc(100% + 114px); } /* 보관함(10~54) · 💬(62~106) 위 */
+  .chat.collapsed, .arena-wrap.with-minimap .chat.collapsed { bottom: calc(var(--bar-h, 160px) + 6px + 62px + env(safe-area-inset-bottom)); }
+  .arena-wrap.chat-off .bb-emote, .arena-wrap.chat-open .bb-emote { bottom: calc(100% + 62px); } /* 💬 버튼이 없으면 보관함 바로 위(펼친 채팅은 왼쪽에 있다) */
+  /* 스킬 아이콘: 칸에 여백만 조금 두고 가득 차게(가로 모드와 같은 방식) */
+  .bottom-bar .skill-btn { display: grid; place-items: center; padding: 0; }
+  .bottom-bar .skill-btn .skill-icon { display: block; width: 84%; height: 84%; }
+  .bottom-bar .skill-btn .skill-icon .skill-svg { display: block; width: 100%; height: 100%; vertical-align: top; }
+  .bb-inv-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; font: 800 0.68rem/20px system-ui, sans-serif; color: #05221a; background: #5fe0b2; border: 2px solid #111827; }
+  .arena-tools .tool-row > .side-toggle.mine-top { display: none; }
+  .city-hud.docked { max-width: min(250px, calc(100vw - 24px)); padding: 4px 10px; gap: 6px; font-size: 0.74rem; }
+  .city-hud.docked .city-stars { font-size: 0.86rem; }
+}
+/* 트렌드 시티 직업 칩: 오른쪽 도구 줄 안(리더보드 아래, 콤보 위)에 둔다(PC·모바일 모두) */
+.city-hud.docked { position: static; transform: none; top: auto; left: auto; max-width: min(260px, calc(100vw - 24px)); border-radius: 14px; justify-content: flex-end; }
+
+/* 구슬 결과 카드: 한꺼번에 여러 개를 얻으면 점수가 가장 높은 것 아래에 "외 N개"와 수배 보너스 표시 */
+.orb-reveal .orb-extra { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+.orb-reveal .orb-more { padding: 1px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; color: #d8f7ea; background: rgba(63,182,139,0.22); border: 1px solid rgba(95,224,178,0.5); }
+.orb-reveal .orb-bonus { padding: 1px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; color: #ffe9a8; background: rgba(255,207,74,0.18); border: 1px solid rgba(255,207,74,0.55); }
+
+/* 모바일: 따라가기·정보 카드(target-card)를 조금 작게 */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .target-card { min-width: 0; max-width: min(176px, calc(100vw - 24px)); padding: 5px 7px 6px 9px; gap: 3px; border-radius: 9px; font-size: 0.7rem; }
+  .target-card .tc-top { gap: 6px; }
+  .target-card .tc-main { gap: 2px; }
+  .target-card .tc-name { font-size: 0.8rem; }
+  .target-card .tc-close { width: 20px; height: 20px; font-size: 0.7rem; }
+  .target-card .tc-close::before { inset: -8px; } /* 누르는 자리는 36px 그대로 */
+  .target-card .tc-stats { gap: 6px; font-size: 0.66rem; }
+  .target-card .tc-tags { gap: 2px 6px; }
+  .target-card .tc-tags button { font-size: 0.7rem; }
+  .target-card .tc-follow { font-size: 0.64rem; }
+  .target-card canvas { width: 30px !important; height: 30px !important; }
+}

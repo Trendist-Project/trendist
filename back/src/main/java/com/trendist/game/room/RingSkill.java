@@ -31,7 +31,7 @@ final class RingSkill extends BossSkill {
         ringR += b.p(room, "ring_speed") * dt;
         double range = ringMax - b.radius, maxPct = b.p(room, "ring_max_hp_percent"), minPct = b.p(room, "ring_min_hp_percent");
         for (Room.Member m : new java.util.ArrayList<>(room.members())) {
-            if (m.bot || m.dead || hit.contains(m)) continue;
+            if (m.bot || m.dead || m.jailed || hit.contains(m)) continue; // 감옥(트렌드 시티)은 맞지 않는다
             double dist = Math.hypot(m.x - b.x, m.y - b.y);
             if (dist - m.displayRadius > ringR) continue; // 아직 앞면이 닿지 않았다
             hit.add(m);

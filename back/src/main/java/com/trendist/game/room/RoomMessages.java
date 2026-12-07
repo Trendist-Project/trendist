@@ -1,5 +1,6 @@
 package com.trendist.game.room;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -57,4 +58,61 @@ final class RoomMessages {
     static Map<String, Object> roster(List<?> players, int flameAt) { return Map.of("type", "roster", "players", players, "flameAt", flameAt); }
     /** 이름표 변경분(4.25 불꽃 기준 포함): upsert는 새로 들어왔거나 바뀐 항목, remove는 나간 엔티티 번호 */
     static Map<String, Object> rosterDelta(List<?> upsert, List<Integer> remove, int flameAt) { return Map.of("type", "rosterDelta", "upsert", upsert, "remove", remove, "flameAt", flameAt); }
+
+    // ---- 트렌드 시티(City). 클라이언트 protocol.ts의 city·cityMe·cityRole·cityWanted·cityArrest·cityPatrol·cityBounty와 짝이다
+
+    /** 구역 레이아웃 켜짐(grid: 북→남 행, 서→동 열의 구역 코드, jail: half에 대한 비율 [cx, cy, h]) / 꺼짐(on:false만) */
+    /** walls: 건물 [종류, x0, y0, x1, y1](활동 영역 절반 비율, 벽을 안 쓰면 빈 목록), rules: 구역 효과 수치(화면 안내용) */
+    static Map<String, Object> cityLayout(boolean on, List<List<String>> grid, List<Double> jail, List<List<Object>> walls, Map<String, Object> rules) {
+        return on ? Map.of("type", "city", "on", true, "grid", grid, "jail", jail, "walls", walls, "rules", rules) : Map.of("type", "city", "on", false);
+    }
+    /**
+     * 내 상태(본인에게만): 직업, 진짜 별 수, 해제 카운트다운 중인지와 남은 ms, 뒷골목인지, 감옥 남은 ms,
+     * 남은 근무 ms(경찰: 0 이상, 0이면 체포를 마무리하느라 교대를 미루는 중 / 경찰인데 교대가 꺼짐: -1 / 시민: 0)
+     */
+    static Map<String, Object> cityMe(String role, int wanted, boolean blink, long clearMs, boolean alley, long jailMs, long shiftMs, boolean seen) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("seen", seen); // 수배 없는 시민이 경찰 화면 안(건물에 가리지 않음)에 있다
+        m.put("type", "cityMe"); m.put("role", role); m.put("wanted", wanted); m.put("blink", blink);
+        m.put("clearMs", clearMs); m.put("alley", alley); m.put("jailMs", jailMs); m.put("shiftMs", shiftMs);
+        return m;
+    }
+    /**
+     * 직업이 정해졌다(본인에게만). reason: respawn(리스폰 추첨) · shift(근무가 끝나 시민) · call(호출로 경찰). forced면 레벨이 모자라 추첨 없이 시민,
+     * down이면 경찰로 쓰러져 추첨 없이 시민으로 돌아왔다. ms는 연출 길이
+     */
+    static Map<String, Object> cityRole(String role, boolean forced, long ms, String reason, boolean down) {
+        return Map.of("type", "cityRole", "role", role, "forced", forced, "ms", ms, "reason", reason, "down", down);
+    }
+    /** 수배자 위치 [[e, x, y, stars, bounty], ...] */
+    static Map<String, Object> cityWanted(List<?> list) { return Map.of("type", "cityWanted", "list", list); }
+    /** 체포 진행(방 전체): state는 start·cancel·done, ms는 start에서만 의미가 있다 */
+    static Map<String, Object> cityArrest(int e, int by, String state, long ms) { return Map.of("type", "cityArrest", "e", e, "by", by, "state", state, "ms", ms); }
+    /** 나를 쫓는 순찰 봇 수(본인에게만, 바뀔 때마다. 0이면 순찰이 끝났다) */
+    static Map<String, Object> cityPatrol(int n) { return Map.of("type", "cityPatrol", "n", n); }
+    /** 현상금(방 전체): 수배자가 ★4에 이르렀거나 ★5로 올랐다. bounty = 별 수 × 별 하나당 🔥 키워드 수 */
+    static Map<String, Object> cityBounty(int e, String nickname, int stars, int bounty) {
+        return Map.of("type", "cityBounty", "e", e, "nickname", nickname == null ? "" : nickname, "stars", stars, "bounty", bounty);
+    }
+
+    /** 트렌드 시티 구역 이벤트 시작(또는 늦게 들어온 사람에게 지금 상태): kind truck·sale·live, 전체 길이·남은 시간(ms), 수송차 길(활동 영역 절반 비율)과 반지름 */
+    static Map<String, Object> cityEvent(String kind, long totalMs, long leftMs, List<List<Double>> path, double truckR) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("type", "cityEvent"); m.put("kind", kind); m.put("total", totalMs); m.put("left", leftMs);
+        if (path != null) { m.put("path", path); m.put("r", truckR); }
+        return m;
+    }
+
+    /** 구역 섞기: inMs 뒤에 섞인다(0이면 지금 섞였다, 새 레이아웃은 city로 따로 온다) */
+    static Map<String, Object> cityShuffle(long inMs) {
+        return Map.of("type", "cityShuffle", "in", inMs);
+    }
+
+    /** 이벤트 끝: 수송차를 털어서 끝났으면 턴 사람(이름·번호·지금 별 수) */
+    static Map<String, Object> cityEventEnd(String kind, String by, int e, int stars) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("type", "cityEvent"); m.put("kind", null); m.put("ended", kind);
+        if (by != null) { m.put("by", by); m.put("e", e); m.put("stars", stars); }
+        return m;
+    }
 }

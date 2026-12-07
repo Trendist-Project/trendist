@@ -164,6 +164,48 @@ public final class SettingKeys {
     public static final String ARENA_KR_LON = "arena_kr_lon";
     public static final String ARENA_GLOBAL_LAT = "arena_global_lat";
     public static final String ARENA_GLOBAL_LON = "arena_global_lon";
+    // 트렌드 시티(시민·경찰·수배·체포·감옥)
+    public static final String CITY_ENABLED = "city_enabled";
+    public static final String CITY_POLICE_RATIO = "city_police_ratio";
+    public static final String CITY_POLICE_MIN_LEVEL = "city_police_min_level";
+    public static final String CITY_SPAWN_PROTECT_SECONDS = "city_spawn_protect_seconds";
+    public static final String CITY_ARREST_SECONDS = "city_arrest_seconds";
+    public static final String CITY_ARREST_MARGIN_PX = "city_arrest_margin_px";
+    public static final String CITY_WANTED_CLEAR_SECONDS = "city_wanted_clear_seconds";
+    public static final String CITY_ALLEY_CLEAR_PERCENT = "city_alley_clear_percent";
+    public static final String CITY_JAIL_SECONDS = "city_jail_seconds";
+    public static final String CITY_JAIL_MIN_SECONDS = "city_jail_min_seconds";
+    public static final String CITY_WANTED_ORB_EXTRA = "city_wanted_orb_extra";
+    public static final String CITY_EVENT_INTERVAL_SECONDS = "city_event_interval_seconds";
+    public static final String CITY_EVENT_SECONDS = "city_event_seconds";
+    public static final String CITY_TRUCK_ORBS = "city_truck_orbs";
+    public static final String CITY_TRUCK_ROB_STARS = "city_truck_rob_stars";
+    public static final String CITY_SALE_ORB_PERCENT = "city_sale_orb_percent";
+    public static final String CITY_SHUFFLE_MINUTES = "city_shuffle_minutes";
+    public static final String CITY_SHUFFLE = "city_shuffle";
+    public static final String CITY_ARREST_EXP = "city_arrest_exp";
+    public static final String CITY_ARREST_LOSE_PERCENT = "city_arrest_lose_percent";
+    public static final String CITY_BOUNTY_PER_STAR = "city_bounty_per_star";
+    public static final String CITY_PATROL_AT_3 = "city_patrol_at_3";
+    public static final String CITY_PATROL_AT_5 = "city_patrol_at_5";
+    public static final String CITY_PATROL_MAX = "city_patrol_max";
+    public static final String CITY_PATROL_SPEED_PERCENT = "city_patrol_speed_percent";
+    public static final String CITY_PATROL_DASH_SECONDS = "city_patrol_dash_seconds";
+    public static final String CITY_PATROL_DASH_COOLDOWN_SECONDS = "city_patrol_dash_cooldown_seconds";
+    public static final String CITY_PATROL_VIEW_PX = "city_patrol_view_px";
+    public static final String CITY_BOT_POLICE = "city_bot_police";
+    public static final String CITY_BOT_POLICE_VIEW_PX = "city_bot_police_view_px";
+    public static final String CITY_POLICE_SHIFT_SECONDS = "city_police_shift_seconds";
+    public static final String CITY_POLICE_CALL_INTERVAL_SECONDS = "city_police_call_interval_seconds";
+    public static final String CITY_POLICE_COOLDOWN_SECONDS = "city_police_cooldown_seconds";
+    public static final String CITY_WALLS = "city_walls";
+    public static final String CITY_MAP_SIZE = "city_map_size";
+    public static final String CITY_HOSPITAL_HEAL_PERCENT = "city_hospital_heal_percent";
+    public static final String CITY_RESIDENTIAL_HEAL_PERCENT = "city_residential_heal_percent";
+    public static final String CITY_BANK_ORB_PERCENT = "city_bank_orb_percent";
+    public static final String CITY_MARKET_ORB_PERCENT = "city_market_orb_percent";
+    public static final String CITY_BROADCAST_VIEW_PERCENT = "city_broadcast_view_percent";
+    public static final String CITY_DOWNTOWN_VIEW_PERCENT = "city_downtown_view_percent";
 
     public static final List<Def> DEFAULTS = List.of(
             // 트렌드 값(4.8): 가진 비율 s = 가진 사람 / max(활동 인원, 최소 인원). s가 최고점 비율이면 최대 기준값
@@ -209,7 +251,7 @@ public final class SettingKeys {
             new Def(ORB_SPAWN_PERCENT, "5", 1, 100, "? 구슬이 간격마다 목표 개수의 몇 %씩 생기는지(최소 1개). 5%면 빈 아레나가 약 20번의 간격에 다 찬다"),
             // NPC 봇(4.21): 사람 + 봇이 이 수가 되도록 채운다. 봇은 키워드 없이 방 메모리의 점수만 가진다
             new Def(ROOM_MAX_PLAYERS, "0", 0, 100000, "방 인원 상한: 한 방(나라)에 동시에 들어올 수 있는 사람 수(봇 제외). 가득 차면 잠시 뒤 다시 들어온다. 0이면 제한 없음"),
-            new Def(BOT_PLAYERS, "10", 0, 200, "방 인원(사람 + 봇)이 이 수보다 적으면 봇으로 채운다"),
+            new Def(BOT_PLAYERS, "20", 0, 200, "방 인원(사람 + 봇)이 이 수보다 적으면 봇으로 채운다(기본 20: 사람 3명이면 봇 17)"),
             // 사람이 많아도 봇이 하나도 없으면 봇 이기기(보상·칭호)를 할 수 없으므로 최소 인원을 둔다. 봇을 아예 없애려면 두 값 모두 0
             new Def(BOT_MIN_PLAYERS, "1", 0, 200, "봇 최소 인원: 사람이 있으면 방 인원과 관계없이 봇을 이 수 이상 둔다(0이면 사람이 많을 때 봇 없음)"),
             new Def(BOT_CAP_RATIO, "1.0", 0.1, 10, "봇 유행도 상한: 그 방에 접속 중인 사람 유행도 평균의 이 배수(1이면 평균)"),
@@ -326,7 +368,49 @@ public final class SettingKeys {
             new Def(LIMIT_REPORT_DAILY, "60", 0, 100000, "신고 제한(하루): 사용자 한 명이 24시간 안에 할 수 있는 신고 수(0이면 끔)"),
             new Def(LIMIT_CHAT_BURST, "12", 0, 1000, "채팅 제한(사용자): 사용자 한 명이 10초 안에 보낼 수 있는 채팅 수. 연결마다 있는 초당 1회 제한과 별개로, 다시 접속해도 이어진다(0이면 끔)"),
             new Def(LIMIT_REPEAT_SECONDS, "20", 0, 3600, "같은 글 반복 차단: 같은 사용자가 같은 채팅·댓글을 이 시간 안에 다시 쓰면 막는다(0이면 끔)"),
-            new Def(LIMIT_WS_PREAUTH_IP, "30", 0, 100000, "인증 전 접속 제한: 같은 IP에서 아직 인증하지 않은 게임 연결을 동시에 이 수까지 받는다. 정상 접속은 곧바로 인증하므로 넉넉하게(0이면 끔)"));
+            new Def(LIMIT_WS_PREAUTH_IP, "30", 0, 100000, "인증 전 접속 제한: 같은 IP에서 아직 인증하지 않은 게임 연결을 동시에 이 수까지 받는다. 정상 접속은 곧바로 인증하므로 넉넉하게(0이면 끔)"),
+            // 트렌드 시티: 아레나를 3×3 구역 도시로 보고 시민·경찰, 수배(★1~5), 체포·감옥을 더한다. 운영 안전을 위해 기본은 꺼짐
+            new Def(CITY_ENABLED, "0", 0, 1, "트렌드 시티 켜기(1) / 끄기(0): 켜면 리스폰마다 시민·경찰 직업을 정하고, 시민이 남을 때리면 수배되며 경찰이 붙잡아 감옥에 보낸다"),
+            new Def(CITY_POLICE_RATIO, "20", 0, 100, "경찰 : 시민 비율(방의 사람 중 경찰 목표 %, 나머지는 시민. 20이면 경찰 2 : 시민 8): 리스폰할 때 이 비율에 가까워지도록 경찰 확률을 보정하고, 모자라면 시민을 경찰로 부른다"),
+            new Def(CITY_POLICE_MIN_LEVEL, "10", 1, 100, "이 레벨 미만은 리스폰해도 항상 시민이다(첫 입장도 항상 시민)"),
+            new Def(CITY_SPAWN_PROTECT_SECONDS, "2.4", 0, 10, "리스폰·출소 직후 보호(무적) 시간이자 직업 추첨 연출 길이"),
+            new Def(CITY_ARREST_SECONDS, "1.5", 0.2, 10, "경찰이 수배자에게 이 시간 동안 붙어 있으면 체포한다"),
+            new Def(CITY_ARREST_MARGIN_PX, "30", 0, 200, "체포 접촉 여유: 두 원의 중심 거리가 두 반지름 합 + 이 값 이하면 붙어 있는 것으로 본다"),
+            new Def(CITY_WANTED_CLEAR_SECONDS, "10", 1, 120, "수배 해제: 모든 경찰 화면 밖에서 별 하나당 이 시간을 버티면 수배가 모두 풀린다(들키면 처음부터)"),
+            new Def(CITY_ALLEY_CLEAR_PERCENT, "50", 10, 100, "뒷골목 구역에서는 수배 해제에 드는 시간이 이 비율이다(50이면 절반)"),
+            new Def(CITY_JAIL_SECONDS, "180", 10, 1800, "★5 감옥 시간. ★1은 city_jail_min_seconds이고 사이는 별 수에 비례한다. 새로고침·재접속해도 남은 시간이 이어진다"),
+            new Def(CITY_JAIL_MIN_SECONDS, "60", 0, 1800, "★1 감옥 시간(0이면 별 수와 관계없이 city_jail_seconds)"),
+            new Def(CITY_WANTED_ORB_EXTRA, "1", 0, 5, "수배 중에 구슬로 🔥 키워드를 얻으면 더 얻는 개수(1이면 2배, 0이면 보너스 없음)"),
+            new Def(CITY_EVENT_INTERVAL_SECONDS, "150", 0, 3600, "구역 이벤트(은행가 구슬 수송차·시장 세일·방송국 생방송) 사이 쉬는 시간. 0이면 이벤트 없음"),
+            new Def(CITY_EVENT_SECONDS, "60", 10, 600, "구역 이벤트 한 번의 길이(수송차는 이 시간 동안 은행가를 한 바퀴 돈다)"),
+            new Def(CITY_TRUCK_ORBS, "20", 0, 60, "구슬 수송차를 털면 쏟아지는 ! 구슬 수"),
+            new Def(CITY_TRUCK_ROB_STARS, "3", 1, 5, "구슬 수송차를 턴 사람의 수배 단계(이미 더 높으면 그대로)"),
+            new Def(CITY_SALE_ORB_PERCENT, "300", 100, 1000, "시장 세일 동안 시장 칸 ? 구슬 수(평소 한 칸 몫 대비)"),
+            new Def(CITY_SHUFFLE, "1", 0, 1, "구역 섞기 켜기(1) / 끄기(0): 켜면 city_shuffle_minutes마다 광장을 뺀 8개 구역의 자리가 무작위로 바뀐다"),
+            new Def(CITY_SHUFFLE_MINUTES, "60", 0, 1440, "구역 섞기 간격(분): 이 시간마다 광장을 뺀 8개 구역의 자리를 무작위로 섞는다(1분 전에 미리 알린다, 구역 이벤트 중이면 끝난 뒤로 미룬다). 0이면 섞지 않는다"),
+            new Def(CITY_ARREST_EXP, "20", 0, 1000, "수배자를 체포한 경찰이 얻는 EXP"),
+            new Def(CITY_ARREST_LOSE_PERCENT, "50", 0, 100, "체포된 수배자가 잃는 키워드 비율(빼앗은 키워드를 돌려준 뒤 남은 키워드의 이 비율, 내림·최소 1개, 0이면 잃지 않음). 잃은 키워드는 아무도 가져가지 않는다"),
+            new Def(CITY_BOUNTY_PER_STAR, "1", 0, 5, "체포한 경찰에게 별 하나당 주는 🔥 키워드 수(현상금)"),
+            new Def(CITY_PATROL_AT_3, "2", 0, 8, "★3·★4 수배자 한 명에게 붙는 순찰 봇 수(수배자 화면 밖에서 나타나 쫓는다)"),
+            new Def(CITY_PATROL_AT_5, "4", 0, 8, "★5 수배자 한 명에게 붙는 순찰 봇 수"),
+            new Def(CITY_PATROL_MAX, "12", 0, 40, "방 하나의 순찰 봇 최대 수(넘으면 더 만들지 않는다)"),
+            new Def(CITY_PATROL_SPEED_PERCENT, "100", 50, 200, "순찰 봇 기본 이동 속도(사람 최대 속도 대비)"),
+            new Def(CITY_PATROL_DASH_SECONDS, "1.5", 0, 5, "순찰 봇 대시 지속 시간(배수는 대시 설정과 같다, 0이면 대시하지 않는다)"),
+            new Def(CITY_PATROL_DASH_COOLDOWN_SECONDS, "4", 1, 30, "순찰 봇 대시 쿨타임(사람보다 짧다)"),
+            new Def(CITY_PATROL_VIEW_PX, "700", 200, 3000, "순찰 봇의 화면 범위(가로·세로 절반). 이 안에 있는 수배자는 목격된 것으로 보고 수배 해제 시간이 흐르지 않는다"),
+            new Def(CITY_BOT_POLICE, "1", 0, 1, "일반 봇도 직업 추첨·경찰 호출 대상(1) / 봇은 항상 시민(0). 경찰 봇은 시야 안의 수배자를 쫓아 체포한다"),
+            new Def(CITY_BOT_POLICE_VIEW_PX, "900", 200, 3000, "경찰 봇의 화면 범위(가로·세로 절반). 이 안의 수배자를 쫓고, 목격 판정에도 쓴다"),
+            new Def(CITY_POLICE_SHIFT_SECONDS, "600", 0, 3600, "경찰 근무 시간: 지나면 그 자리에서 시민이 된다(체포 중이면 끝날 때까지 미룬다). 0이면 교대하지 않는다"),
+            new Def(CITY_POLICE_CALL_INTERVAL_SECONDS, "10", 0, 600, "경찰 호출 최소 간격: 경찰이 목표 비율보다 적으면 이 간격마다 시민 한 명을 그 자리에서 경찰로 만든다. 0이면 호출하지 않는다"),
+            new Def(CITY_POLICE_COOLDOWN_SECONDS, "300", 0, 3600, "근무가 끝난 뒤(교대·경찰로 죽음) 다시 경찰로 호출될 수 있기까지의 시간"),
+            new Def(CITY_WALLS, "1", 0, 1, "도시 건물 벽(1) / 없음(0): 켜면 구역마다 건물이 서고 원은 건물을 지나가지 못하며(통로로 다닌다) 건물이 경찰 시야를 가린다. 스킬은 건물 위로 지나간다"),
+            new Def(CITY_MAP_SIZE, "30000", 6000, 120000, "트렌드 시티가 켜진 동안 맵 한 변(px). 인원과 상관없이 고정이라 사람이 들고 나도 맵이 커졌다 작아지지 않는다. 구역 한 칸은 이것의 1/3"),
+            new Def(CITY_HOSPITAL_HEAL_PERCENT, "3", 0, 20, "병원 구역에 있으면 1초마다 최대 체력의 이 비율만큼 회복한다"),
+            new Def(CITY_RESIDENTIAL_HEAL_PERCENT, "1", 0, 20, "주택가 구역에 있으면 1초마다 최대 체력의 이 비율만큼 회복한다"),
+            new Def(CITY_BANK_ORB_PERCENT, "200", 100, 500, "은행가 구역에 ? 구슬이 생기는 빈도(다른 구역 대비)"),
+            new Def(CITY_MARKET_ORB_PERCENT, "150", 100, 500, "시장 구역에 ? 구슬이 생기는 빈도(다른 구역 대비)"),
+            new Def(CITY_BROADCAST_VIEW_PERCENT, "150", 100, 300, "방송국 구역(CCTV)에 있는 시민을 경찰이 보는 화면 범위 배수. 크면 폭행이 잘 들키고 수배가 잘 안 풀린다"),
+            new Def(CITY_DOWNTOWN_VIEW_PERCENT, "200", 100, 300, "번화가 구역(사람이 많다)에 있는 시민을 경찰이 보는 화면 범위 배수"));
 
     private static final java.util.Set<String> KNOWN = new java.util.HashSet<>();
     static { for (Def d : DEFAULTS) KNOWN.add(d.name()); }
@@ -341,7 +425,7 @@ public final class SettingKeys {
 
     /** 관리자 설정 화면의 그룹 순서. 새 설정을 만들면 아래 GROUP_OF에서 그룹을 정한다(없으면 "기타"). */
     public static final List<String> GROUP_ORDER = List.of("트렌드·키워드", "합성", "성장·경험치·칭호", "맵·크기", "이동·충돌", "보호·접속",
-            "세이프존", "? 구슬", "NPC 봇", "스킬", "일일 제한·돌림판", "콤보·불꽃", "체력(HP)", "아레나 배경·연출", "꾸미기·계정", "AI 설명", "어뷰징 방지", "기타");
+            "세이프존", "? 구슬", "NPC 봇", "스킬", "일일 제한·돌림판", "콤보·불꽃", "체력(HP)", "아레나 배경·연출", "꾸미기·계정", "AI 설명", "어뷰징 방지", "트렌드 시티", "기타");
 
     private static final java.util.Map<String, String> GROUP_OF = new java.util.HashMap<>();
     private static final java.util.Map<String, List<String>> NAMES_OF_GROUP = new java.util.HashMap<>();
@@ -390,6 +474,14 @@ public final class SettingKeys {
         group("어뷰징 방지", LIMIT_PLUS_BURST, LIMIT_PLUS_HOURLY, LIMIT_SEARCH_BURST, LIMIT_SEARCH_HOURLY, LIMIT_NEW_KEYWORD_HOURLY, LIMIT_NEW_KEYWORD_DAILY,
                 LIMIT_GUEST_HOURLY_IP, LIMIT_GUEST_DAILY_IP, LIMIT_COMMENT_PER_MINUTE, LIMIT_COMMENT_DAILY, LIMIT_REPORT_PER_MINUTE, LIMIT_REPORT_DAILY,
                 LIMIT_CHAT_BURST, LIMIT_REPEAT_SECONDS, LIMIT_WS_PREAUTH_IP);
+        group("트렌드 시티", CITY_ENABLED, CITY_POLICE_RATIO, CITY_POLICE_MIN_LEVEL, CITY_SPAWN_PROTECT_SECONDS,
+                CITY_ARREST_SECONDS, CITY_ARREST_MARGIN_PX, CITY_WANTED_CLEAR_SECONDS, CITY_ALLEY_CLEAR_PERCENT, CITY_JAIL_SECONDS, CITY_JAIL_MIN_SECONDS, CITY_WANTED_ORB_EXTRA,
+                CITY_EVENT_INTERVAL_SECONDS, CITY_EVENT_SECONDS, CITY_TRUCK_ORBS, CITY_TRUCK_ROB_STARS, CITY_SALE_ORB_PERCENT, CITY_SHUFFLE, CITY_SHUFFLE_MINUTES,
+                CITY_ARREST_EXP, CITY_ARREST_LOSE_PERCENT, CITY_BOUNTY_PER_STAR, CITY_PATROL_AT_3, CITY_PATROL_AT_5, CITY_PATROL_MAX, CITY_PATROL_SPEED_PERCENT,
+                CITY_PATROL_DASH_SECONDS, CITY_PATROL_DASH_COOLDOWN_SECONDS, CITY_PATROL_VIEW_PX,
+                CITY_BOT_POLICE, CITY_BOT_POLICE_VIEW_PX, CITY_POLICE_SHIFT_SECONDS, CITY_POLICE_CALL_INTERVAL_SECONDS, CITY_POLICE_COOLDOWN_SECONDS,
+                CITY_WALLS, CITY_MAP_SIZE, CITY_HOSPITAL_HEAL_PERCENT, CITY_RESIDENTIAL_HEAL_PERCENT, CITY_BANK_ORB_PERCENT, CITY_MARKET_ORB_PERCENT,
+                CITY_BROADCAST_VIEW_PERCENT, CITY_DOWNTOWN_VIEW_PERCENT);
     }
 
     /** 설정의 화면 순서(settings.sort_order, 1부터 이어지는 번호): 그룹 순서대로, 그룹 안에서는 위 group(...)에 적은 순서대로. 그룹을 정하지 않은 설정은 맨 뒤(DEFAULTS 순서). */
@@ -419,10 +511,10 @@ public final class SettingKeys {
                 HOOK_SECONDS, HOOK_PULL_SECONDS, INVINCIBILITY_SECONDS, STEALTH_SECONDS, HP_HIT_SECONDS,
                 POISON_TICK_SECONDS, DARKNESS_SECONDS, CLEANSE_IMMUNE_SECONDS, SLOW_SECONDS, STUN_SECONDS, FIREBALL_INTERVAL_SECONDS,
                 ABSORB_SECONDS, ABSORB_TICK_SECONDS, ROOT_SECONDS, SILENCE_SECONDS, CONFUSE_SECONDS, AMPLIFY_SECONDS, FORTIFY_SECONDS, BARRIER_SECONDS);
-        unit("분", WHEEL_COOLDOWN_MINUTES, NICKNAME_CHANGE_MINUTES, ART_CHANGE_MINUTES, DAILY_RESET_MINUTE);
+        unit("분", WHEEL_COOLDOWN_MINUTES, NICKNAME_CHANGE_MINUTES, ART_CHANGE_MINUTES, DAILY_RESET_MINUTE, CITY_SHUFFLE_MINUTES);
         unit("시", DAILY_RESET_HOUR);
         unit("시간", PLUS_TTL_HOURS, EXTERNAL_HOLD_HOURS, MERGE_EXPIRE_HOURS);
-        unit("px", ZONE_REACH_PX, HOOK_REACH_PX, BOLT_REACH_PX, REPEL_REACH_PX, WORLD_SIZE, MIN_RADIUS, EAT_MIN_REACH, MAX_RADIUS, SAFE_CENTER_MIN, SAFE_ZONE_MIN);
+        unit("px", ZONE_REACH_PX, HOOK_REACH_PX, BOLT_REACH_PX, REPEL_REACH_PX, WORLD_SIZE, CITY_MAP_SIZE, MIN_RADIUS, EAT_MIN_REACH, MAX_RADIUS, SAFE_CENTER_MIN, SAFE_ZONE_MIN);
         unit("px/s", MAX_SPEED, AREA_GROW_SPEED, AREA_SHRINK_SPEED);
         unit("배", VIEW_RANGE_MULTIPLIER, AMPLIFY_MULTIPLIER, HP_FLAME_MULTIPLIER, BIG_RATIO, KNOCKBACK_CAP, BOT_CAP_RATIO, DASH_SPEED_MULTIPLIER, REPEL_SPEED_MULTIPLIER,
                 REPEL_KNOCKBACK, BOLT_SPEED_MULTIPLIER);
@@ -445,6 +537,15 @@ public final class SettingKeys {
         unit("개/시간", LIMIT_NEW_KEYWORD_HOURLY);
         unit("개/일", LIMIT_NEW_KEYWORD_DAILY);
         unit("개", LIMIT_WS_PREAUTH_IP);
+        unit("초", CITY_SPAWN_PROTECT_SECONDS, CITY_ARREST_SECONDS, CITY_WANTED_CLEAR_SECONDS, CITY_JAIL_SECONDS, CITY_JAIL_MIN_SECONDS, CITY_EVENT_INTERVAL_SECONDS, CITY_EVENT_SECONDS, CITY_PATROL_DASH_SECONDS, CITY_PATROL_DASH_COOLDOWN_SECONDS,
+                CITY_POLICE_SHIFT_SECONDS, CITY_POLICE_CALL_INTERVAL_SECONDS, CITY_POLICE_COOLDOWN_SECONDS);
+        unit("px", CITY_ARREST_MARGIN_PX, CITY_PATROL_VIEW_PX, CITY_BOT_POLICE_VIEW_PX);
+        unit("%", CITY_POLICE_RATIO, CITY_ALLEY_CLEAR_PERCENT, CITY_PATROL_SPEED_PERCENT, CITY_ARREST_LOSE_PERCENT, CITY_SALE_ORB_PERCENT, CITY_HOSPITAL_HEAL_PERCENT, CITY_RESIDENTIAL_HEAL_PERCENT,
+                CITY_BANK_ORB_PERCENT, CITY_MARKET_ORB_PERCENT, CITY_BROADCAST_VIEW_PERCENT, CITY_DOWNTOWN_VIEW_PERCENT);
+        unit("대", CITY_PATROL_AT_3, CITY_PATROL_AT_5, CITY_PATROL_MAX);
+        unit("레벨", CITY_POLICE_MIN_LEVEL);
+        unit("EXP", CITY_ARREST_EXP);
+        unit("개", CITY_BOUNTY_PER_STAR);
     }
 
     /** 설정 값 뒤에 붙일 단위(예: "초", "px"). 비율·배수 같은 단위 없는 값과 켜기/끄기(0·1) 값은 null. */

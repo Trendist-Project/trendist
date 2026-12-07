@@ -37,6 +37,10 @@ interface Props {
   onHide?(): void;
   /** 모바일 메뉴에서 [검색]·[보관함]을 눌렀다: 그 탭으로 시트를 연다(모바일은 시트가 평소에는 숨어 있다) */
   openRequest?: { tab: Tab; key: number } | null;
+  /** I 키(PC): 보관함 탭이 보이면 닫고(PC는 패널을 숨긴다), 아니면 보관함 탭을 연다 */
+  mineToggleRequest?: number;
+  /** Alt+S: 보관함 탭을 열고 자동 합성을 바로 시작한다 */
+  autoMergeRequest?: number;
 }
 
 /** 보관함 카드를 처음 만드는 개수와, 스크롤할 때 한 번에 더 만드는 개수 */
@@ -170,7 +174,7 @@ function ResizeHandle({ sideRef }: { sideRef: React.RefObject<HTMLElement | null
               onKeyDown={onKey} onDoubleClick={reset} />;
 }
 
-function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword, onSharePlayer, searchRequest, fillRequest, closeRequest, openRequest, onHide }: Props) {
+function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword, onSharePlayer, searchRequest, fillRequest, closeRequest, openRequest, onHide, mineToggleRequest, autoMergeRequest }: Props) {
   const layer = useLayer('side');
   const [tab, setTab] = useState<Tab>('search');
   const [q, setQ] = useState('');
@@ -407,7 +411,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
       if (!compact.matches) return; // PC의 오른쪽 패널은 늘 열려 있다
       const el = e.target instanceof Element ? e.target : null;
       // 시트 안, 위쪽 [🔍][📦] 버튼, 그리고 창(키워드 상세·신고 등)을 누르는 것은 밖으로 치지 않는다: 시트에서 연 키워드 상세를 닫으면 시트는 그대로 남아 있어야 한다
-      if (!el || sideRef.current?.contains(el) || el.closest('.side-toggle, .modal-backdrop, .title-alert')) return;
+      if (!el || sideRef.current?.contains(el) || el.closest('.side-toggle, .bb-inventory, .modal-backdrop, .title-alert')) return;
       setExpanded(false);
     };
     document.addEventListener('pointerdown', onDown, true);
@@ -425,6 +429,14 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
   }, [searchRequest]);
 
   useEffect(() => { if (closeRequest) setExpanded(false); }, [closeRequest]);
+  useEffect(() => {
+    if (!mineToggleRequest) return;
+    const compact = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse)').matches;
+    if (tab === 'mine' && (expanded || !compact)) { if (compact || !onHide) setExpanded(false); else onHide(); return; }
+    setTab('mine');
+    setExpanded(true);
+    layer.front();
+  }, [mineToggleRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!fillRequest) return;
     setTab('search');
@@ -560,6 +572,15 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
       setAuto(null);
     }
   };
+  // Alt+S: 보관함 탭을 열고 바로 자동 합성(합성 중이거나 고르는 중이면 무시, 짝이 없으면 안내)
+  useEffect(() => {
+    if (!autoMergeRequest) return;
+    setTab('mine');
+    setExpanded(true);
+    if (merging.current || mergeFrom !== null || auto !== null) return;
+    if (autoCount < 2) { onError(t('merge.autoNone')); return; }
+    void runAuto();
+  }, [autoMergeRequest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const live = useRef({
     open: (_k: MyKeyword) => {}, link: (_k: MyKeyword) => {}, pick: (_k: MyKeyword) => {}, linkDown: (_e: ReactPointerEvent, _k: MyKeyword) => {}, dragStart: (_e: ReactPointerEvent, _k: MyKeyword) => {},
@@ -588,6 +609,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
       <nav className="tabs" role="tablist">
         {([['search', t('side.tabSearch')], ['mine', `${t('side.tabMine')} (${mine.length})`], ['players', t('player.searchTab')]] as const).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''}
+                  title={k === 'mine' ? `${t('side.tabMine')} (I)` : undefined} aria-keyshortcuts={k === 'mine' ? 'I' : undefined}
                   onClick={() => { if (tab === k && expanded) setExpanded(false); else { setTab(k); setExpanded(true); } }}>{label}</button>
         ))}
         {onHide && <button className="side-hide" onClick={onHide} aria-label={t('side.hidePanel')} title={t('side.hidePanel')}>▶</button>}
@@ -668,10 +690,11 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
             </div>
             {mergeFrom === null && (auto === null && autoCount >= 2 ? (
               <div className="auto-merge">
-                <button type="button" className="auto-merge-cta" onClick={() => { void runAuto(); }} title={t('merge.autoTitle')}>
+                <button type="button" className="auto-merge-cta" onClick={() => { void runAuto(); }} title={`${t('merge.autoTitle')} (Alt+S)`} aria-keyshortcuts="Alt+S">
                   <span className="amc-icon" aria-hidden="true">⚡</span>
                   <span className="amc-text"><strong>{t('merge.auto')} <span className="amc-scope">({autoScope})</span></strong></span>
                   <span className="amc-count">{t('merge.autoCount', { n: autoCount })}</span>
+                  <kbd className="pc-kbd" aria-hidden="true">Alt+S</kbd>
                 </button>
               </div>
             ) : null)}

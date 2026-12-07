@@ -31,6 +31,7 @@ public record KeywordLoss(Cause cause, Room.Member victim, Room.Member by, int a
         FIGHT("fight", Way.STEAL, false),
         FLAME("flame", Way.PERCENT, true),
         DEATH("death", Way.PERCENT, false),
+        ARREST("arrest", Way.PERCENT, false), // 트렌드 시티 체포(4.46): RoomManagerImpl.cityArrested가 직접 잃게 한다
         HOOK("hook", Way.STEAL, false),
         ABSORB("absorb", Way.STEAL, false),
         POISON("poison", Way.DROP, false),
@@ -55,7 +56,7 @@ public record KeywordLoss(Cause cause, Room.Member victim, Room.Member by, int a
 
         /** 스킬 코드(갈고리 hook·흡수 absorb·독 poison·충격파 quake·화염구 fireball·슬로우·암흑·침묵·스턴·속박·혼란·장판·터지는 총알)의 원인 */
         public static Cause ofSkill(String skillCode) {
-            for (Cause c : values()) if (c.code.equals(skillCode) && c != FIGHT && c != FLAME && c != DEATH) return c;
+            for (Cause c : values()) if (c.code.equals(skillCode) && c != FIGHT && c != FLAME && c != DEATH && c != ARREST) return c;
             throw new IllegalArgumentException("not an attack skill: " + skillCode);
         }
     }

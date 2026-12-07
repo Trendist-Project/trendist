@@ -81,7 +81,7 @@ final class HopSkill extends BossSkill {
         room.broadcast(b.fx("hopLand", e));
         Room.Tuning tu = room.tuningNow();
         for (Room.Member m : new java.util.ArrayList<>(room.members())) {
-            if (m.bot || m.dead || m.safe || m.protectUntil > now) continue; // 세이프존 안·무적 중이면 맞지 않는다
+            if (m.bot || m.dead || m.safe || m.jailed || m.protectUntil > now) continue; // 세이프존 안·무적 중·감옥이면 맞지 않는다
             double dx = m.x - spotX, dy = m.y - spotY, dist = Math.hypot(dx, dy);
             if (dist - m.displayRadius >= r) continue;
             if (dist < 0.001) { dx = 1; dy = 0; dist = 1; }

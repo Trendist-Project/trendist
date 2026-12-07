@@ -57,6 +57,14 @@ export class ThemeLayer {
     return this.light;
   }
 
+  /** 밤 세기 0(낮)~1(깊은 밤). 조명이 꺼져 있으면 0 */
+  get night() { return this.cfg && this.cfg.lightMode > 0 ? this.light?.night ?? 0 : 0; }
+  /** 바닥 위에 덧그린 것(트렌드 시티 구역 등)에 시간대 색조를 다시 곱한다. 스스로 빛나지 않는 바닥이라 세기는 높게 */
+  gradeArea(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, strength = 0.85) {
+    if (!this.cfg || this.cfg.lightMode <= 0) return;
+    this.grade(ctx, this.light, strength, x0, y0, x1, y1);
+  }
+
   /** 원이 바닥에 드리우는 그림자(반지름 대비 어긋남 dx·dy와 투명도). 조명이 꺼져 있으면 null(기본 그림자) */
   shadow(): { dx: number; dy: number; a: number } | null {
     const l = this.light;

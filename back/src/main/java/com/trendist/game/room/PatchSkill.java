@@ -49,7 +49,7 @@ class PatchSkill extends BossSkill {
         if (b.raged() && rageN > 0) n = Math.max(1, (int) Math.round(rageN));
         double r = b.p(room, id + "_radius_px"), scatter = b.p(room, id + "_scatter");
         List<Room.Member> people = new ArrayList<>();
-        for (Room.Member m : room.members()) if (!m.bot && !m.dead && !m.offline && !m.safe && m != t) people.add(m);
+        for (Room.Member m : room.members()) if (!m.bot && !m.dead && !m.offline && !m.safe && !m.jailed && m != t) people.add(m);
         java.util.Collections.shuffle(people, new java.util.Random(room.random().nextLong()));
         anchor = t != null ? t : (people.isEmpty() ? null : people.remove(0));
         anchorX = anchor != null ? anchor.x : 0; anchorY = anchor != null ? anchor.y : 0;
@@ -117,7 +117,7 @@ class PatchSkill extends BossSkill {
         if (zones.isEmpty()) return;
         double hold = b.p(room, holdKey);
         for (Room.Member m : room.members()) {
-            if (m.bot || m.dead || m.safe || m.protectUntil > now) continue;
+            if (m.bot || m.dead || m.safe || m.jailed || m.protectUntil > now) continue;
             for (Zone z : zones) {
                 if (Math.hypot(m.x - z.spot.x, m.y - z.spot.y) < z.spot.r + m.displayRadius * 0.5) { effect.apply(room, m, hold); break; }
             }

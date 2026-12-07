@@ -3,7 +3,7 @@ import type { SkillInfo } from '../api/types';
 import type { Arena } from '../game/Arena';
 import type { GameConnection } from '../game/connection';
 import { EMOTES } from '../game/skin';
-import { loadSlotKeys, SKILL_WINDOW_KEY, targetOfKey } from '../game/skillKeys';
+import { INVENTORY_KEY, loadSlotKeys, SKILL_WINDOW_KEY, targetOfKey } from '../game/skillKeys';
 import { t } from '../i18n';
 import type { GameSession } from './gameMessages';
 
@@ -54,6 +54,10 @@ export interface GameInputDeps {
   setFollowUi: Set<number | null>;
   /** 원(hit)의 자세한 정보 창을 연다 */
   openInfo: (hit: number) => void;
+  /** I: 보관함 열고 닫기(PC) */
+  toggleInventory: () => void;
+  /** Alt+S: 자동 합성 */
+  autoMerge: () => void;
 }
 
 export function attachGameInput(d: GameInputDeps): { aimPoint: () => { x: number; y: number } | null; detach: () => void } {
@@ -285,6 +289,9 @@ export function attachGameInput(d: GameInputDeps): { aimPoint: () => { x: number
       return;
     }
     if (e.code === 'Escape' && arena.isMinimapEnlarged()) { arena.setMinimapEnlarged(false); return; }
+    // I: 보관함 열고 닫기, Alt+S: 자동 합성(지금 보관함 필터 그대로). 한글 입력 상태에서도 되게 code로 본다. Alt+S는 이동(S)으로 쓰지 않는다
+    if (e.code === INVENTORY_KEY && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { d.toggleInventory(); return; }
+    if (e.code === 'KeyS' && e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); releaseAll(); if (!e.repeat) d.autoMerge(); return; }
     // E: 이모트 창 열기/닫기, 창이 열려 있을 때 1~8: 그 이모트를 보내고 창을 접는다(4.26). 한글 입력 상태(ㄷ)에서도 되게 code로 본다
     if (e.code === 'KeyE' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
       setEmoteOpen((v) => !v);

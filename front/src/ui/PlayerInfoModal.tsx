@@ -19,7 +19,7 @@ interface Props {
   /** 검색 결과에서 열 때의 플레이어 번호(접속 중이 아니어도 본다) */
   playerId?: number;
   /** NPC 봇이면 서버에 묻지 않고 이 값으로 간단한 카드만 보여 준다(4.21) */
-  bot?: { nickname: string; level: number; score: number } | null;
+  bot?: { nickname: string; level: number; score: number; patrol?: boolean; cop?: boolean } | null;
   /** 그 원의 아레나 모양(바탕색·테두리·그림·효과). 봇은 빨간 바탕. 없으면 기본 성장 거북이 */
   look?: OrbLook | null;
   onClose(): void;
@@ -51,13 +51,16 @@ export function PlayerInfoModal({ entityNo, playerId, bot, look, onClose, onOpen
   }, [entityNo, playerId, bot]);
 
   if (bot) {
-    const botLook = look ?? { bg: BOT_BASE, borderColor: null, borderWidth: null, art: null, borderEffect: null, bot: true };
+    // 순찰 봇(트렌드 시티)은 경찰 파랑 몸·경찰 배지·경찰 설명, 순위 줄 없음(싸워서 키워드를 뺏는 상대가 아니다)
+    const patrol = !!bot.patrol;
+    const botLook = patrol ? { bg: '#2a6bff', borderColor: null, borderWidth: null, art: null, borderEffect: null, bot: false }
+      : look ?? { bg: BOT_BASE, borderColor: null, borderWidth: null, art: null, borderEffect: null, bot: true };
     return (
       <Modal title={bot.nickname} onClose={onClose} className="player-modal me-modal">
-        <ProfileHero color={botLook.bg} name={bot.nickname} badge={<span className="badge bot">BOT</span>} level={bot.level}
+        <ProfileHero color={botLook.bg} name={bot.nickname} badge={patrol ? <span className="badge patrol">{t('city.cop')}</span> : bot.cop ? <span className="badge patrol">{t('city.botCop')}</span> : <span className="badge bot">BOT</span>} level={bot.level}
                      score={bot.score} scoreLabel={t('player.score')} orb={<PlayerOrb look={botLook} level={bot.level} size={112} />}
-                     extra={<span className="muted small pi-desc">{t('player.botDesc')}</span>} />
-        <dl className="me-stats pi-botrank"><div><dt><span aria-hidden="true">🏆</span>{t('player.rank')}</dt><dd className="muted">{t('player.notRanked')}</dd></div></dl>
+                     extra={<span className="muted small pi-desc">{t(patrol ? 'city.patrolDesc' : 'player.botDesc')}</span>} />
+        {!patrol && <dl className="me-stats pi-botrank"><div><dt><span aria-hidden="true">🏆</span>{t('player.rank')}</dt><dd className="muted">{t('player.notRanked')}</dd></div></dl>}
       </Modal>
     );
   }

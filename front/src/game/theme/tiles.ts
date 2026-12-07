@@ -13,13 +13,13 @@ export const TILE = 512;
 type Ctx = CanvasRenderingContext2D;
 const cache = new Map<Tile, HTMLCanvasElement>();
 
-function mulberry(seed: number) {
+export function mulberry(seed: number) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
 /** (x, y)에 반지름 r쯤 되는 그림을 그린다. 타일 가장자리를 넘으면 반대편에도 그려 이음매를 없앤다 */
-function put(ctx: Ctx, x: number, y: number, r: number, draw: () => void) {
+export function put(ctx: Ctx, x: number, y: number, r: number, draw: () => void) {
   for (const ox of [0, -TILE, TILE]) for (const oy of [0, -TILE, TILE]) {
     if (x + ox + r < 0 || x + ox - r > TILE || y + oy + r < 0 || y + oy - r > TILE) continue;
     ctx.save(); ctx.translate(ox, oy); draw(); ctx.restore();
@@ -40,7 +40,7 @@ function fbm(nzs: { n: number; g: Float32Array }[], u: number, v: number) {
   return s / tot;
 }
 /** 잡음으로 흰/검은 반투명 층을 칠한다(빛 받는 곳·그늘). light·dark는 최대 투명도 */
-function shade(ctx: Ctx, rnd: () => number, cells: number[], light: number, dark: number, tint: [number, number, number] = [0, 0, 0], lightTint: [number, number, number] = [255, 255, 255]) {
+export function shade(ctx: Ctx, rnd: () => number, cells: number[], light: number, dark: number, tint: [number, number, number] = [0, 0, 0], lightTint: [number, number, number] = [255, 255, 255]) {
   const nzs = cells.map((c) => makeNoise(c, rnd)), img = ctx.createImageData(TILE, TILE), d = img.data;
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const v = fbm(nzs, x / TILE, y / TILE), k = (v - 0.5) * 2, i = (y * TILE + x) * 4;

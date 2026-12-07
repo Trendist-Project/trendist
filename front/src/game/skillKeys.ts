@@ -13,11 +13,13 @@ export const SLOT_COUNT = 5;
 export const DEFAULT_SLOT_KEYS = ['Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4'];
 /** 스킬창을 여는 키 */
 export const SKILL_WINDOW_KEY = 'KeyK';
+/** 보관함을 열고 닫는 키(PC) */
+export const INVENTORY_KEY = 'KeyI';
 
-/** 스킬이 쓸 수 없는 키: 이미 다른 기능이 쓴다(이동, 이모트 E·미니맵 M·스킬창 K, 채팅 입력 Enter·Esc·Tab). 서버의 keyboard_keys.reserved와 같다 */
+/** 스킬이 쓸 수 없는 키: 이미 다른 기능이 쓴다(이동, 이모트 E·미니맵 M·스킬창 K·보관함 I, 채팅 입력 Enter·Esc·Tab). 서버의 keyboard_keys.reserved와 같다 */
 export const RESERVED_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-  'KeyE', 'KeyM', SKILL_WINDOW_KEY, 'Enter', 'Escape', 'Tab', 'F5', 'F11', 'F12',
+  'KeyE', 'KeyM', SKILL_WINDOW_KEY, INVENTORY_KEY, 'Enter', 'Escape', 'Tab', 'F5', 'F11', 'F12',
 ]);
 
 /** 칸별 키. 서버에서 비워 둔 칸은 빈 문자열('')이다 */

@@ -101,6 +101,30 @@ class MonsterTest {
     }
 
     @Test
+    void jailedPlayersPassThroughTheBossLikeGhosts() {
+        // 트렌드 시티 감옥에 있는 원은 보스 몸에 닿아도 피해·넉백·콤보·체력 감소가 없고, 보스가 쫓거나 패턴으로 노리지 않는다
+        Map<String, Double> p = defaults();
+        MOut out = new MOut();
+        Room r = room(out, p);
+        Room.Member a = r.join(1, "s1", "a", 1, 120, List.of(10L));
+        r.join(2, "s2", "b", 1, 80, List.of());
+        r.spawnMonster(spec(p));
+        ElderTurtle b = boss(r); b.x = 0; b.y = 0;
+        a.jailed = true;
+        long hp0 = b.hp;
+        double hpMe = a.hp;
+        touch(b, a);
+        r.tick();
+        assertThat(b.hp).isEqualTo(hp0);
+        assertThat(a.hp).isEqualTo(hpMe);
+        assertThat(a.kbTime).isZero();
+        assertThat(a.combo).isZero();
+        assertThat(out.texts).noneMatch(m -> "monsterHit".equals(m.get("type")) && Integer.valueOf(a.entityNo).equals(m.get("e")));
+        assertThat(BossUtil.hittable(a, r.clock())).isFalse();
+        assertThat(BossUtil.humans(r)).doesNotContain(a);
+    }
+
+    @Test
     void flameHitDealsFiveTimesAndKeepsKeywordsAndFlame() {
         Map<String, Double> p = defaults();
         MOut out = new MOut();

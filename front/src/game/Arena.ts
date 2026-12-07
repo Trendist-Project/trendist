@@ -1,6 +1,6 @@
 import { paintInvincible } from './arena/invincible';
 import { t as tr } from '../i18n';
-import type { EntityState, MinimapEntry, RosterEntry, SkillFx, Snapshot, Tuning } from './protocol';
+import type { CityDistrict, EntityState, MinimapEntry, RosterEntry, SkillFx, Snapshot, Tuning } from './protocol';
 import { SkillFxLayer } from './skillFx';
 import { SelfStatus } from './selfStatus';
 import type { DmgKind } from './damageText';
@@ -9,11 +9,14 @@ import { BOT_BASE, borderLineWidth, drawTurtle, TURTLE_BASE } from './turtle';
 import { artImage, artPose, drawArt, turnArt } from './pixelArt';
 import { drawBorderEffect, drawComboFlames, drawLevelAura, drawNameTag, EMOTE_CHAR, type OrbLook } from './skin';
 
+/** 대시가 끝난 뒤 속도 배수가 1로 내려오는 시간(초, 서버 Room.DASH_TAIL과 같다) */
+const DASH_TAIL = 0.5;
 const EMOTE_MS = 2500;
 import { Trails } from './trails';
 import { drawLevelUp, FX_MAX, LEVELUP_MS, type LevelFx } from './fx';
 import { OrbLayer } from './arena/orbs';
 import { SafeZones } from './arena/zones';
+import { CityLayer, POLICE_TEXT, type CityEventKind, type WantedEntry } from './arena/city';
 import { HpLayer } from './arena/hp';
 import { roundRectPath } from './arena/draw';
 import { ThemeLayer, type ThemeConfig } from './theme/ThemeLayer';
@@ -95,6 +98,8 @@ export class Arena {
   private names = new Map<number, {
     nickname: string; level: number; bot: boolean; title: string | null; bg: string; borderColor: string | null; borderWidth: number | null;
     trail: string | null; art: string | null; borderEffect: string | null; nameColor: string | null; nameStyle: string | null; combo: number;
+    /** 트렌드 시티 순찰 봇(경찰 NPC). 이름은 서버의 고정 문자열 대신 현지화한 이름으로 바꿔 둔다 */
+    patrol: boolean;
   }>();
   /** 이 콤보부터 원 둘레에 불꽃을 그린다(4.25, 서버 설정 combo_flame_at) */
   private flameAt = 5;
@@ -181,7 +186,7 @@ export class Arena {
   private bubbles = new Map<number, { text: string; at: number }>();
   /** 길게 누르는 중인 다른 원(정보 팝업, 4.11): 그 원 둘레에 링이 ms 동안 차오른다 */
   /** 서버가 알려 준 내 튕김(4.3): 전체 밀려날 거리와 남은 시간. 서버 Room.move와 같은 식으로 예측에 더한다 */
-  private dashLeft = 0; // 대시가 남은 시간(초)과 속도 배수(4.27). 서버가 대시를 시작했다고 알리면 예측도 같은 속도로 간다
+  private dashLeft = -DASH_TAIL; // 대시가 남은 시간(초)과 속도 배수(4.27). 서버가 대시를 시작했다고 알리면 예측도 같은 속도로 간다. 끝난 뒤에는 -DASH_TAIL까지 음수로 내려가며 배수가 부드럽게 1로 돌아온다
   private dashMult = 1;
   private knock: { dx: number; dy: number; total: number; left: number } | null = null;
   /** 몬스터(보스, 4.35): 몸·패턴 예고·충격고리·피해 숫자 */
@@ -214,6 +219,30 @@ export class Arena {
   private bubblesVisible = true;
   /** 세이프존(4.22) */
   private zones = new SafeZones(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  /** 트렌드 시티: 서버가 켜졌다고 알려 준 동안만 구역·감옥·수배 표시를 그린다 */
+  private city = new CityLayer(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  /** 트렌드 시티 켜짐/꺼짐과 구역 배치(city 메시지). 꺼지면 수배·체포·감옥 상태도 모두 지운다 */
+  setCity(on: boolean, grid?: CityDistrict[][], jail?: [number, number, number], walls?: [string, number, number, number, number][], rules?: Record<string, number>) {
+    this.city.set(on, grid, jail, walls, rules);
+    this.myDistrict = null;
+  }
+  /** 내 원이 다른 구역으로 들어갔다(트렌드 시티, 들어간 구역과 구역 효과 수치). 화면이 구역 이름 띠를 띄운다 */
+  onCityDistrict: ((d: CityDistrict, rules: Record<string, number>) => void) | null = null;
+  private myDistrict: CityDistrict | null = null;
+  /** 연결이 끊겼다: 서버가 다시 들어올 때 city를 새로 알려 주므로 지금 것은 지운다 */
+  resetCity() { this.city.reset(); this.myDistrict = null; }
+  setCityWanted(list: WantedEntry[]) { this.city.setWanted(list); }
+  /** 구역 이벤트 시작·지금 상태(kind가 null이면 끝) */
+  setCityEvent(kind: CityEventKind | null, total: number, left: number, path?: [number, number][], r?: number) { this.city.setEvent(kind, total, left, path, r); }
+  /** 생방송 전광판에 돌려 보일 활성 키워드 */
+  setCityLiveKeywords(list: string[]) { this.city.setLiveKeywords(list); }
+  cityArrest(m: { e: number; by: number; state: 'start' | 'cancel' | 'done'; ms: number }) { this.city.arrest(m.e, m.by, m.state, m.ms); }
+  /** 내 원이 감옥에 있다: 예측 이동을 감옥 칸 안으로 자른다(서버와 같은 식) */
+  setMyJailed(v: boolean) { this.city.myJailed = v; }
+  /** 트렌드 시티 순찰 봇인가(체포 피드의 이름 현지화용). 명단에서 빠진 뒤 화면에 남은 원도 마지막 모습으로 안다 */
+  isPatrol(e: number): boolean { return !!(this.roster.get(e)?.patrol || this.names.get(e)?.patrol); }
+  /** e가 붙잡히는 중이면 체포 진행(시작 시각 performance.now 기준, 길이 ms). HUD 진행 표시용 */
+  arrestOn(e: number): { start: number; ms: number } | null { const a = this.city.arrestOf(e); return a ? { start: a.start, ms: a.ms } : null; }
   /** 서버 시각(틱 × 50ms)과 이 브라우저 시각의 차이. 가장 빨리 도착한 스냅샷 기준으로 잡는다 */
   private clockOffset: number | null = null;
   private readonly reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -262,10 +291,10 @@ export class Arena {
     if (flameAt) this.flameAt = flameAt;
     const prevNames = this.names;
     this.names = new Map(players.map((p) => [p.e, {
-      nickname: p.nickname, level: p.level, bot: !!p.bot, title: p.title ?? null,
+      nickname: p.patrol ? tr('city.patrolName') : p.nickname, level: p.level, bot: !!p.bot, title: p.title ?? null,
       bg: p.bg ?? TURTLE_BASE, borderColor: p.borderColor ?? null, borderWidth: p.borderWidth ?? null, trail: p.trail ?? null,
       art: p.art ?? null, borderEffect: p.borderEffect ?? null, nameColor: p.nameColor ?? null, nameStyle: p.nameStyle ?? null,
-      combo: p.combo ?? 0,
+      combo: p.combo ?? 0, patrol: !!p.patrol,
     }]));
     for (const p of players) if (p.art) artImage(p.art); // 그림을 미리 받아 둔다
     this.lingering.clear();
@@ -385,9 +414,12 @@ export class Arena {
    * (x, top)은 첫 줄 윗가운데, fs는 닉네임 글자 크기, u는 이 좌표계에서 화면 1px의 길이.
    */
   private drawPlate(ctx: CanvasRenderingContext2D, x: number, top: number, fs: number,
-                    info: { nickname: string; bot: boolean; nameColor?: string | null; nameStyle?: string | null; borderColor?: string | null; combo: number; title?: string | null },
+                    info: { nickname: string; bot: boolean; patrol?: boolean; nameColor?: string | null; nameStyle?: string | null; borderColor?: string | null; combo: number; title?: string | null },
                     score: number, u: number) {
-    drawNameTag(ctx, info.nickname, x, top, fs, info.bot ? null : info.nameColor, info.bot ? null : info.nameStyle, info.borderColor ?? '#11372a');
+    // 순찰 봇(트렌드 시티)은 경찰 파랑 이름(어두운 바닥에서도 읽히는 밝은 파랑)
+    const nameColor = info.patrol && this.city.on ? POLICE_TEXT : info.bot ? null : info.nameColor;
+    drawNameTag(ctx, info.nickname, x, top, fs, nameColor, info.bot ? null : info.nameStyle, info.borderColor ?? '#11372a');
+    if (info.patrol && this.city.on) return; // 순찰 봇은 유행도가 없다(이름 한 줄만)
     const ps = Math.max(fs * 0.72, 10 * u), color = '#5fe0ff'; // 바닥(#1f2a37)과의 명암비 약 9:1인 밝은 청록 하늘색. 체력의 빨강·칭호의 금색과 겹치지 않는다
     const num = fmtPower(score), y2 = top + fs * 1.22;
     ctx.save();
@@ -514,7 +546,7 @@ export class Arena {
   onView?: (halfW: number, halfH: number) => void;
   private viewSent = { hw: 0, hh: 0, at: 0 };
   /** 리스폰·다시 들어온 뒤: 대시 상태(남은 시간·배수)를 지운다(서버는 새 원이라 쿨타임도 없다) */
-  resetDash() { this.dashLeft = 0; this.dashMult = 1; }
+  resetDash() { this.dashLeft = -DASH_TAIL; this.dashMult = 1; }
   resendView() { this.viewSent.hw = 0; }
   private reportView(w: number, h: number, targetZoom: number, now: number) {
     if (this.spec || !this.onView || w <= 0 || h <= 0) return;
@@ -647,18 +679,19 @@ export class Arena {
     return best?.e ?? null;
   }
 
-  /** 봇이면 정보 팝업에 보일 값(이름·레벨·지금 점수). 사람이면 null. */
-  botInfo(e: number): { nickname: string; level: number; score: number } | null {
+  /** 봇이면 정보 팝업에 보일 값(이름·레벨·지금 점수, 트렌드 시티 순찰 봇·경찰 봇 여부). 사람이면 null. */
+  botInfo(e: number): { nickname: string; level: number; score: number; patrol: boolean; cop: boolean } | null {
     const n = this.names.get(e), i = this.entities.get(e);
     if (!n?.bot || !i) return null;
-    return { nickname: n.nickname, level: n.level, score: Math.round(i.cur.score) };
+    const patrol = n.patrol && this.city.on;
+    return { nickname: n.nickname, level: n.level, score: Math.round(i.cur.score), patrol, cop: !patrol && this.city.on && this.roster.get(e)?.role === 'police' };
   }
 
   /** 한 플레이어·봇의 지금 정보(이름·레벨·점수·봇 여부). 방에 없거나 은신(유령)이어서 안 보이면 null. 클릭한 원의 정보 카드에 쓴다. */
-  entityInfo(e: number): { nickname: string; level: number; score: number; bot: boolean; look: OrbLook } | null {
+  entityInfo(e: number): { nickname: string; level: number; score: number; bot: boolean; patrol: boolean; look: OrbLook } | null {
     const n = this.names.get(e), i = this.entities.get(e);
     if (!n || !i || this.camouflaged(e, performance.now())) return null;
-    return { nickname: n.nickname, level: n.level, score: Math.round(i.cur.score), bot: n.bot,
+    return { nickname: n.nickname, level: n.level, score: Math.round(i.cur.score), bot: n.bot, patrol: n.patrol,
       look: { bg: n.bg, borderColor: n.borderColor, borderWidth: n.borderWidth, art: n.art, borderEffect: n.borderEffect, bot: n.bot } };
   }
 
@@ -694,7 +727,7 @@ export class Arena {
     const serverMoving = prev !== null && Math.hypot(e.x - prev.x, e.y - prev.y) > 0.5;
     this.serverMoving = serverMoving;
     const meMoving = this.isMeMoving();
-    const speed = (this.tuning?.maxSpeed ?? 240) * (this.dashLeft > 0 ? this.dashMult : 1) * this.self.speedMult();
+    const speed = (this.tuning?.maxSpeed ?? 240) * this.dashFactor() * this.self.speedMult();
     const tolerance = serverMoving || meMoving ? speed * (MOVING_TOLERANCE_SEC + this.rtt) : CORRECT_WHEN_STOPPED;
     if (err > SNAP_DISTANCE) {
       this.resetMe(e.e, e.x, e.y);
@@ -726,16 +759,23 @@ export class Arena {
   }
 
   /** 서버 Room.move와 같은 규칙으로 내 위치를 미리 움직인다(속도·감속·가속이 같아야 보정이 생기지 않는다). */
+  /** 대시 배수(서버 Room.dashFactor와 같은 식): 대시 중이면 배수, 끝난 뒤 DASH_TAIL초 동안 (1 - k)²으로 1까지 */
+  private dashFactor(): number {
+    if (this.dashLeft > 0) return this.dashMult;
+    const k = -this.dashLeft / DASH_TAIL;
+    return k >= 1 ? 1 : 1 + (this.dashMult - 1) * (1 - k) * (1 - k);
+  }
+
   private predictMe(dt: number) {
     if (this.self.pull) { this.self.tick(dt); this.pullStep(dt); return; } // 갈고리에 끌려오는 중: 입력으로 움직이지 않는다(4.33). 걸린 효과의 시간은 흐른다
     if (this.self.stunned) { // 스턴: 입력으로 움직이지 않는다(서버도 조작만 받아 두고 멈춰 있다)
       this.self.tick(dt);
-      if (this.dashLeft > 0) this.dashLeft = Math.max(0, this.dashLeft - dt);
+      this.dashLeft = Math.max(-DASH_TAIL, this.dashLeft - dt);
       this.me.vx = 0; this.me.vy = 0; this.target = null;
       return;
     }
-    const speed = (this.tuning?.maxSpeed ?? 240) * (this.dashLeft > 0 ? this.dashMult : 1) * this.self.speedMult(); // 크기와 관계없이 같다. 대시 중이면 배수, 슬로우 중이면 느려진다
-    if (this.dashLeft > 0) this.dashLeft = Math.max(0, this.dashLeft - dt);
+    const speed = (this.tuning?.maxSpeed ?? 240) * this.dashFactor() * this.self.speedMult(); // 크기와 관계없이 같다. 대시 중이면 배수(끝난 뒤 0.5초에 걸쳐 1로), 슬로우 중이면 느려진다
+    this.dashLeft = Math.max(-DASH_TAIL, this.dashLeft - dt);
     this.self.tick(dt);
     let wantX = 0, wantY = 0;
     if (this.input.dx || this.input.dy) {
@@ -763,6 +803,19 @@ export class Arena {
     const lim = this.half - this.me.r;
     this.me.x = Math.max(-lim, Math.min(lim, this.me.x));
     this.me.y = Math.max(-lim, Math.min(lim, this.me.y));
+    this.city.pushWalls(this.me, this.halfTarget); // 트렌드 시티 건물(서버 CityMap.push와 같은 식)
+    this.confineJail();
+    if (this.city.on) {
+      const d = this.city.district(this.me.x, this.me.y, this.halfTarget);
+      if (d !== this.myDistrict) { const first = this.myDistrict === null; this.myDistrict = d; if (!first) this.onCityDistrict?.(d, this.city.rules); }
+    }
+  }
+
+  /** 감옥에 있으면 내 예측 위치를 감옥 칸 안으로 자른다(서버 City와 같은 식, 서버가 아는 활동 영역 기준) */
+  private confineJail() {
+    if (!this.city.on || !this.city.myJailed) return;
+    const p = this.city.confine(this.me.x, this.me.y, this.me.r, this.halfTarget);
+    this.me.x = p.x; this.me.y = p.y;
   }
 
   /** 서버 Room.pullHooked와 같은 식: 남은 시간에 맞춰 쓴 원과 닿는 자리까지 당겨진다. */
@@ -783,6 +836,12 @@ export class Arena {
     const lim = this.half - this.me.r;
     this.me.x = Math.max(-lim, Math.min(lim, this.me.x));
     this.me.y = Math.max(-lim, Math.min(lim, this.me.y));
+    this.city.pushWalls(this.me, this.halfTarget); // 트렌드 시티 건물(서버 CityMap.push와 같은 식)
+    this.confineJail();
+    if (this.city.on) {
+      const d = this.city.district(this.me.x, this.me.y, this.halfTarget);
+      if (d !== this.myDistrict) { const first = this.myDistrict === null; this.myDistrict = d; if (!first) this.onCityDistrict?.(d, this.city.rules); }
+    }
   }
 
   /**
@@ -855,6 +914,7 @@ export class Arena {
       ctx.fillStyle = '#1f2a37'; // 짙은 회청색 바닥
       ctx.fillRect(-half, -half, half * 2, half * 2);
     }
+    if (this.city.on) this.city.drawFloor(ctx, half, this.view, this.zoom, w, h, this.theme.night, (x0, y0, x1, y1) => this.theme.gradeArea(ctx, x0, y0, x1, y1)); // 트렌드 시티 구역(켜진 방만)
     this.zones.draw(ctx, now, this.view, this.zoom, w, h);
     this.drawGrid(ctx, w, h);
     ctx.strokeStyle = this.theme.wallColor ?? 'rgba(255,255,255,0.6)';
@@ -865,6 +925,7 @@ export class Arena {
     this.orbs.draw(ctx, now, this.view, this.zoom, w, h);
     this.monsters.update(dt);
     this.monsters.drawBody(ctx, now, this.zoom); // 보스 몸과 패턴 예고는 모든 원 아래(4.35)
+    this.city.drawTruck(ctx, half, this.zoom, now); // 트렌드 시티 구슬 수송차(원 아래)
 
     // 작은 아이콘을 위에 그리려고 큰 것부터
     const list = [...this.entities.values()].map((i) => {
@@ -892,6 +953,8 @@ export class Arena {
     this.drawEmotes(ctx, now);
     this.hp.drawPops(ctx, now, this.zoom, (e, t) => (this.camouflaged(e, t) ? null : this.entityPos(e, t)));
     this.drawInvincibles(ctx, now);
+    this.city.drawLiveBoard(ctx, half, this.zoom, now); // 생방송: 송신탑 전광판(원 위)
+    this.city.drawArrests(ctx, now, this.zoom, (e) => (this.camouflaged(e, now) ? null : this.entityPos(e, now))); // 체포 진행 고리
     this.drawBotHint(ctx, now);
     this.drawStealthTimer(ctx, now);
     this.drawHiddenWarning(ctx, now);
@@ -959,6 +1022,7 @@ export class Arena {
     ctx.strokeStyle = 'rgba(255,255,255,0.25)';
     ctx.strokeRect(toX(this.view.x) - vw / 2, toY(this.view.y) - vh / 2, vw, vh);
 
+    this.city.drawMinimapFloor(ctx, toX, toY, this.half); // 트렌드 시티 구역 색(켜진 방만)
     this.zones.drawMinimap(ctx, toX, toY, s); // 세이프존
     this.monsters.drawMinimap(ctx, toX, toY, s, big); // 보스 몸(4.35)
     // ? 구슬은 작은 금색 점, ! 구슬은 붉은 점으로
@@ -973,9 +1037,12 @@ export class Arena {
       // 큰 화면과 같은 스냅샷(초당 10번, 보간)으로 그려서 부드럽게 움직인다. 스냅샷에 없는 원만 미니맵 값을 이어 그린다
       const i = this.entities.get(m.e);
       const p = i ? this.current(i, now) : this.minimapLerp(m, now);
-      ctx.fillStyle = this.names.get(m.e)?.bot ? 'rgba(217,83,79,0.85)' : 'rgba(200,215,235,0.75)'; // 봇은 빨간 점
+      const mn = this.names.get(m.e), patrol = this.city.on && !!mn?.patrol;
+      const botCop = this.city.on && !patrol && !!mn?.bot && this.roster.get(m.e)?.role === 'police'; // 경찰 봇(일반 봇이 경찰 근무 중)
+      ctx.fillStyle = patrol || botCop ? '#2a6bff' : mn?.bot ? 'rgba(217,83,79,0.85)' : 'rgba(200,215,235,0.75)'; // 봇은 빨간 점, 경찰 봇은 파란 점, 순찰 봇은 흰 테두리의 파란 점
       const dotR = Math.max(big ? 3.5 : 2, p.r * s);
       ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), dotR, 0, Math.PI * 2); ctx.fill();
+      if (patrol) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); }
       if (big) { // 크게 볼 때는 점마다 이름을 보여 준다(작은 원·봇도)
         const nm = this.names.get(m.e)?.nickname;
         if (nm) { ctx.font = '600 11px "Noto Sans KR", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(nm, toX(p.x), toY(p.y) - dotR - 2); ctx.fillStyle = '#eaf0f8'; ctx.fillText(nm, toX(p.x), toY(p.y) - dotR - 2); }
@@ -988,6 +1055,9 @@ export class Arena {
       ctx.beginPath(); ctx.arc(toX(this.view.x), toY(this.view.y), Math.max(big ? 5 : 3, this.me.r * s), 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
     }
+    this.city.drawMinimapEvents(ctx, toX, toY, this.half, big); // 수송차·세일·생방송
+    this.city.drawMinimapWanted(ctx, toX, toY, big); // 수배자 점과 별 수(서버가 받는 사람에 맞게 거른 목록)
+    this.city.drawMinimapNames(ctx, toX, toY, this.half, this.dead ? null : this.view, { x0, y0, size }, big); // 지금 있는 구역 이름(관전 중이면 보고 있는 곳)
     // 안내: 작은 미니맵은 오른쪽 위 모서리에 ⤢(누르면 크게), 크게 볼 때는 아래에 닫는 법
     ctx.font = big ? '600 13px "Noto Sans KR", system-ui, sans-serif' : '700 12px system-ui, sans-serif';
     ctx.textAlign = big ? 'center' : 'right'; ctx.textBaseline = 'bottom'; ctx.fillStyle = 'rgba(255,255,255,0.75)';
@@ -1196,6 +1266,13 @@ export class Arena {
     const t = performance.now() / 1000;
     // 콤보 불꽃(4.25): 원보다 먼저 그려 둘레 바깥으로만 타오르게 한다
     if (look && look.combo >= this.flameAt) drawComboFlames(ctx, e.x, e.y, e.r, t, 1 / this.zoom);
+    if (this.city.on && look?.patrol) {
+      // 트렌드 시티 순찰 봇: 파란 경찰 몸과 방패 배지만 그린다(레벨 오라·그림·거북이 없음). 경광등·이름표는 아래에서 그대로
+      this.drawDashFx(ctx, e, false);
+      this.city.drawPatrolBody(ctx, e.x, e.y, e.r, performance.now(), this.zoom);
+      this.drawEntityTop(ctx, e);
+      return;
+    }
     if (look && !look.bot) drawLevelAura(ctx, e.x, e.y, e.r, e.level, t, 1 / this.zoom); // 레벨 등급 오라(4.40)
     this.drawDashFx(ctx, e, false); // 대시: 빛·속도선·충격파는 원 뒤(4.27)
     // 바탕색: 봇은 빨간색(4.21), 사람은 꾸민 색(10레벨부터, 4.9). 꾸미지 않았으면 성장 캐릭터의 정해진 색
@@ -1226,6 +1303,12 @@ export class Arena {
       ctx.lineWidth = Math.max(2, 3 / this.zoom);
       ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 4 / this.zoom, 0, Math.PI * 2); ctx.stroke();
     }
+    this.drawEntityTop(ctx, e);
+  }
+
+  /** 원 몸 위에 얹는 것: 시티 표시(경광등·★·철창), 대시 ⚡, 체력바, 이름표 */
+  private drawEntityTop(ctx: CanvasRenderingContext2D, e: EntityState) {
+    if (this.city.on) this.city.drawEntityMarks(ctx, e.x, e.y, e.r, this.roster.get(e.e), this.zoom, performance.now(), this.hp.hasBar(e.e)); // 경찰 배지·수배 ★·감옥 철창
     this.drawDashFx(ctx, e, true); // 대시 시작할 때 튀어 오르는 ⚡(4.27)
     this.hp.drawBar(ctx, e, this.zoom, performance.now()); // 체력바(4.36): 100%면 없다
     const info = this.names.get(e.e);
@@ -1408,7 +1491,7 @@ export class Arena {
     if (!this.botHint || !this.me.initialized) return;
     let best: { x: number; y: number; r: number } | null = null, bd = Infinity;
     for (const [e, n] of this.names) {
-      if (!n.bot || e === this.me.e) continue;
+      if (!n.bot || n.patrol || e === this.me.e) continue; // 순찰 봇은 싸울 상대가 아니다
       const pos = this.entityPos(e, now); if (!pos) continue;
       const d = Math.hypot(pos.x - this.me.x, pos.y - this.me.y);
       if (d < bd) { bd = d; best = pos; }

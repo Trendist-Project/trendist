@@ -1,0 +1,756 @@
+<title>트렌드 시티 기획</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 게임 화면처럼 어두운 바탕의 한 단 문서. 위에 고정 목차, 상태(결정·제안·미정)는 칩으로 표시 */
+:root {
+  --bg: #0b0f17; --panel: #131a25; --line: #263142; --text: #e6ebf3; --muted: #93a1b5;
+  --accent: #3fb68b; --gold: #ffcf4a; --danger: #ff6b7d; --info: #6aa2ff;
+  --chip-done: rgba(63,182,139,.16); --chip-prop: rgba(106,162,255,.16); --chip-open: rgba(255,207,74,.16);
+  --d-home: #5f9e4f; --d-bank: #c9a24a; --d-cast: #7c5fd6; --d-police: #4a6fae; --d-plaza: #4f8cff;
+  --d-mall: #c2459a; --d-hosp: #e0485f; --d-alley: #3a4352;
+  --display: "Black Han Sans", "Noto Sans KR", system-ui, sans-serif;
+  --body: "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f4f6f9; --panel: #ffffff; --line: #d8dee8; --text: #141a24; --muted: #5a6678;
+  --accent: #1f8a64; --gold: #a87800; --danger: #c8334a; --info: #2f63c9;
+  --chip-done: rgba(31,138,100,.13); --chip-prop: rgba(47,99,201,.12); --chip-open: rgba(168,120,0,.14);
+  color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f4f6f9; --panel: #ffffff; --line: #d8dee8; --text: #141a24; --muted: #5a6678;
+  --accent: #1f8a64; --gold: #a87800; --danger: #c8334a; --info: #2f63c9;
+  --chip-done: rgba(31,138,100,.13); --chip-prop: rgba(47,99,201,.12); --chip-open: rgba(168,120,0,.14);
+  color-scheme: light; }
+
+body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.7; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+header.top { padding-block: 40px 20px; display: grid; gap: 10px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 6vw, 54px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 .stars { color: var(--gold); letter-spacing: .05em; }
+.lede { max-width: 66ch; color: var(--muted); margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+nav.toc ul { list-style: none; margin: 0; padding: 10px 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+nav.toc a { display: block; white-space: nowrap; padding: 4px 10px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: 13px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--text); background: var(--panel); outline: none; }
+section { padding-block: 34px 6px; display: grid; gap: 14px; scroll-margin-top: 56px; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 26px; margin: 0; letter-spacing: .01em; }
+h2 small { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: 8px; letter-spacing: .06em; }
+h3 { font-size: 16px; margin: 6px 0 0; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+.callout { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+.callout strong { color: var(--accent); }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; letter-spacing: .05em; color: var(--muted); font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+td.id { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+td.date, td.t { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.new td.id { color: var(--accent); }
+.chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; font-weight: 500; }
+.chip.done, .chip.p1 { background: var(--chip-done); color: var(--accent); }
+.chip.prop, .chip.p2 { background: var(--chip-prop); color: var(--info); }
+.chip.open, .chip.p3 { background: var(--chip-open); color: var(--gold); }
+.chip.out { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+del { color: var(--muted); }
+
+/* 배경 디자인 */
+.art-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 5px 14px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); }
+.seg button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.art-bar label { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.map-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.map-box { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #2b3038; }
+.map-box canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; max-width: 100%; }
+.districts { display: grid; gap: 8px; }
+.district { display: grid; grid-template-columns: 14px minmax(0,1fr); gap: 10px; align-items: start; font-size: 14px; }
+.district i { width: 14px; height: 14px; border-radius: 4px; margin-top: 5px; }
+.district b { display: block; }
+.district span { color: var(--muted); }
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.swatch { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; display: grid; }
+.swatch canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; max-width: 100%; }
+.swatch div { padding: 9px 12px 11px; font-size: 13px; display: grid; gap: 2px; }
+.swatch b { font-size: 14px; }
+.swatch span { color: var(--muted); }
+
+/* 직업 */
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.role { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 16px; display: grid; gap: 8px; align-content: start; }
+.role header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.role h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; }
+.role .tag { font-size: 12px; color: var(--muted); }
+.role dl { margin: 0; display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 5px 10px; font-size: 14px; }
+.role dt { color: var(--muted); font-size: 12.5px; padding-top: 2px; }
+.role dd { margin: 0; }
+.role.police { border-top: 3px solid var(--info); }
+.role.citizen { border-top: 3px solid var(--accent); }
+
+/* 리스폰 연출 데모 (게임 화면 안의 장면이라 항상 어두운 색) */
+.stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 16 / 9; max-width: 100%; background: #10141c; color: #eef2f8; user-select: none; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter .5s ease; }
+.stage.dead canvas { filter: grayscale(1) brightness(.5); }
+.stage .layer { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px; text-align: center; padding: 16px; }
+.stage .dead-msg b { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 5vw, 40px); display: block; }
+.stage .dead-msg span { color: #b9c3d2; font-size: 14px; }
+.btn { font: inherit; font-weight: 700; font-size: 15px; padding: 9px 26px; border-radius: 999px; border: 0; background: #3fb68b; color: #06140e; cursor: pointer; }
+.btn.ghost { background: rgba(255,255,255,.1); color: #eef2f8; font-weight: 500; font-size: 13px; padding: 6px 14px; }
+.reel { width: min(240px, 60%); height: 92px; border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(8,10,16,.78); display: grid; place-items: center; overflow: hidden; position: relative; }
+.reel::before { content: "직업 배정"; position: absolute; top: 6px; left: 0; right: 0; font-size: 11px; letter-spacing: .12em; color: #9aa6b8; }
+.reel-item { font-family: var(--display); font-size: 34px; display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.reel-item .ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: var(--body); font-size: 18px; font-weight: 700; }
+.reel-item.citizen .ico { background: #3fb68b; color: #06140e; }
+.reel-item.police .ico { background: #3c6fd8; color: #fff; }
+.reel-item.tick { animation: tick .09s ease-out; }
+@keyframes tick { from { transform: translateY(-22px); opacity: .3; } to { transform: none; opacity: 1; } }
+.reel.lock { animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+.strobe { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.stage.fx-police .strobe { animation: strobe .9s steps(1) 1; }
+@keyframes strobe { 0% { opacity: .55; background: radial-gradient(circle at 25% 50%, #ff2846 0, transparent 60%); } 16% { opacity: .55; background: radial-gradient(circle at 75% 50%, #2a6bff 0, transparent 60%); } 33% { opacity: .55; background: radial-gradient(circle at 25% 50%, #ff2846 0, transparent 60%); } 50% { opacity: .55; background: radial-gradient(circle at 75% 50%, #2a6bff 0, transparent 60%); } 66% { opacity: .55; background: radial-gradient(circle at 25% 50%, #ff2846 0, transparent 60%); } 83% { opacity: .55; background: radial-gradient(circle at 75% 50%, #2a6bff 0, transparent 60%); } 100% { opacity: 0; } }
+.burst { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid #3fb68b; opacity: 0; pointer-events: none; }
+.stage.fx-citizen .burst { animation: burst .8s ease-out 1; }
+@keyframes burst { from { transform: scale(.4); opacity: .9; } to { transform: scale(7); opacity: 0; } }
+.spawn { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; transform: scale(0); }
+.spawn.in { animation: spawnIn .5s cubic-bezier(.2,1.5,.4,1) forwards; }
+@keyframes spawnIn { from { transform: scale(0); } to { transform: scale(1); } }
+.spawn .ripple { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid #fff; opacity: 0; }
+.spawn.in .ripple { animation: ripple 1s ease-out .15s 2; }
+@keyframes ripple { from { transform: scale(1); opacity: .8; } to { transform: scale(2.4); opacity: 0; } }
+.spawn .badge { position: absolute; top: -12px; right: -10px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 2px solid #10141c; }
+.toast { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); background: rgba(8,10,16,.85); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 6px 16px; font-size: 14px; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+.stage-ctrl { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+.demo-note { font-size: 13px; color: var(--muted); }
+
+/* 수배도 */
+.wanted { display: grid; gap: 6px; }
+.wrow { display: grid; grid-template-columns: 110px minmax(0,1fr); gap: 12px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.st { font-size: 18px; letter-spacing: .08em; color: var(--gold); white-space: nowrap; }
+.st em { color: var(--line); font-style: normal; }
+.hud { display: flex; flex-wrap: wrap; gap: 12px; }
+.hud > div { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 10px 14px; display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.hud .st { font-size: 22px; }
+.st.blink { animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { opacity: .25; } }
+
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 74ch; }
+.phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.phase { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.phase h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.phase ul { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 3px; }
+footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .map-grid, .roles, .phases { grid-template-columns: minmax(0, 1fr); }
+  .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wrow { grid-template-columns: minmax(0,1fr); gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st.blink { animation: none; opacity: .5; }
+  .reel.lock, .stage.fx-police .strobe, .stage.fx-citizen .burst, .spawn.in .ripple { animation: none; }
+  .spawn.in { animation: none; transform: scale(1); }
+  .stage canvas { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Trendist · 신규 콘텐츠 기획 · 초안</div>
+    <h1>트렌드 시티 <span class="stars">★★★</span></h1>
+    <p class="lede">아레나를 구역이 있는 도시로 바꾸고, 리스폰할 때마다 시민이나 경찰 중 하나가 무작위로 정해진다. 시민이 다른 사람을 때리면 GTA처럼 수배가 붙고, 경찰에게 잡히면 3분 동안 감옥에 갇힌다. 승패는 지금처럼 유행도(키워드 점수)로 정한다.</p>
+    <div class="meta">
+      <span>버전 v0.7</span><span>최종 갱신 2026-12-07</span><span>상태: 단계 1 구현 중</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="목차">
+    <ul>
+      <li><a href="#principle">원칙</a></li>
+      <li><a href="#requirements">요구사항</a></li>
+      <li><a href="#decisions">결정사항</a></li>
+      <li><a href="#questions">미결정</a></li>
+      <li><a href="#map">맵·배경</a></li>
+      <li><a href="#roles">직업</a></li>
+      <li><a href="#respawn">리스폰 연출</a></li>
+      <li><a href="#wanted">수배·감옥</a></li>
+      <li><a href="#gta">GTA 참고</a></li>
+      <li><a href="#missions">미션</a></li>
+      <li><a href="#roadmap">단계</a></li>
+      <li><a href="#tech">기술 영향</a></li>
+      <li><a href="#risks">위험</a></li>
+    </ul>
+  </nav>
+
+  <section id="principle">
+    <h2>핵심 원칙<small>PRINCIPLE</small></h2>
+    <div class="callout">
+      <p><strong>도시와 직업은 키워드를 얻고, 빼앗고, 지키는 방법을 늘리는 장치다.</strong> 이기고 지는 기준은 지금처럼 유행도 비교(기획 4.3)이고, 직업은 점수를 직접 올리지 않는다.</p>
+      <p class="muted">직업은 고르지 않는다. 죽고 다시 시작할 때마다 추첨되므로 한 판 한 판이 다른 역할로 이어진다. 시민은 언제든 범죄를 선택할 수 있고, 그 대가가 수배와 감옥이다.</p>
+    </div>
+    <ul class="plain">
+      <li>보상은 새 화폐 없이 <b>키워드·EXP·칭호</b>로만 준다. 그래야 "트렌드가 곧 힘"이 유지된다.</li>
+      <li>GTA에서는 구조(수배 단계, 시야 밖 도주, Wasted·Busted, 사이드 미션, 하이스트)를 빌린다. 총기·차량 탈취 같은 표현은 가져오지 않는다.</li>
+      <li>수치는 모두 기본값이고 관리자 [설정]에서 바꾼다(기존 <code>SettingKeys</code> 방식). 감옥 3분은 확정값(D8)이다.</li>
+    </ul>
+  </section>
+
+  <section id="requirements">
+    <h2>요구사항<small>REQUIREMENTS</small></h2>
+    <p class="muted">요청한 내용을 받은 순서대로 적는다. 새 요구가 생기면 아래에 이어 붙인다. 초록 번호는 가장 최근 갱신에서 추가된 것이다.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>번호</th><th>날짜</th><th>요구</th><th>반영 위치</th></tr></thead>
+      <tbody>
+        <tr><td class="id">R1</td><td class="date">2026-12-07</td><td>맵을 도시처럼 다양화해 자유도를 높인다</td><td>맵·배경, 단계 3 맵 로테이션</td></tr>
+        <tr><td class="id">R2</td><td class="date">2026-12-07</td><td>경찰·의사·도둑 같은 직업(역할)을 둔다 <span class="muted">→ R9로 범위 조정</span></td><td>직업</td></tr>
+        <tr><td class="id">R3</td><td class="date">2026-12-07</td><td>미션을 부여해 콘텐츠를 늘린다</td><td>미션</td></tr>
+        <tr><td class="id">R4</td><td class="date">2026-12-07</td><td>GTA를 어느 정도 참고해 다시 검토한다</td><td>GTA 참고, 수배·감옥</td></tr>
+        <tr><td class="id">R5</td><td class="date">2026-12-07</td><td>이 문서에 요구사항과 결정사항을 계속 갱신한다</td><td>이 문서</td></tr>
+        <tr><td class="id">R6</td><td class="date">2026-12-07</td><td>구역에 맞는 배경을 디자인한다</td><td>맵·배경</td></tr>
+        <tr><td class="id">R7</td><td class="date">2026-12-07</td><td>죽은 뒤 리스폰하면 직업이 무작위로 정해진다</td><td>직업, 리스폰 연출</td></tr>
+        <tr><td class="id">R8</td><td class="date">2026-12-07</td><td>직업이 정해지는 모션을 리스폰할 때 보여 준다</td><td>리스폰 연출</td></tr>
+        <tr><td class="id">R9</td><td class="date">2026-12-07</td><td>직업은 시민과 경찰만 둔다</td><td>직업</td></tr>
+        <tr><td class="id">R10</td><td class="date">2026-12-07</td><td>경찰에게 잡히면 무조건 감옥행, 3분 동안 나갈 수 없다</td><td>수배·감옥</td></tr>
+        <tr><td class="id">R11</td><td class="date">2026-12-07</td><td>시민이 다른 시민이나 경찰을 때리면 GTA 수배 시스템처럼 작동한다</td><td>수배·감옥</td></tr>
+        <tr class="new"><td class="id">R12</td><td class="date">2026-12-07</td><td>대시 쿨타임이 짧으니 순찰 봇도 1.5초 붙어 있으면 체포로 한다</td><td>수배·감옥</td></tr>
+        <tr><td class="id">R13</td><td class="date">2026-12-07</td><td>Q1~Q8을 권장안대로 구현하고 로컬에서 띄운다</td><td>단계</td></tr>
+        <tr class="new"><td class="id">R14</td><td class="date">2026-12-07</td><td>봇도 시민·경찰 비율에 맞게 무작위로 정해진다</td><td>직업</td></tr>
+        <tr class="new"><td class="id">R20</td><td class="date">2026-12-07</td><td>배경을 반복 무늬가 아니라 도시 전체 하나의 디자인으로 그린다</td><td>맵·배경 (구현: <code>front/src/game/arena/cityMap.ts</code>)</td></tr>
+        <tr class="new"><td class="id">R19</td><td class="date">2026-12-07</td><td>정사각형 구역에 경계만 있는 대신 벽·통로를 만든다. 필요하면 맵을 넓혀도 된다</td><td>맵·배경, 결정 D24 (구현: 서버 <code>CityMap</code>)</td></tr>
+        <tr><td class="id">R18</td><td class="date">2026-12-07</td><td>배경은 단순 코드 타일 대신 구역에 맞는 새 이미지를 감각적으로 디자인해 바꾼다</td><td>맵·배경, 단계 C3 (구현: 구역별 무늬 타일·랜드마크·밤 조명, 미리보기 <code>artifacts/city-districts-preview.html</code>)</td></tr>
+        <tr class="new"><td class="id">R17</td><td class="date">2026-12-07</td><td>경찰은 튕기거나 밀려나는 싸움 판정이 없고 사용자들의 스킬로만 피해를 입는다</td><td>직업</td></tr>
+        <tr class="new"><td class="id">R16</td><td class="date">2026-12-07</td><td>GTA처럼 경찰도 죽을 수 있고, 죽으면 시민으로 다시 태어난다</td><td>직업</td></tr>
+        <tr class="new"><td class="id">R15</td><td class="date">2026-12-07</td><td>경찰 직업이 끝나는 기준을 두어 직업이 돌고 돌게 한다</td><td>직업</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="decisions">
+    <h2>결정사항<small>DECISIONS</small></h2>
+    <p class="muted"><span class="chip done">결정</span>은 확정, <span class="chip prop">제안</span>은 기획 쪽 권장안으로 확인을 기다리는 것, <span class="chip out">폐기</span>는 뒤의 결정으로 바뀐 것이다.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>번호</th><th>날짜</th><th>내용</th><th>상태</th></tr></thead>
+      <tbody>
+        <tr><td class="id">D1</td><td class="date">2026-12-07</td><td>기자 직업은 뺀다</td><td><span class="chip done">결정</span></td></tr>
+        <tr><td class="id">D2</td><td class="date">2026-12-07</td><td>승패는 유행도 비교로 유지하고 직업은 점수를 직접 바꾸지 않는다</td><td><span class="chip prop">제안</span></td></tr>
+        <tr><td class="id">D3</td><td class="date">2026-12-07</td><td>1단계 맵은 벽 없이 바닥 구역으로 만들고, 배치는 3×3 블록 격자에 맞춰 나중에 건물을 올릴 수 있게 둔다</td><td><span class="chip prop">제안</span></td></tr>
+        <tr><td class="id">D4</td><td class="date">2026-12-07</td><td>총기·차량 탈취 표현은 넣지 않는다</td><td><span class="chip prop">제안</span></td></tr>
+        <tr><td class="id">D5</td><td class="date">2026-12-07</td><td>사람이 적은 방을 위해 NPC 순찰 봇(경찰)을 1단계에 넣는다</td><td><span class="chip done">결정</span></td></tr>
+        <tr><td class="id">D6</td><td class="date">2026-12-07</td><td>직업은 시민·경찰 둘뿐이다. 도둑·의사는 뺀다(도둑의 역할은 수배된 시민이 맡는다)</td><td><span class="chip done">결정</span></td></tr>
+        <tr><td class="id">D7</td><td class="date">2026-12-07</td><td>직업은 고르지 않고 리스폰할 때마다 무작위로 정해지며, 정해지는 연출을 보여 준다</td><td><span class="chip done">결정</span></td></tr>
+        <tr><td class="id">D8</td><td class="date">2026-12-07</td><td>경찰에게 잡히면 수배 단계와 관계없이 감옥 3분, 그동안 나갈 수 없다</td><td><span class="chip done">결정</span></td></tr>
+        <tr><td class="id">D9</td><td class="date">2026-12-07</td><td>시민이 시민이나 경찰을 때리면 GTA식 수배도가 붙는다</td><td><span class="chip done">결정</span></td></tr>
+        <tr><td class="id">D10</td><td class="date">2026-12-07</td><td>수배 중에 죽으면 수배가 풀린다(GTA의 Wasted)</td><td><span class="chip prop">제안</span></td></tr>
+        <tr><td class="id">D11</td><td class="date">2026-12-07</td><td>시민은 병원에서, 경찰은 경찰서에서 다시 시작한다. 출소하면 경찰서 앞에서 시민으로 나온다</td><td><span class="chip prop">제안</span></td></tr>
+        <tr class="new"><td class="id">D24</td><td class="date">2026-12-07</td><td>구역마다 건물 벽과 통로를 둔다(집 9·빌딩 8·노점 16 등, 통로는 칸의 8% 이상, 큰 원은 벽에 조금 겹쳐 지나감). 시티가 켜진 동안 맵은 2.5배(설정). 건물은 이동과 경찰 시야를 막고 스킬은 막지 않는다. 구역 효과: 병원·주택가 회복, 은행가·시장 구슬 빈도, 방송국·번화가 시야 배수(D13을 대신한다).</td><td><span class="chip prop">제안</span></td></tr>
+        <tr class="new"><td class="id">D23</td><td class="date">2026-12-07</td><td>경찰(사람·봇·순찰 봇)이 끼는 몸싸움은 없다: 서로 통과하고 튕김·밀림·체력 피해·키워드 잃기가 없다. 경찰은 스킬로만 피해를 입고, "경찰을 때림" 수배는 공격 스킬 명중만 해당한다. 체포는 접촉 1.5초로만(D12·D17의 몸싸움 부분을 대신한다)</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D22</td><td class="date">2026-12-07</td><td>경찰(사람·봇)도 체력이 0이 되면 죽는다. 경찰로 죽으면 추첨 없이 시민으로 병원에서 시작하고 근무는 끝난 것으로 본다(재호출 대기 시작). 시민으로 죽으면 기존처럼 추첨</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D20</td><td class="date">2026-12-07</td><td>봇도 만들어질 때(리스폰 포함) 방 전체 경찰 비율에 맞춰 시민·경찰이 정해진다. 봇 경찰은 시야(기본 900px) 안 수배자를 쫓아 1.5초 접촉으로 체포하고 목격자 역할도 한다. 봇은 여전히 수배되지 않는다</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D21</td><td class="date">2026-12-07</td><td>경찰 근무 교대: 근무 5분(설정)이 지나면 그 자리에서 시민으로 바뀐다(체포 진행 중이면 끝날 때까지 미룸). 경찰 비율이 모자라면 1초마다 확인해 시민 1명을 경찰로 호출한다(최소 10초 간격, 수배·수감 아님, 10레벨 이상, 근무 끝난 지 5분 지남, 가장 오래 경찰을 안 한 사람 우선). 교대·호출 때도 직업 연출을 보여 준다</td><td><span class="chip done">결정</span></td></tr>
+        <tr><td class="id">D12</td><td class="date">2026-12-07</td><td>몸싸움 충돌도 "때림"이다. 시민을 때린 것은 경찰(사람·순찰 봇)이 화면 범위 안에서 봤을 때만 ★, 경찰을 때린 것은 즉시 ★</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D13</td><td class="date">2026-12-07</td><td>건물·벽(단계 3)은 1·2단계 지표를 보고 정한다. 구역은 3×3 격자에 맞춰 둔다</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D14</td><td class="date">2026-12-07</td><td>경찰 추첨 확률은 방의 경찰 비율이 목표(20%)에 가깝도록 조절한다. 첫 입장과 10레벨 미만은 항상 시민</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D15</td><td class="date">2026-12-07</td><td>체포되면 수배 중에 빼앗은 키워드는 원래 주인에게 돌려준다. 나머지는 그대로</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D16</td><td class="date">2026-12-07</td><td>방송국은 새 🔥 키워드를 구슬로만 떨어뜨리고 먹기 전에는 이름을 보여 주지 않는다</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D17</td><td class="date">2026-12-07</td><td>경찰은 수배 없는 사람과 부딪히면 튕기기만 하고 키워드를 빼앗지 않는다(경찰은 수배되지 않는다)</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D18</td><td class="date">2026-12-07</td><td>체포 판정: 수갑 스킬 명중, 또는 경찰이 수배자에게 1.5초 붙어 있기. 대시 쿨타임이 짧아 순찰 봇도 사람과 같은 1.5초</td><td><span class="chip done">결정</span></td></tr>
+        <tr class="new"><td class="id">D19</td><td class="date">2026-12-07</td><td>감옥 3분은 실제 시간으로 흐르고 새로고침·재접속으로 빠져나갈 수 없다</td><td><span class="chip done">결정</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="questions">
+    <h2>미결정 질문<small>OPEN</small></h2>
+    <p class="muted">지금은 없다. Q1~Q8은 2026-12-07에 권장안대로 확정되어 D12~D19로 옮겼다.</p>
+  </section>
+
+  <section id="map">
+    <h2>맵과 배경<small>MAP · ART v1</small></h2>
+    <p>3×3 블록 격자에 구역 8종을 놓고 사이를 도로로 잇는다. 경찰서와 뒷골목을 서로 반대편에 두어, 은행가에서 뒷골목으로 달아나는 수배자와 경찰서에서 출동하는 경찰이 맵 가운데에서 엇갈린다. 아래 그림은 브라우저에서 코드로 그린 배경 시안이다. 게임에서도 같은 방식(코드로 만든 질감 타일, 4.38)으로 그린다.</p>
+    <div class="art-bar">
+      <div class="seg" role="group" aria-label="시간대">
+        <button type="button" id="btn-day" aria-pressed="true">낮</button>
+        <button type="button" id="btn-night" aria-pressed="false">밤</button>
+      </div>
+      <label for="chk-label"><input type="checkbox" id="chk-label" checked> 구역 이름</label>
+    </div>
+    <div class="map-grid">
+      <div class="map-box"><canvas id="map" width="660" height="660" aria-label="트렌드 시티 배경 시안. 북서 주택가, 북 은행가, 북동 방송국, 서 경찰서, 가운데 광장, 동과 남 번화가, 남서 병원, 남동 뒷골목." role="img"></canvas></div>
+      <div class="districts">
+        <div class="district"><i style="background:var(--d-plaza)"></i><div><b>광장</b><span>기존 가운데 세이프존. 돌바닥과 분수. 충돌 없음, 1초에 2% 회복.</span></div></div>
+        <div class="district"><i style="background:var(--d-hosp)"></i><div><b>병원</b><span>시민이 다시 시작하는 곳. 흰 타일과 헬기장. 회복이 광장의 2배지만 충돌은 있다.</span></div></div>
+        <div class="district"><i style="background:var(--d-police)"></i><div><b>경찰서</b><span>경찰이 시작하는 곳. 순찰차 주차장과 감옥(철창). 출소 지점.</span></div></div>
+        <div class="district"><i style="background:var(--d-bank)"></i><div><b>은행가</b><span>대리석 바닥과 금고. ? 구슬 1.5배, 은행 털이 이벤트 장소.</span></div></div>
+        <div class="district"><i style="background:var(--d-cast)"></i><div><b>방송국</b><span>네온 격자와 송신탑. 새로 🔥가 된 키워드가 구슬로 떨어진다(D16).</span></div></div>
+        <div class="district"><i style="background:var(--d-mall)"></i><div><b>번화가</b><span>네온 간판 지붕들. 사람이 몰리는 길목이라 미션 마커와 돌발 이벤트가 자주 뜬다.</span></div></div>
+        <div class="district"><i style="background:var(--d-alley)"></i><div><b>뒷골목</b><span>젖은 아스팔트, 벽돌, 쓰레기통. 미니맵에 안 보이고 수배가 2배 빨리 풀린다. 구석에 변장 가게.</span></div></div>
+        <div class="district"><i style="background:var(--d-home)"></i><div><b>주택가</b><span>잔디와 지붕, 가로수. 배달 미션 도착지.</span></div></div>
+        <p class="muted" style="font-size:13px">그림은 배치 관계를 보여 주고 크기 비율은 실제와 다르다. 실제 구역은 인원에 따라 늘고 주는 활동 영역에 비례해 커지고, 광장은 지금처럼 한 변의 9%다.</p>
+      </div>
+    </div>
+    <h3>구역별 바닥 타일</h3>
+    <div class="swatches" id="swatches"></div>
+    <h3>배경 규칙</h3>
+    <ul class="plain">
+      <li>바닥은 구역마다 다른 질감 타일이고 경계는 보도(회색 띠)로 나눈다. 원과 구슬이 잘 보이도록 채도는 낮게, 표시물(세이프존 테두리, 미션 마커)은 밝게 둔다.</li>
+      <li><b>밤</b>: 기존 조명(현실 시간)을 그대로 쓰고, 가로등·네온 간판·병원 십자·경광등만 빛나게 한다. 밤에는 뒷골목 은신이 강해진다. <span class="chip p2">단계 2</span></li>
+      <li><b>날씨</b>: 기존 날씨(4.38)를 얹는다. 비가 오면 뒷골목 물웅덩이가 반짝인다.</li>
+      <li><b>맵 로테이션</b>: 같은 3×3 구조에 테마만 바꾼 도시(네온 시티, 사막 마을, 겨울 도시, 항구 도시). <span class="chip p3">단계 3</span></li>
+    </ul>
+  </section>
+
+  <section id="roles">
+    <h2>직업<small>ROLES ×2</small></h2>
+    <p class="muted">리스폰할 때마다 무작위로 정해지고 다음에 죽을 때까지 유지된다(D7). 경찰 비율이 목표보다 낮으면 경찰이 뽑힐 확률을 올린다(D14).</p>
+    <div class="roles">
+      <article class="role citizen">
+        <header><h3>시민</h3><span class="tag">약 80% · 병원에서 시작</span></header>
+        <dl>
+          <dt>플레이</dt><dd>지금 게임 그대로. 키워드를 찾아 `+`하고 구슬을 먹는다</dd>
+          <dt>범죄</dt><dd>다른 시민이나 경찰을 때리면 수배가 붙는다(D9). 범죄를 할지는 스스로 고른다</dd>
+          <dt>미션</dt><dd>배달, 상점 털기(범죄), 은행 털이(범죄)</dd>
+          <dt>위험</dt><dd>수배 중 경찰에게 잡히면 감옥 3분</dd>
+        </dl>
+      </article>
+      <article class="role police">
+        <header><h3>경찰</h3><span class="tag">약 20% · 경찰서에서 시작</span></header>
+        <dl>
+          <dt>패시브</dt><dd>미니맵에 수배자가 보인다(★1부터)</dd>
+          <dt>스킬</dt><dd><b>수갑</b>: 수배자에게 맞히면 즉시 체포(D18)</dd>
+          <dt>보상</dt><dd>체포 1건에 EXP + 현상금(수배 ★ 수만큼 🔥 키워드)</dd>
+          <dt>미션</dt><dd>순찰(수배자가 없을 때 마커 순회), 수배 봇 추적</dd>
+          <dt>제약</dt><dd>수배 없는 사람과 부딪히면 튕기기만 한다(D17)</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section id="respawn">
+    <h2>리스폰 직업 배정 연출<small>RESPAWN</small></h2>
+    <p>[리스폰]을 누르면 흑백 화면이 풀리면서 직업 릴이 돌고, 점점 느려지다 멈춘다. 경찰이면 경광등이 번쩍이고 경찰서에서, 시민이면 초록 고리가 퍼지고 병원에서 원이 나타난다. 아래에서 직접 눌러 볼 수 있다.</p>
+    <div class="stage dead" id="stage">
+      <canvas id="stage-bg" width="640" height="360"></canvas>
+      <div class="strobe"></div>
+      <div class="burst"></div>
+      <div class="layer" id="stage-layer">
+        <div class="dead-msg"><b>패배</b><span>Bot에게 졌어요</span></div>
+        <button type="button" class="btn" id="btn-respawn">리스폰</button>
+      </div>
+      <div class="stage-ctrl" hidden id="stage-ctrl"><button type="button" class="btn ghost" id="btn-again">다시 보기</button></div>
+    </div>
+    <p class="demo-note">데모는 경찰이 뽑힐 확률을 30%로 두었다. 모션 줄이기 설정이면 릴을 돌리지 않고 결과만 보여 준다.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>시각</th><th>화면</th></tr></thead>
+      <tbody>
+        <tr><td class="t">0.0초</td><td>[리스폰] 누름. 흑백이 0.5초에 걸쳐 풀린다. 서버는 이 순간 직업을 정해 결과를 보낸다(화면은 결과를 알고 연출만 한다)</td></tr>
+        <tr><td class="t">0.2초</td><td>직업 릴이 시민·경찰을 번갈아 보여 주며 돈다. 간격이 60ms에서 260ms까지 점점 길어진다</td></tr>
+        <tr><td class="t">약 1.5초</td><td>멈춤. 카드가 튀어나온다. 경찰: 빨강·파랑 경광등 3번 + 짧은 사이렌. 시민: 초록 고리가 퍼진다</td></tr>
+        <tr><td class="t">약 1.9초</td><td>원이 시작 지점(시민 병원, 경찰 경찰서)에 튀어나오며 물결. 원에 직업 배지가 붙는다</td></tr>
+        <tr><td class="t">약 2.4초</td><td>조작 가능. 안내 문구 3초("경찰이 되었어요. 수배자를 잡으면 현상금!"). 연출 동안은 리스폰 보호로 충돌하지 않는다</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="wanted">
+    <h2>수배와 감옥<small>WANTED · BUSTED</small></h2>
+    <p>GTA처럼 별이 오를수록 쫓아오는 쪽이 세지고, 경찰 시야에서 벗어나면 별이 깜빡이다 사라진다. 잡히면 별 수와 관계없이 감옥 3분이다.</p>
+    <h3>수배가 붙는 행동</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>행동(시민이 할 때)</th><th>수배</th><th>조건</th></tr></thead>
+      <tbody>
+        <tr><td>시민 때리기: 부딪혀 키워드를 빼앗음, 공격 스킬 명중</td><td class="t">★+1</td><td>경찰(사람·순찰 봇)의 화면 범위 안에서 했을 때(D12)</td></tr>
+        <tr><td>경찰 때리기</td><td class="t">★+1, 최소 ★2</td><td>목격 없이 즉시</td></tr>
+        <tr><td>시민 처치</td><td class="t">★+1, 최소 ★2</td><td>경찰 화면 범위 안</td></tr>
+        <tr><td>경찰 처치</td><td class="t">★+2, 최소 ★3</td><td>목격 없이 즉시</td></tr>
+        <tr><td>은행 금고에 손대기(단계 2)</td><td class="t">최소 ★2</td><td>즉시</td></tr>
+        <tr><td>수배 중 추가 폭행</td><td class="t">위 규칙대로 더함</td><td>이미 수배 중이면 목격 없이도 더한다</td></tr>
+      </tbody>
+    </table></div>
+    <h3>단계</h3>
+    <div class="wanted">
+      <div class="wrow"><div class="st">★<em>★★★★</em></div><div>경찰 플레이어의 미니맵에만 보인다.</div></div>
+      <div class="wrow"><div class="st">★★<em>★★★</em></div><div>머리 위에 ★가 뜨고 모든 경찰에게 위치가 깜빡인다.</div></div>
+      <div class="wrow"><div class="st">★★★<em>★★</em></div><div>순찰 봇 2대가 출동한다.</div></div>
+      <div class="wrow"><div class="st">★★★★<em>★</em></div><div>모든 사람의 미니맵에 공개되고 현상금이 붙는다. 변장 가게를 쓸 수 없다.</div></div>
+      <div class="wrow"><div class="st">★★★★★</div><div>순찰 봇 4대. 숨어도 풀리는 데 오래 걸린다.</div></div>
+    </div>
+    <h3>풀리는 방법</h3>
+    <div class="hud">
+      <div><span class="st">★★★<em>★★</em></span>쫓기는 중: 별 고정</div>
+      <div><span class="st blink">★★★<em>★★</em></span>시야 밖: 별 깜빡임</div>
+    </div>
+    <ul class="plain">
+      <li><b>숨기(GTA V 방식)</b>: 모든 경찰(사람·순찰 봇)의 화면 범위 밖으로 나가면 별이 깜빡이기 시작한다. ★ 수 × 10초 동안 다시 들키지 않으면 전부 사라진다. 들키면 다시 고정되고 시간은 처음부터다. 뒷골목에서는 절반 시간.</li>
+      <li><b>변장 가게</b>: 뒷골목 구석. 키워드 1개를 내면 ★3 이하가 바로 풀린다.</li>
+      <li><b>죽기</b>: 수배 중에 죽으면 수배가 풀리고 병원에서 다시 시작하며 직업을 다시 뽑는다(D10).</li>
+    </ul>
+    <h3>체포와 감옥</h3>
+    <ul class="plain">
+      <li><b>체포</b>: 경찰의 수갑 명중, 또는 경찰이 수배자에게 1.5초 붙어 있기. 순찰 봇도 1.5초(D18).</li>
+      <li><b>감옥 3분(D8)</b>: 별 수와 관계없이 3분이고 중간에 나갈 방법이 없다. 경찰서의 감옥 칸 안에서만 움직이고, 충돌하지 않으며, 채팅은 된다. 화면 위에 남은 시간을 보여 준다. 재접속해도 남은 시간이 있으면 감옥으로 돌아간다(D19).</li>
+      <li><b>출소</b>: 경찰서 앞에서 시민으로 나온다. 수배는 0. 직업은 다시 뽑지 않는다(추첨은 죽었을 때만).</li>
+      <li><b>키워드</b>: 수배 중에 빼앗은 키워드는 원래 주인에게 돌아간다(D15). 경찰은 EXP와 현상금을 받는다.</li>
+    </ul>
+  </section>
+
+  <section id="gta">
+    <h2>GTA 참고 대응표<small>REFERENCE</small></h2>
+    <div class="tbl"><table>
+      <thead><tr><th>GTA 요소</th><th>트렌드 시티 적용</th><th>단계</th></tr></thead>
+      <tbody>
+        <tr><td>폭행하면 수배, 경찰 폭행은 즉시 수배</td><td>시민 폭행은 경찰 목격 시 ★, 경찰 폭행은 즉시 ★</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>수배 레벨 ★1~5</td><td>단계가 오를수록 공개 범위와 순찰 봇이 늘어난다</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>시야 밖에서 별 깜빡임 → 해제(GTA V)</td><td>경찰 화면 밖에서 ★ × 10초 버티면 해제</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>Pay 'n' Spray</td><td>뒷골목 변장 가게(키워드 1개, ★3 이하)</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>Wasted → 병원</td><td>병원에서 다시 시작, 수배 해제, 직업 추첨</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>Busted → 경찰서</td><td>감옥 3분 고정, 경찰서 앞에서 출소</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>NPC 경찰 출동</td><td>순찰 봇. 사람이 적어도 추격이 성립한다</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>구역마다 다른 분위기</td><td>구역별 바닥 타일·규칙·밤 조명</td><td><span class="chip p1">1</span></td></tr>
+        <tr><td>직업 사이드 미션(자경단, 택시)</td><td>경찰 수배 봇 추적, 시민 배달</td><td><span class="chip p2">2</span></td></tr>
+        <tr><td>미션 시작 마커</td><td>맵 위 노란 원에 들어가면 시작</td><td><span class="chip p2">2</span></td></tr>
+        <tr><td>하이스트</td><td>은행 털이: 시민 누구나 참여, 손대는 순간 ★2</td><td><span class="chip p2">2</span></td></tr>
+        <tr><td>목격자 신고</td><td>폭행을 본 시민이 신고하면 경찰이 없어도 ★1</td><td><span class="chip p2">2</span></td></tr>
+        <tr><td>탈것</td><td>킥보드·오토바이 아이템(잠시 속도 증가, 부딪히면 내림)</td><td><span class="chip p3">3</span></td></tr>
+        <tr><td>총기·차량 탈취</td><td>가져오지 않는다(D4)</td><td><span class="chip out">제외</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="missions">
+    <h2>미션<small>MISSIONS</small></h2>
+    <h3>직업 사이드 미션 <span class="chip p2">단계 2</span></h3>
+    <p>맵의 노란 마커에 들어가면 시작한다. 연속으로 성공할수록 단계가 오르고 보상이 커지며, 한 번 실패하면 끝난다.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>직업</th><th>미션</th><th>진행</th><th>보상</th></tr></thead>
+      <tbody>
+        <tr><td>시민</td><td>배달</td><td>번화가 마커에서 받아 주택가 마커까지 제한 시간 안에 이동. 키워드를 잃으면 실패</td><td>EXP, 단계마다 🔥 키워드</td></tr>
+        <tr><td>시민</td><td>상점 털기(범죄)</td><td>상점 마커에 5초 머물면 성공, 즉시 ★+1</td><td>🔥 키워드 1~2개</td></tr>
+        <tr><td>경찰</td><td>순찰</td><td>수배자가 없을 때 마커 3곳을 순서대로 돈다</td><td>EXP</td></tr>
+        <tr><td>경찰</td><td>수배 봇 추적</td><td>수배 NPC 봇이 뜨고 제한 시간 안에 체포</td><td>EXP, 현상금</td></tr>
+      </tbody>
+    </table></div>
+    <h3>일일 미션 <span class="chip p2">단계 2</span></h3>
+    <p>매일 3개(5.2 보류안 "일일 미션"). 직업이 매번 바뀌므로 직업과 관계없는 것과 직업별 것을 섞는다. 예: "구슬 10개", "경찰로 체포 1번", "수배 ★3에서 도망치기".</p>
+    <h3>공개 이벤트 <span class="chip p2">단계 2</span></h3>
+    <ul class="plain">
+      <li><b>은행 털이(매시 30분, 10분)</b>: 보스(매시 정각)와 겹치지 않는다. 금고 근처에 머물수록 그 시간의 🔥 키워드를 쌓지만 손대는 순간 ★2. 경찰은 금고를 지키고 체포해서 보상을 받는다.</li>
+      <li><b>돌발 이벤트</b>: NPC 소매치기가 나타나 시민의 키워드를 노리는 식의 짧은 사건. 누구나 막을 수 있다.</li>
+    </ul>
+  </section>
+
+  <section id="roadmap">
+    <h2>단계별 범위<small>ROADMAP</small></h2>
+    <div class="phases">
+      <div class="phase"><h3>단계 1 <span class="chip p1">MVP</span></h3>
+        <ul><li>바닥 구역 8종과 구역 배경</li><li>시민·경찰, 리스폰 추첨과 연출</li><li>수배 ★1~5(폭행 판정, 시야 밖 해제)</li><li>수갑·체포·감옥 3분</li><li>순찰 봇, 변장 가게</li><li>관리자 스위치 <code>roles_enabled</code>(기본 꺼짐)</li></ul>
+      </div>
+      <div class="phase"><h3>단계 2 <span class="chip p2">미션</span></h3>
+        <ul><li>미션 마커와 사이드 미션</li><li>일일 미션</li><li>은행 털이·돌발 이벤트</li><li>목격 신고</li><li>밤 보정</li><li>직업 칭호</li></ul>
+      </div>
+      <div class="phase"><h3>단계 3 <span class="chip p3">도시 확장</span></h3>
+        <ul><li>건물·벽과 골목 추격</li><li>맵 테마 로테이션</li><li>탈것 아이템</li></ul>
+      </div>
+    </div>
+    <p class="muted">성공 지표: 평균 체류 시간, 다음 날 재방문율, 수배 발생률과 체포율, 경찰로 뽑힌 판의 이탈률, 10레벨 전후 이탈률.</p>
+  </section>
+
+  <section id="tech">
+    <h2>기술 영향<small>IMPACT</small></h2>
+    <div class="tbl"><table>
+      <thead><tr><th>영역</th><th>변경</th></tr></thead>
+      <tbody>
+        <tr><td>게임 서버</td><td><code>Room</code>에 직업·수배도·감옥 상태 추가. 리스폰 때 직업 추첨, 폭행 판정은 기존 공격 성공(<code>steal_count</code>)·스킬 히트 지점에 연결, 경찰 시야 판정, 구역 판정은 세이프존 로직 재사용. 별도 클래스로 분리</td></tr>
+        <tr><td>봇</td><td>지금 봇은 스킬을 쓰지 않는다. 순찰 봇(추적·체포)과 미션 NPC 행동이 새로 필요하다</td></tr>
+        <tr><td>프로토콜</td><td>스냅샷에 직업 1비트와 수배도 3비트, 리스폰 응답에 직업, 감옥 남은 시간</td></tr>
+        <tr><td>DB</td><td>직업은 죽을 때마다 바뀌므로 방 메모리에만 둔다. 감옥 남은 시간은 재접속을 넘어야 해서 계정에 저장(D19) → Flyway 마이그레이션, 운영 배포 전 백업 필수</td></tr>
+        <tr><td>설정</td><td><code>SettingKeys</code>에 "직업·수배" 그룹(경찰 목표 비율, 수배 해제 시간, 순찰 봇 수, 감옥 시간). 게임 밸런스라 고위험 영역</td></tr>
+        <tr><td>프론트</td><td>구역 바닥 타일(<code>game/theme/</code> 확장), 리스폰 직업 연출, 머리 위 ★와 깜빡임, 감옥 HUD, 미니맵 구역 레이어</td></tr>
+        <tr><td>문서·가이드</td><td>기획 4.46 이후 신설, 4.31(죽음과 리스폰) 수정, <code>/guide/</code>에 직업·수배 글 추가</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="risks">
+    <h2>위험<small>RISKS</small></h2>
+    <ul class="plain">
+      <li><b>몸싸움이 곧 폭행</b>: 이 게임은 부딪히는 것이 기본이라 폭행 범위(D12)를 넓게 잡으면 모두가 수배자가 된다. 시민 대상은 목격 조건으로 묶는 이유다.</li>
+      <li><b>원하지 않는 경찰</b>: 직업을 고를 수 없어서 경찰이 싫은 사람이 있을 수 있다. 경찰 보상을 확실히 하고, 수배자가 없을 때 할 일(순찰)을 준다. 경찰로 뽑힌 판의 이탈률을 지켜본다.</li>
+      <li><b>감옥 3분의 체감</b>: 이 게임의 한 판이 짧아서 3분은 길게 느껴질 수 있다. 감옥 안에서 채팅과 관전은 되게 한다.</li>
+      <li><b>인원</b>: 동접이 적으면 경찰이 0명인 방이 생긴다. 순찰 봇(D5)으로 메우되 사람 경찰보다 약하게 둔다.</li>
+      <li><b>서버 부하</b>: <code>Room</code>이 이미 크다(약 2,600줄). 경찰 시야 판정은 매 틱이 아니라 0.5초마다 한다.</li>
+    </ul>
+  </section>
+
+  <footer>
+    갱신 방법: 요구사항은 R 번호, 결정은 D 번호, 미결정은 Q 번호로 이어 붙이고 상단의 버전과 최종 갱신일을 올린다. 미결정이 결정되면 Q 행을 지우고 D 행으로 옮긴다.
+  </footer>
+</div>
+
+<script>
+(function () {
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var NEON = ['#ff4fa3', '#4fd1ff', '#ffd24f', '#7cff6b'];
+
+  // 구역별 바닥. glows에는 밤에 덧그릴 빛을 넣는다.
+  var D = {
+    plaza: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#9ea4ae'; c.fillRect(x, y, w, h);
+      for (var gx = 0; gx < w; gx += 16) for (var gy = 0; gy < h; gy += 16) { c.fillStyle = 'hsl(220,8%,' + (66 + r() * 9) + '%)'; c.fillRect(x + gx + 1, y + gy + 1, 14, 14); }
+      var cx = x + w / 2, cy = y + h / 2, R = Math.min(w, h) * .2;
+      c.fillStyle = '#7d8796'; c.beginPath(); c.arc(cx, cy, R + 6, 0, 7); c.fill();
+      c.fillStyle = '#5aa0e6'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; for (var k = 1; k < 4; k++) { c.beginPath(); c.arc(cx, cy, R * k / 4, 0, 7); c.stroke(); }
+      c.fillStyle = 'rgba(79,140,255,.16)'; c.fillRect(x, y, w, h);
+      var safe = function () { c.strokeStyle = '#4f8cff'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); };
+      safe(); g.push(function () { c.shadowColor = '#4f8cff'; c.shadowBlur = 10; safe(); c.shadowBlur = 0; });
+    },
+    hospital: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#e6ebef'; c.fillRect(x, y, w, h);
+      c.strokeStyle = '#cfd7de'; c.lineWidth = 1;
+      for (var gx = 0; gx <= w; gx += 12) { c.beginPath(); c.moveTo(x + gx + .5, y); c.lineTo(x + gx + .5, y + h); c.stroke(); }
+      for (var gy = 0; gy <= h; gy += 12) { c.beginPath(); c.moveTo(x, y + gy + .5); c.lineTo(x + w, y + gy + .5); c.stroke(); }
+      var cx = x + w * .55, cy = y + h * .45, R = Math.min(w, h) * .26;
+      c.fillStyle = '#c8d2da'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke();
+      var cross = function () { c.fillStyle = '#e0485f'; c.fillRect(cx - R * .17, cy - R * .6, R * .34, R * 1.2); c.fillRect(cx - R * .6, cy - R * .17, R * 1.2, R * .34); };
+      cross(); g.push(function () { c.shadowColor = '#ff3b55'; c.shadowBlur = 14; cross(); c.shadowBlur = 0; });
+      c.save(); c.beginPath(); c.rect(x + 8, y + h - 34, w * .42, 26); c.clip();
+      c.fillStyle = '#2b2f36'; c.fillRect(x + 8, y + h - 34, w * .42, 26); c.fillStyle = '#ffcf4a';
+      for (var s = -30; s < w; s += 12) { c.beginPath(); c.moveTo(x + 8 + s, y + h - 8); c.lineTo(x + 14 + s, y + h - 8); c.lineTo(x + 32 + s, y + h - 34); c.lineTo(x + 26 + s, y + h - 34); c.fill(); }
+      c.restore();
+    },
+    police: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#5d6b7e'; c.fillRect(x, y, w, h);
+      for (var i = 0; i < w * h / 60; i++) { c.fillStyle = 'rgba(255,255,255,' + (r() * .06) + ')'; c.fillRect(x + r() * w, y + r() * h, 2, 2); }
+      c.fillStyle = 'rgba(255,255,255,.75)';
+      for (var px = 6; px < w - 10; px += 22) c.fillRect(x + px, y + 6, 2, 34);
+      for (var p2 = 6; p2 < w - 28; p2 += 22) if (r() > .35) {
+        var cx = x + p2 + 5, cy = y + 9;
+        c.fillStyle = '#f2f4f7'; c.fillRect(cx, cy, 13, 28); c.fillStyle = '#1b2230'; c.fillRect(cx, cy + 9, 13, 10);
+        (function (cx, cy) { var lb = function () { c.fillStyle = '#ff2846'; c.fillRect(cx + 1, cy + 12, 5, 3); c.fillStyle = '#2a6bff'; c.fillRect(cx + 7, cy + 12, 5, 3); }; lb(); g.push(function () { c.shadowColor = '#ff2846'; c.shadowBlur = 10; lb(); c.shadowBlur = 0; }); })(cx, cy);
+      }
+      var jx = x + w * .5, jy = y + h * .52, jw = w * .46, jh = h * .4;
+      c.fillStyle = '#20242c'; c.fillRect(jx, jy, jw, jh);
+      c.strokeStyle = '#9aa3b2'; c.lineWidth = 2; c.strokeRect(jx + 1, jy + 1, jw - 2, jh - 2);
+      for (var b = jx + 8; b < jx + jw - 4; b += 8) { c.beginPath(); c.moveTo(b, jy + 2); c.lineTo(b, jy + jh - 2); c.stroke(); }
+      c.fillStyle = '#3c6fd8'; c.beginPath(); var sx = x + w * .22, sy = y + h * .68, sr = 16;
+      for (var k = 0; k < 10; k++) { var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? sr * .45 : sr; c.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } c.fill();
+    },
+    bank: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#e9dfc6'; c.fillRect(x, y, w, h);
+      c.lineWidth = 1;
+      for (var i = 0; i < 16; i++) { c.strokeStyle = 'rgba(150,118,60,' + (.15 + r() * .25) + ')'; c.beginPath(); var sx = x + r() * w, sy = y + r() * h; c.moveTo(sx, sy); c.bezierCurveTo(sx + (r() - .5) * 90, sy + (r() - .5) * 90, sx + (r() - .5) * 90, sy + (r() - .5) * 90, sx + (r() - .5) * 140, sy + (r() - .5) * 140); c.stroke(); }
+      c.fillStyle = '#f6efdc'; c.strokeStyle = '#b89a55'; c.lineWidth = 1.5;
+      for (var px = 14; px < w - 6; px += 24) { c.beginPath(); c.arc(x + px, y + 16, 7, 0, 7); c.fill(); c.stroke(); }
+      var cx = x + w * .5, cy = y + h * .58, R = Math.min(w, h) * .2;
+      c.fillStyle = '#a4adb7'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+      c.strokeStyle = '#6b737c'; c.lineWidth = 4; c.stroke();
+      c.lineWidth = 3; for (var k = 0; k < 6; k++) { var a = k * Math.PI / 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R * .75, cy + Math.sin(a) * R * .75); c.stroke(); }
+      var gold = function () { c.fillStyle = '#ffcf4a'; c.beginPath(); c.arc(cx, cy, R * .22, 0, 7); c.fill(); };
+      gold(); g.push(function () { c.shadowColor = '#ffcf4a'; c.shadowBlur = 12; gold(); c.shadowBlur = 0; });
+    },
+    cast: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#1d1530'; c.fillRect(x, y, w, h);
+      var grid = function (a) { c.strokeStyle = 'rgba(180,120,255,' + a + ')'; c.lineWidth = 1; for (var gx = 10; gx < w; gx += 20) { c.beginPath(); c.moveTo(x + gx, y); c.lineTo(x + gx, y + h); c.stroke(); } for (var gy = 10; gy < h; gy += 20) { c.beginPath(); c.moveTo(x, y + gy); c.lineTo(x + w, y + gy); c.stroke(); } };
+      grid(.3);
+      var cx = x + w * .5, cy = y + h * .5;
+      c.strokeStyle = 'rgba(210,160,255,.45)'; c.lineWidth = 1.5;
+      for (var R = 12; R < Math.min(w, h) * .45; R += 14) { c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); }
+      var tower = function () { c.fillStyle = '#ff5fd2'; c.beginPath(); c.arc(cx, cy, 7, 0, 7); c.fill(); };
+      tower();
+      for (var i = 0; i < 3; i++) { var dx = x + 18 + r() * (w - 36), dy = y + 18 + r() * (h - 36); if (Math.hypot(dx - cx, dy - cy) < 40) continue; c.fillStyle = '#cfd3e0'; c.beginPath(); c.arc(dx, dy, 9, 0, 7); c.fill(); c.strokeStyle = '#7d6aa8'; c.lineWidth = 2; c.beginPath(); c.arc(dx, dy, 5, 0, 7); c.stroke(); }
+      g.push(function () { c.shadowColor = '#b478ff'; c.shadowBlur = 6; grid(.55); c.shadowColor = '#ff5fd2'; c.shadowBlur = 16; tower(); c.shadowBlur = 0; });
+    },
+    mall: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#2d2a35'; c.fillRect(x, y, w, h);
+      var bw = 44, bh = 38, gap = 10;
+      for (var bx = 6; bx + 20 < w; bx += bw + gap) for (var by = 6; by + 20 < h; by += bh + gap) {
+        var ww = Math.min(bw - r() * 10, w - bx - 6), hh = Math.min(bh - r() * 8, h - by - 6);
+        var rx = x + bx, ry = y + by, col = NEON[Math.floor(r() * NEON.length)];
+        c.fillStyle = 'hsl(260,10%,' + (20 + r() * 10) + '%)'; c.fillRect(rx, ry, ww, hh);
+        c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(rx + ww * .6, ry + 5, 7, 7);
+        (function (rx, ry, ww, hh, col) { var nb = function () { c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(rx + 1, ry + 1, ww - 2, hh - 2); }; c.globalAlpha = .55; nb(); c.globalAlpha = 1; g.push(function () { c.shadowColor = col; c.shadowBlur = 12; nb(); c.shadowBlur = 0; }); })(rx, ry, ww, hh, col);
+      }
+    },
+    alley: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#1f232a'; c.fillRect(x, y, w, h);
+      for (var i = 0; i < w * h / 40; i++) { c.fillStyle = 'rgba(255,255,255,' + (r() * .04) + ')'; c.fillRect(x + r() * w, y + r() * h, 2, 2); }
+      for (var p = 0; p < 3; p++) { var px = x + r() * (w - 60), py = y + r() * (h - 40); for (var row = 0; row < 6; row++) for (var col = 0; col < 6; col++) { c.fillStyle = 'hsl(10,' + (30 + r() * 15) + '%,' + (22 + r() * 8) + '%)'; c.fillRect(px + col * 10 + (row % 2 ? 5 : 0), py + row * 6, 9, 5); } }
+      var puddles = [];
+      for (var q = 0; q < 4; q++) puddles.push([x + 20 + r() * (w - 40), y + 20 + r() * (h - 40), 12 + r() * 16, 6 + r() * 7]);
+      var drawP = function (a) { puddles.forEach(function (d) { c.fillStyle = 'rgba(90,120,160,' + a * .25 + ')'; c.strokeStyle = 'rgba(160,190,230,' + a * .4 + ')'; c.lineWidth = 1; c.beginPath(); c.ellipse(d[0], d[1], d[2], d[3], 0, 0, 7); c.fill(); c.stroke(); }); };
+      drawP(1);
+      for (var t = 0; t < 4; t++) { var tx = x + 8 + r() * (w - 30), ty = y + 8 + r() * (h - 24); c.fillStyle = '#2f6b3a'; c.fillRect(tx, ty, 18, 11); c.fillStyle = '#244f2c'; c.fillRect(tx, ty, 18, 3); }
+      c.lineWidth = 4; c.lineCap = 'round';
+      for (var s = 0; s < 3; s++) { c.strokeStyle = ['rgba(124,255,107,.3)', 'rgba(255,79,163,.3)', 'rgba(79,209,255,.3)'][s]; c.beginPath(); var ax = x + r() * w, ay = y + r() * h; c.arc(ax, ay, 8 + r() * 10, r() * 3, r() * 3 + 3); c.stroke(); }
+      c.lineCap = 'butt';
+      var shop = function () { var sx = x + w - 54, sy = y + h - 42; c.fillStyle = '#121419'; c.fillRect(sx, sy, 46, 34); c.strokeStyle = '#ffcf4a'; c.lineWidth = 1.5; c.strokeRect(sx + .75, sy + .75, 44.5, 32.5); c.fillStyle = '#ffcf4a'; c.beginPath(); c.arc(sx + 23, sy + 17, 6, 0, 7); c.fill(); };
+      shop(); g.push(function () { drawP(1.6); c.shadowColor = '#ffcf4a'; c.shadowBlur = 10; shop(); c.shadowBlur = 0; });
+    },
+    home: function (c, x, y, w, h, r, g) {
+      c.fillStyle = '#5c9a4c'; c.fillRect(x, y, w, h);
+      for (var i = 0; i < w * h / 30; i++) { c.fillStyle = r() > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'; c.fillRect(x + r() * w, y + r() * h, 2, 2); }
+      c.fillStyle = '#cfc8b8'; c.fillRect(x + w / 2 - 4, y, 8, h); c.fillRect(x, y + h / 2 - 4, w, 8);
+      var roofs = ['#b5543c', '#3f6e9e', '#7a5a3c', '#9c3f5a', '#5a6b7a'];
+      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (q) {
+        var qx = x + q[0] * (w / 2 + 4) + 8, qy = y + q[1] * (h / 2 + 4) + 8, qw = w / 2 - 20, qh = h / 2 - 20;
+        for (var k = 0; k < 2; k++) {
+          var hw = qw * .42, hh = qh * .5, hx = qx + k * (qw * .55), hy = qy + (k ? qh * .42 : 2), col = roofs[Math.floor(r() * roofs.length)];
+          c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(hx + 3, hy + 3, hw, hh);
+          c.fillStyle = col; c.fillRect(hx, hy, hw, hh);
+          c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(hx, hy, hw, hh / 2);
+          c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(hx, hy + hh / 2); c.lineTo(hx + hw, hy + hh / 2); c.stroke();
+        }
+        var tx = qx + qw * .8, ty = qy + qh * .15;
+        c.fillStyle = '#3a7232'; c.beginPath(); c.arc(tx, ty, 8, 0, 7); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.15)'; c.beginPath(); c.arc(tx - 2, ty - 2, 3, 0, 7); c.fill();
+      });
+      g.push(function () { c.fillStyle = 'rgba(255,214,140,.5)'; [[.25, .25], [.75, .25], [.25, .75], [.75, .75]].forEach(function (p) { c.shadowColor = '#ffd68c'; c.shadowBlur = 8; c.fillRect(x + w * p[0] - 2, y + h * p[1] - 2, 4, 4); }); c.shadowBlur = 0; });
+    }
+  };
+
+  var LAYOUT = [['home', '주택가'], ['bank', '은행가'], ['cast', '방송국'], ['police', '경찰서'], ['plaza', '광장'], ['mall', '번화가'], ['hospital', '병원'], ['mall', '번화가'], ['alley', '뒷골목']];
+  var SWATCH_INFO = {
+    plaza: ['광장', '돌바닥, 분수, 파란 세이프존 테두리'], hospital: ['병원', '흰 타일, 헬기장 십자, 구급차 구역'],
+    police: ['경찰서', '콘크리트, 순찰차 주차, 감옥 철창'], bank: ['은행가', '대리석 무늬, 기둥, 원형 금고'],
+    cast: ['방송국', '보라 네온 격자, 송신탑 파동'], mall: ['번화가', '네온 간판 지붕, 좁은 골목'],
+    alley: ['뒷골목', '젖은 아스팔트, 벽돌, 물웅덩이, 변장 가게'], home: ['주택가', '잔디, 지붕, 보도, 가로수']
+  };
+
+  function nightPass(c, W, H, glows, lamps) {
+    c.fillStyle = 'rgba(8,12,38,.64)'; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter';
+    lamps.forEach(function (p) { var gr = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], 26); gr.addColorStop(0, 'rgba(255,205,130,.38)'); gr.addColorStop(1, 'rgba(255,205,130,0)'); c.fillStyle = gr; c.fillRect(p[0] - 26, p[1] - 26, 52, 52); });
+    c.globalCompositeOperation = 'source-over';
+    glows.forEach(function (f) { c.save(); f(); c.restore(); });
+  }
+
+  function setup(cv, w, h) { var dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = w * dpr; cv.height = h * dpr; var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return c; }
+
+  function drawMap(cv, night, labels) {
+    var S = 660, M = 16, RW = 28, B = 172, c = setup(cv, S, S), r = rng(7), glows = [], lamps = [];
+    c.fillStyle = '#20252d'; c.fillRect(0, 0, S, S);
+    c.fillStyle = '#2f343d'; c.fillRect(M, M, S - 2 * M, S - 2 * M);
+    var starts = [M + RW, M + RW + B + RW, M + RW + 2 * (B + RW)];
+    var centers = [M + RW / 2, starts[0] + B + RW / 2, starts[1] + B + RW / 2, starts[2] + B + RW / 2];
+    starts.forEach(function (sy, j) { starts.forEach(function (sx) { c.fillStyle = '#8b929c'; c.fillRect(sx - 5, sy - 5, B + 10, B + 10); }); });
+    for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) {
+      var L = LAYOUT[j * 3 + i], x = starts[i], y = starts[j];
+      c.save(); c.beginPath(); c.rect(x, y, B, B); c.clip(); D[L[0]](c, x, y, B, B, rng(100 + j * 3 + i), glows); c.restore();
+    }
+    c.strokeStyle = '#e3c04a'; c.lineWidth = 2; c.setLineDash([10, 9]);
+    centers.forEach(function (k) { c.beginPath(); c.moveTo(k, M); c.lineTo(k, S - M); c.stroke(); c.beginPath(); c.moveTo(M, k); c.lineTo(S - M, k); c.stroke(); });
+    c.setLineDash([]);
+    centers.forEach(function (cx) { centers.forEach(function (cy) {
+      c.fillStyle = '#2f343d'; c.fillRect(cx - RW / 2, cy - RW / 2, RW, RW);
+      c.fillStyle = 'rgba(240,242,246,.85)';
+      for (var k = -11; k <= 9; k += 5) { c.fillRect(cx + k, cy - RW / 2 - 10, 2.5, 8); c.fillRect(cx + k, cy + RW / 2 + 2, 2.5, 8); c.fillRect(cx - RW / 2 - 10, cy + k, 8, 2.5); c.fillRect(cx + RW / 2 + 2, cy + k, 8, 2.5); }
+    }); });
+    centers.forEach(function (k) { for (var t = M + 40; t < S - M; t += 56) { lamps.push([k + RW / 2 - 2, t]); lamps.push([t + 28, k - RW / 2 + 2]); } });
+    lamps.forEach(function (p) { c.fillStyle = '#c9ced6'; c.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); });
+    if (night) nightPass(c, S, S, glows, lamps);
+    if (labels) {
+      c.font = '700 14px "Noto Sans KR", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (var jj = 0; jj < 3; jj++) for (var ii = 0; ii < 3; ii++) {
+        var name = LAYOUT[jj * 3 + ii][1], lx = starts[ii] + B / 2, ly = starts[jj] + B - 18;
+        if (name === '번화가' && jj === 2) name = '번화가(시장)';
+        var tw = c.measureText(name).width + 18;
+        c.fillStyle = 'rgba(10,13,20,.72)'; c.beginPath(); c.roundRect ? c.roundRect(lx - tw / 2, ly - 12, tw, 24, 12) : c.rect(lx - tw / 2, ly - 12, tw, 24); c.fill();
+        c.fillStyle = '#f2f5fa'; c.fillText(name, lx, ly + 1);
+      }
+    }
+  }
+
+  function drawSwatches(night) {
+    var box = document.getElementById('swatches');
+    if (!box.childElementCount) {
+      Object.keys(SWATCH_INFO).forEach(function (k) {
+        var el = document.createElement('figure'); el.className = 'swatch'; el.style.margin = '0';
+        el.innerHTML = '<canvas data-k="' + k + '" role="img" aria-label="' + SWATCH_INFO[k][0] + ' 바닥 타일"></canvas><div><b>' + SWATCH_INFO[k][0] + '</b><span>' + SWATCH_INFO[k][1] + '</span></div>';
+        box.appendChild(el);
+      });
+    }
+    box.querySelectorAll('canvas').forEach(function (cv, idx) {
+      var w = 240, h = 150, c = setup(cv, w, h), glows = [];
+      D[cv.dataset.k](c, 0, 0, w, h, rng(300 + idx), glows);
+      if (night) nightPass(c, w, h, glows, []);
+    });
+  }
+
+  var night = false, labels = true, mapCv = document.getElementById('map');
+  function redraw() { drawMap(mapCv, night, labels); drawSwatches(night); }
+  var bd = document.getElementById('btn-day'), bn = document.getElementById('btn-night');
+  bd.addEventListener('click', function () { night = false; bd.setAttribute('aria-pressed', 'true'); bn.setAttribute('aria-pressed', 'false'); redraw(); });
+  bn.addEventListener('click', function () { night = true; bn.setAttribute('aria-pressed', 'true'); bd.setAttribute('aria-pressed', 'false'); redraw(); });
+  document.getElementById('chk-label').addEventListener('change', function (e) { labels = e.target.checked; redraw(); });
+  redraw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
+
+  // 리스폰 연출 데모
+  var stage = document.getElementById('stage'), layer = document.getElementById('stage-layer'), ctrl = document.getElementById('stage-ctrl');
+  var bgCv = document.getElementById('stage-bg');
+  (function drawStageBg() {
+    var w = 640, h = 360, c = setup(bgCv, w, h), g = [];
+    c.save(); c.beginPath(); c.rect(0, 0, w / 2 - 14, h); c.clip(); D.hospital(c, 0, 0, w / 2 - 14, h, rng(11), g); c.restore();
+    c.save(); c.beginPath(); c.rect(w / 2 + 14, 0, w / 2 - 14, h); c.clip(); D.police(c, w / 2 + 14, 0, w / 2 - 14, h, rng(12), g); c.restore();
+    c.fillStyle = '#2f343d'; c.fillRect(w / 2 - 14, 0, 28, h);
+    c.strokeStyle = '#e3c04a'; c.lineWidth = 2; c.setLineDash([10, 9]); c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke(); c.setLineDash([]);
+  })();
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ROLE = { citizen: { name: '시민', ico: '시', color: '#3fb68b', at: [24, 55], place: '병원', msg: '시민으로 시작해요. 병원 앞이에요' },
+               police: { name: '경찰', ico: '경', color: '#3c6fd8', at: [76, 55], place: '경찰서', msg: '경찰이 되었어요. 수배자를 잡으면 현상금!' } };
+  var timers = [];
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearAll() { timers.forEach(clearTimeout); timers = []; }
+  function itemHtml(k, tick) { var R = ROLE[k]; return '<div class="reel-item ' + k + (tick ? ' tick' : '') + '"><span class="ico">' + R.ico + '</span>' + R.name + '</div>'; }
+  function reset() {
+    clearAll(); stage.className = 'stage dead'; ctrl.hidden = true;
+    stage.querySelectorAll('.spawn,.toast').forEach(function (n) { n.remove(); });
+    layer.innerHTML = '<div class="dead-msg"><b>패배</b><span>Bot에게 졌어요</span></div><button type="button" class="btn" id="btn-respawn">리스폰</button>';
+    document.getElementById('btn-respawn').addEventListener('click', play);
+  }
+  function play() {
+    var result = Math.random() < .3 ? 'police' : 'citizen';
+    stage.classList.remove('dead');
+    layer.innerHTML = '<div class="reel" id="reel"></div>';
+    var reel = document.getElementById('reel');
+    if (reduce) { reel.innerHTML = itemHtml(result); later(function () { finish(result, reel); }, 400); return; }
+    var steps = [60, 60, 65, 70, 80, 90, 105, 120, 140, 165, 200, 260], t = 200, k = Math.random() < .5 ? 'citizen' : 'police';
+    if ((steps.length % 2 === 0) !== (k !== result)) k = k === 'citizen' ? 'police' : 'citizen';
+    steps.forEach(function (d, i) {
+      t += d;
+      later(function () { k = k === 'citizen' ? 'police' : 'citizen'; reel.innerHTML = itemHtml(i === steps.length - 1 ? result : k, true); }, t);
+    });
+    later(function () { finish(result, reel); }, t + 80);
+  }
+  function finish(result, reel) {
+    var R = ROLE[result];
+    reel.classList.add('lock');
+    stage.classList.add(result === 'police' ? 'fx-police' : 'fx-citizen');
+    later(function () {
+      layer.innerHTML = '';
+      var sp = document.createElement('div'); sp.className = 'spawn';
+      sp.style.left = R.at[0] + '%'; sp.style.top = R.at[1] + '%'; sp.style.background = R.color; sp.style.color = '#fff';
+      sp.innerHTML = '<span class="ripple"></span>나<span class="badge" style="background:' + R.color + ';color:#fff">' + R.ico + '</span>';
+      stage.appendChild(sp); requestAnimationFrame(function () { sp.classList.add('in'); });
+    }, reduce ? 0 : 400);
+    later(function () {
+      var to = document.createElement('div'); to.className = 'toast'; to.textContent = R.msg; stage.appendChild(to);
+      ctrl.hidden = false;
+    }, reduce ? 0 : 900);
+  }
+  document.getElementById('btn-again').addEventListener('click', reset);
+  reset();
+})();
+</script>

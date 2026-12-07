@@ -81,7 +81,7 @@ final class CarrotSkill extends BossSkill {
             for (double a : v.angles) {
                 double cx = v.x + Math.cos(a) * d, cy = v.y + Math.sin(a) * d;
                 for (Room.Member m : new ArrayList<>(room.members())) {
-                    if (m.bot || m.dead || m.safe || m.protectUntil > now || v.hit.contains(m)) continue;
+                    if (m.bot || m.dead || m.safe || m.jailed || m.protectUntil > now || v.hit.contains(m)) continue;
                     if (Math.hypot(m.x - cx, m.y - cy) >= v.r + m.displayRadius) continue;
                     v.hit.add(m);
                     b.hurtPlayer(room, m, v.hp);
