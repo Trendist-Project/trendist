@@ -353,7 +353,7 @@ class CityBotPoliceTest {
         assertThat(k.wanted).isGreaterThanOrEqualTo(3); // 경찰 처치: 최소 ★3
         Room.Member back = r.join(1, "s1", "p", 20, 0, List.of());
         assertThat(back.police).isFalse();
-        assertThat(City.district(back.x, back.y, r.half())).isEqualTo("hospital");
+        assertThat(City.district(back.x, back.y, r.half())).isEqualTo("plaza");
         assertThat(back.protectUntil).isGreaterThan(r.clock());
         assertThat(out.of(1, "cityRole")).last().satisfies(m -> {
             assertThat(m.get("reason")).isEqualTo("respawn");

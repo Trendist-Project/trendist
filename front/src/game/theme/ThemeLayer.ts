@@ -33,7 +33,8 @@ export class ThemeLayer {
   private lightAt = -1e9;
   private previewHour: number | null = null;
   private pats = new WeakMap<Ctx, Map<Tile, CanvasPattern>>();
-  constructor(private still: boolean) {}
+  /** still: 관리자 화면 풍경 썸네일처럼 한 장만 그리는 정지 그림이면 true(시간을 0으로 고정한다). 게임은 언제나 움직인다 */
+  constructor(private still = false) {}
 
   setConfig(cfg: ThemeConfig | null) { this.cfg = cfg; this.cfgAt = performance.now(); this.lightAt = -1e9; this.bg = cfg ? bgOf(cfg.bg) : null; }
   /** 관리자 미리보기: 현실 시각 대신 이 시각(0~24시, 그 위치의 현지 시각)으로 그린다. null이면 현실 시각 */

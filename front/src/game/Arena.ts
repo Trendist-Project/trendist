@@ -144,17 +144,17 @@ export class Arena {
   private predictedAt = performance.now();
   private floatTexts: { text: string; at: number; color: string }[] = [];
   /** 체력바와 피해·회복 표시(4.36) */
-  private hp = new HpLayer(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private hp = new HpLayer();
   /** 키워드를 잃은 원의 무적 끝 시각(4.3). 둘레에 보호막과 남은 초를 그린다 */
   private invincibles = new Map<number, number>();
   private levelFxs: LevelFx[] = []; // 레벨업 빛기둥(4.30)
   /** 아레나 배경 테마와 날씨(4.38). 설정이 꺼져 있으면 원래 배경 그대로 */
-  private theme = new ThemeLayer(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private theme = new ThemeLayer();
   setTheme(cfg: ThemeConfig | null) { this.theme.setConfig(cfg); }
   /** 내 원의 지금 위치(첫 입장 튜토리얼이 "움직였는지"를 볼 때 쓴다) */
   myPosition(): { x: number; y: number } | null { return this.me.initialized ? { x: this.me.x, y: this.me.y } : null; }
   /** 타격감 연출(4.39): 흔들림·번쩍임·파편·확대 튕김·큰 글자 배너 */
-  private hitFx = new HitFx(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private hitFx = new HitFx();
   /** 닉네임으로 원을 찾는다(서버가 상대를 이름으로만 알려 준다). 못 찾으면 null */
   private posOfNick(nick: string | undefined): { x: number; y: number; r: number } | null {
     if (!nick) return null;
@@ -190,7 +190,7 @@ export class Arena {
   private dashMult = 1;
   private knock: { dx: number; dy: number; total: number; left: number } | null = null;
   /** 몬스터(보스, 4.35): 몸·패턴 예고·충격고리·피해 숫자 */
-  private monsters = new MonsterLayer(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private monsters = new MonsterLayer();
   setMonster(m: MonsterState) { this.monsters.set(m); }
   clearMonster() { this.monsters.clear(); }
   /** 보스를 처치했다: 그 자리에서 흐려지며 증발한다 */
@@ -200,7 +200,7 @@ export class Arena {
   setBossBottom(px: number) { this.bossBottom = px; }
   monsterHud(): MonsterHud | null { return this.monsters.hud(); }
   /** 스킬 연출(4.33): 충격파·갈고리·먹물·은신 */
-  private fx = new SkillFxLayer(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private fx = new SkillFxLayer();
   /** 내 원에 걸린 상태(4.33): 갈고리에 끌려옴·암흑·슬로우·스턴. 예측과 화면 가림에 쓴다 */
   private self = new SelfStatus();
   /** 은신 중인 원을 그릴 임시 캔버스(투명하게 겹쳐 그리려고) */
@@ -208,7 +208,7 @@ export class Arena {
   private followTarget: number | null = null;
   private ripples: Ripple[] = [];
   /** ? 구슬·! 구슬(4.20) */
-  private orbs = new OrbLayer(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private orbs = new OrbLayer();
   private minimap: MinimapEntry[] = [];
   /** 직전 미니맵 위치와 받은 시각. 스냅샷에 없는 원은 두 미니맵 사이(1초)를 이어 그린다 */
   private minimapPrev = new Map<number, MinimapEntry>();
@@ -218,9 +218,9 @@ export class Arena {
   private minimapBig = false;
   private bubblesVisible = true;
   /** 세이프존(4.22) */
-  private zones = new SafeZones(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private zones = new SafeZones();
   /** 트렌드 시티: 서버가 켜졌다고 알려 준 동안만 구역·감옥·수배 표시를 그린다 */
-  private city = new CityLayer(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  private city = new CityLayer();
   /** 트렌드 시티 켜짐/꺼짐과 구역 배치(city 메시지). 꺼지면 수배·체포·감옥 상태도 모두 지운다 */
   setCity(on: boolean, grid?: CityDistrict[][], jail?: [number, number, number], walls?: [string, number, number, number, number][], rules?: Record<string, number>) {
     this.city.set(on, grid, jail, walls, rules);
@@ -245,7 +245,6 @@ export class Arena {
   arrestOn(e: number): { start: number; ms: number } | null { const a = this.city.arrestOf(e); return a ? { start: a.start, ms: a.ms } : null; }
   /** 서버 시각(틱 × 50ms)과 이 브라우저 시각의 차이. 가장 빨리 도착한 스냅샷 기준으로 잡는다 */
   private clockOffset: number | null = null;
-  private readonly reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -347,14 +346,12 @@ export class Arena {
     const g = ctx.createRadialGradient(cx, cy, hole * 0.88, cx, cy, hole);
     g.addColorStop(0, 'rgba(8,6,12,0)'); g.addColorStop(1, 'rgba(8,6,12,1)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    if (!this.reducedMotionUi) {
-      for (let i = 0; i < 9; i++) { // 가장자리에서 일렁이는 검은 연기
-        const ang = i * 0.7 + now / 2600 * (i % 2 ? 1 : -1), rr = hole * (1.02 + 0.12 * Math.sin(now / 700 + i));
-        const px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr, sz = hole * (0.3 + 0.08 * Math.sin(now / 900 + i * 2));
-        const sg = ctx.createRadialGradient(px, py, 0, px, py, sz);
-        sg.addColorStop(0, 'rgba(20,16,28,0.85)'); sg.addColorStop(1, 'rgba(20,16,28,0)');
-        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(px, py, sz, 0, Math.PI * 2); ctx.fill();
-      }
+    for (let i = 0; i < 9; i++) { // 가장자리에서 일렁이는 검은 연기
+      const ang = i * 0.7 + now / 2600 * (i % 2 ? 1 : -1), rr = hole * (1.02 + 0.12 * Math.sin(now / 700 + i));
+      const px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr, sz = hole * (0.3 + 0.08 * Math.sin(now / 900 + i * 2));
+      const sg = ctx.createRadialGradient(px, py, 0, px, py, sz);
+      sg.addColorStop(0, 'rgba(20,16,28,0.85)'); sg.addColorStop(1, 'rgba(20,16,28,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(px, py, sz, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
     const info = this.names.get(this.me.e);
@@ -363,7 +360,6 @@ export class Arena {
       this.drawPlate(ctx, cx, cy + this.me.r * this.zoom + 5, fs, info, this.meScore, 1);
     }
   }
-  private reducedMotionUi = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** 좌클릭으로 고른 따라갈 원(PC). 그 원 둘레에 표시를 그린다. null이면 해제 */
   setFollowTarget(e: number | null) { this.followTarget = e; }
   /** 따라갈 원의 지금 위치. 사라졌거나 은신(유령) 중이어서 안 보이면 null */
@@ -467,9 +463,8 @@ export class Arena {
   /** e 원에 ms 동안 무적 표시(보호막 + 카운트다운)를 띄운다. */
   /** 누군가(e) 대시를 시작했다. 그 원에 충격파·속도선·하늘색 빛을 ms 동안 그린다(4.27). */
   showDashFx(e: number, ms: number) { this.dashFx.set(e, { at: performance.now(), ms }); }
-  /** 레벨업 이펙트(4.30): 레벨이 오른 원(e)에서 빛기둥이 솟는다(모두에게 같은 고정 연출). 모션 줄이기 설정이면 그리지 않는다. */
+  /** 레벨업 이펙트(4.30): 레벨이 오른 원(e)에서 빛기둥이 솟는다(모두에게 같은 고정 연출). */
   showLevelFx(e: number, level: number) {
-    if (this.reducedMotion) return;
     const now = performance.now(), pos = this.entityPos(e, now);
     if (!pos) return;
     if (this.levelFxs.length >= FX_MAX) this.levelFxs.shift();
@@ -1184,7 +1179,7 @@ export class Arena {
   /**
    * 대시 강조(4.27): 누구 화면에서나 보이게 하늘색·흰색으로(콤보 불꽃의 주황과 구분). 둘레 빛, 뒤로 늘어나는 속도선, 시작할 때 퍼지는
    * 충격파 고리는 원 뒤에(front=false), 시작할 때 튀어 오르는 ⚡는 원 위에(front=true) 그린다. 멀리서도 보이게 최소 두께를 화면 픽셀로 잡는다.
-   * 모션 줄이기 설정과 관계없이 그리되(알아볼 수 있어야 하므로), 깜빡임 없이 부드럽게 나타나고 사라진다.
+   * 깜빡임 없이 부드럽게 나타나고 사라진다.
    */
   private drawDashFx(ctx: CanvasRenderingContext2D, e: EntityState, front: boolean) {
     const fx = this.dashFx.get(e.e);
@@ -1204,7 +1199,7 @@ export class Arena {
       return;
     }
     const k = Math.min(1, t / 150) * Math.min(1, (fx.ms - t) / 350); // 나타나고 사라질 때 부드럽게
-    const wob = this.reducedMotion ? 0 : Math.sin(now / 140);
+    const wob = Math.sin(now / 140);
     // 둘레 빛: 넓고 옅은 띠 + 좁고 진한 띠
     for (const [w, a] of [[Math.max(16 * px, e.r * 0.5), 0.16], [Math.max(6 * px, e.r * 0.18), 0.42]] as const) {
       ctx.strokeStyle = `rgba(127,219,255,${a * k * (0.88 + 0.12 * wob)})`;
@@ -1233,7 +1228,7 @@ export class Arena {
     const now = performance.now(), prog = this.fx.stealthProgress(e.e, now);
     if (prog <= 0) { this.drawEntityBody(ctx, e); return; }
     const target = e.me ? 0.5 : this.spec ? 0.3 : 0; // 완전히 은신했을 때 보이는 정도
-    const wob = e.me && prog >= 1 && !this.reducedMotion ? Math.sin(now / 90) * 0.04 : 0;
+    const wob = e.me && prog >= 1 ? Math.sin(now / 90) * 0.04 : 0;
     const alpha = 1 + (target - 1) * prog + wob;
     if (alpha <= 0.01) return;
     // 그림 일부가 globalAlpha를 직접 바꾸므로(거북이 부위) 임시 캔버스에 그린 뒤 한꺼번에 투명하게 올린다
@@ -1352,14 +1347,6 @@ export class Arena {
     this.ripples = this.ripples.filter((r) => now - r.at < total);
     const z = this.zoom;
     for (const r of this.ripples) {
-      if (this.reducedMotion) {
-        // 움직임을 줄이는 설정이면 모여드는 대신 제자리에서 옅어지는 링 하나만 보여 준다
-        const t = (now - r.at) / total;
-        ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - t)})`;
-        ctx.lineWidth = 2 / z;
-        ctx.beginPath(); ctx.arc(r.x, r.y, 14 / z, 0, Math.PI * 2); ctx.stroke();
-        continue;
-      }
       for (let i = 0; i < RIPPLE_RINGS; i++) {
         const t = (now - r.at - i * RIPPLE_STAGGER) / RIPPLE_DURATION;
         if (t < 0 || t >= 1) continue;
@@ -1399,13 +1386,13 @@ export class Arena {
     if (!pos) return;
     const info = this.entityPos(this.followTarget, now);
     if (!info) return;
-    const z = this.zoom, pulse = this.reducedMotion ? 0 : Math.sin(now / 220) * 0.5 + 0.5;
+    const z = this.zoom, pulse = Math.sin(now / 220) * 0.5 + 0.5;
     const r = info.r + (9 + pulse * 5) / z;
     ctx.save();
     ctx.strokeStyle = '#ffb347';
     ctx.lineWidth = Math.max(3 / z, 2.5 / z);
     ctx.setLineDash([14 / z, 9 / z]);
-    ctx.lineDashOffset = this.reducedMotion ? 0 : -now / 50 / z;
+    ctx.lineDashOffset = -now / 50 / z;
     ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
     // 십자 조준 표시 네 개
@@ -1433,7 +1420,6 @@ export class Arena {
 
   /**
    * 안 보이는(은신한) 적이 내 화면 안에 들어오면 내 원 위(오른쪽 위)에 빨간 ! 경고 표시를 띄운다. 어디 있는지는 알려 주지 않고 "가까이 있다"는 것만 알린다.
-   * 모션 줄이기 설정이면 맥박 없이 고정으로 그린다.
    */
   private drawHiddenWarning(ctx: CanvasRenderingContext2D, now: number) {
     if (this.spec || this.dead || !this.me.initialized) return;
@@ -1441,7 +1427,7 @@ export class Arena {
     if (!this.hiddenEnemyInView(now)) return;
     const z = this.zoom, pos = this.entityPos(this.me.e, now);
     if (!pos) return;
-    const pulse = this.reducedMotion ? 1 : 1 + Math.sin(now / 130) * 0.12;
+    const pulse = 1 + Math.sin(now / 130) * 0.12;
     const r = 13 / z * pulse, x = pos.x + pos.r * 0.8 + 16 / z, y = pos.y - pos.r * 0.8 - 16 / z;
     ctx.save();
     ctx.fillStyle = '#e5322d';
@@ -1497,7 +1483,7 @@ export class Arena {
       if (d < bd) { bd = d; best = pos; }
     }
     if (!best) return;
-    const z = this.zoom, pulse = this.reducedMotion ? 1 : 0.5 + 0.5 * Math.sin(now / 220);
+    const z = this.zoom, pulse = 0.5 + 0.5 * Math.sin(now / 220);
     ctx.save();
     ctx.strokeStyle = `rgba(255,209,102,${0.55 + 0.4 * pulse})`; ctx.lineWidth = 4 / z; ctx.setLineDash([10 / z, 8 / z]);
     ctx.beginPath(); ctx.arc(best.x, best.y, best.r + (10 + 6 * pulse) / z, 0, Math.PI * 2); ctx.stroke();
@@ -1519,7 +1505,7 @@ export class Arena {
       const r = pos.r + 6 / z;
       ctx.save();
       ctx.globalAlpha = Math.min(1, left / 300) * 0.9; // 끝날 때 살짝 옅어진다
-      paintInvincible(ctx, pos.x, pos.y, r, now, z, this.reducedMotion); // 무적: 금색(아이콘과 같은 색)
+      paintInvincible(ctx, pos.x, pos.y, r, now, z); // 무적: 금색(아이콘과 같은 색)
       // 남은 초: 원 바로 위, 화면 기준 일정한 크기
       const fs = 20 / z;
       ctx.globalAlpha = 1;

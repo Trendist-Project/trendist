@@ -14,7 +14,6 @@ export class BoltFx {
   private bolts = new Map<number, Bolt>();
   private bursts: Burst[] = [];
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.bolts.clear(); this.bursts = []; }
 
@@ -49,7 +48,7 @@ export class BoltFx {
       if (age > (b.range / b.speed) * 1000 + 400) { this.bolts.delete(id); continue; } // 끝 신호를 놓쳐도 사라진다
       const x = b.x + b.dx * traveled, y = b.y + b.dy * traveled, nx = -b.dy, ny = b.dx;
       const r = Math.max(b.radius, BOLT_MIN_SCREEN_RADIUS / z); // 판정은 월드 반지름 그대로이고, 줌아웃해도 화면에서 이만큼은 보이게 그린다
-      const look = BOLT_LOOKS[b.kind], st = look.style, rm = this.reducedMotion;
+      const look = BOLT_LOOKS[b.kind], st = look.style;
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       // 빛
@@ -63,19 +62,17 @@ export class BoltFx {
       ctx.fillStyle = tail;
       ctx.beginPath(); ctx.moveTo(x + nx * r * 0.95, y + ny * r * 0.95); ctx.lineTo(x - b.dx * len, y - b.dy * len); ctx.lineTo(x - nx * r * 0.95, y - ny * r * 0.95); ctx.closePath(); ctx.fill();
       // 꼬리 입자: 뒤로 흘러가며 작아지고 옅어진다(투사체마다 다른 모양, 프레임마다 흔들리지 않는다)
-      if (!rm) {
-        const rand = seeded(id * 2654435761);
-        for (let i = 0; i < 9; i++) {
-          const ph = (age / 560 + rand()) % 1, off = (rand() - 0.5) * 2 * r * (0.5 + ph * 1.1), sz = r * (0.2 + rand() * 0.22) * (1 - ph * 0.7);
-          const px = x - b.dx * ph * len + nx * off, py = y - b.dy * ph * len + ny * off;
-          ctx.globalAlpha = (1 - ph) * 0.95;
-          look.particle({ ctx, px, py, sz, i, z, dx: b.dx, dy: b.dy });
-        }
-        ctx.globalAlpha = 1;
+      const rand = seeded(id * 2654435761);
+      for (let i = 0; i < 9; i++) {
+        const ph = (age / 560 + rand()) % 1, off = (rand() - 0.5) * 2 * r * (0.5 + ph * 1.1), sz = r * (0.2 + rand() * 0.22) * (1 - ph * 0.7);
+        const px = x - b.dx * ph * len + nx * off, py = y - b.dy * ph * len + ny * off;
+        ctx.globalAlpha = (1 - ph) * 0.95;
+        look.particle({ ctx, px, py, sz, i, z, dx: b.dx, dy: b.dy });
       }
+      ctx.globalAlpha = 1;
       // 몸통
-      const spin = rm ? 0 : age / 260;
-      look.body({ ctx, x, y, r, z, spin, dx: b.dx, dy: b.dy, now, id, rm, st });
+      const spin = age / 260;
+      look.body({ ctx, x, y, r, z, spin, dx: b.dx, dy: b.dy, now, id, st });
       ctx.restore();
     }
     this.bursts = this.bursts.filter((u) => now - u.at < BURST_MS);
@@ -93,13 +90,11 @@ export class BoltFx {
         ctx.beginPath(); ctx.arc(u.x, u.y, R * (0.8 + 4 * tk) * (k ? 0.7 : 1), 0, Math.PI * 2); ctx.stroke();
       }
       // 튀는 입자
-      if (!this.reducedMotion) {
-        const rand = seeded(Math.floor(u.at) | 1);
-        ctx.strokeStyle = `rgba(${ring},${1 - t})`; ctx.lineWidth = Math.max(2 / z, 3);
-        for (let i = 0; i < 10; i++) {
-          const a = rand() * Math.PI * 2, d0 = R * (0.8 + t * 3.2) * (0.7 + rand() * 0.6), d1 = d0 + R * 0.6 * (1 - t);
-          ctx.beginPath(); ctx.moveTo(u.x + Math.cos(a) * d0, u.y + Math.sin(a) * d0); ctx.lineTo(u.x + Math.cos(a) * d1, u.y + Math.sin(a) * d1); ctx.stroke();
-        }
+      const rand = seeded(Math.floor(u.at) | 1);
+      ctx.strokeStyle = `rgba(${ring},${1 - t})`; ctx.lineWidth = Math.max(2 / z, 3);
+      for (let i = 0; i < 10; i++) {
+        const a = rand() * Math.PI * 2, d0 = R * (0.8 + t * 3.2) * (0.7 + rand() * 0.6), d1 = d0 + R * 0.6 * (1 - t);
+        ctx.beginPath(); ctx.moveTo(u.x + Math.cos(a) * d0, u.y + Math.sin(a) * d0); ctx.lineTo(u.x + Math.cos(a) * d1, u.y + Math.sin(a) * d1); ctx.stroke();
       }
       ctx.restore();
     }

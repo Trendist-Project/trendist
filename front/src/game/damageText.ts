@@ -29,15 +29,14 @@ function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
 
 /**
  * 숫자 하나를 그린다. (x, y)는 숫자 가운데 아래, p는 0~1 진행(0 나타남 → 1 사라짐), size는 글자 크기(세계 좌표 px).
- * 모션 줄이기면 팝·통통·떠오름 없이 제자리에서 사라진다.
  */
-export function drawDamage(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, p: number, kind: DmgKind, size: number, reduceMotion = false) {
+export function drawDamage(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, p: number, kind: DmgKind, size: number) {
   const skin = SKINS[kind], crit = kind === 'crit';
   // 팝: 작게 시작해 살짝 넘치게 커졌다가 자리 잡는다(크리티컬은 더 크게 넘친다)
   const popT = clamp01(p / 0.16), settleT = clamp01((p - 0.16) / 0.16);
   const over = crit ? 0.55 : 0.3;
-  const scale = reduceMotion ? 1 : popT < 1 ? 0.35 + (1 + over - 0.35) * easeOut(popT) : 1 + over * (1 - easeOut(settleT));
-  const rise = reduceMotion ? 0 : easeOut(clamp01(p / 0.9)) * size * 2.4;
+  const scale = popT < 1 ? 0.35 + (1 + over - 0.35) * easeOut(popT) : 1 + over * (1 - easeOut(settleT));
+  const rise = easeOut(clamp01(p / 0.9)) * size * 2.4;
   const alpha = p < 0.65 ? 1 : 1 - (p - 0.65) / 0.35;
   const cx = x, cy = y - rise;
 
@@ -56,7 +55,7 @@ export function drawDamage(ctx: CanvasRenderingContext2D, text: string, x: numbe
   const outline = size * (crit ? 0.2 : 0.17);
   for (let i = 0; i < chars.length; i++) {
     const hopT = clamp01((p - 0.04 - i * 0.025) / 0.14);
-    const hop = reduceMotion ? 0 : -Math.sin(hopT * Math.PI) * size * (crit ? 0.3 : 0.2);
+    const hop = -Math.sin(hopT * Math.PI) * size * (crit ? 0.3 : 0.2);
     const gx = ox, gy = hop;
     ctx.lineWidth = outline * 2.1; ctx.strokeStyle = skin.glow; ctx.strokeText(chars[i], gx, gy);   // 바깥 빛
     ctx.lineWidth = outline; ctx.strokeStyle = skin.stroke; ctx.strokeText(chars[i], gx, gy);        // 어두운 테두리
@@ -71,11 +70,9 @@ export function drawDamage(ctx: CanvasRenderingContext2D, text: string, x: numbe
     ctx.font = `italic 900 ${size * 0.34}px "Arial Black", Impact, system-ui, sans-serif`; ctx.textAlign = 'center';
     ctx.lineWidth = size * 0.1; ctx.strokeStyle = skin.stroke; ctx.strokeText(skin.label ?? '', 0, ly);
     ctx.fillStyle = '#ffd3f0'; ctx.fillText(skin.label ?? '', 0, ly);
-    if (!reduceMotion) {
-      const tw = clamp01(Math.sin(p * Math.PI * 4) * 0.5 + 0.5);
-      sparkle(ctx, -total / 2 - size * 0.15, -size * 0.55, size * (0.16 + 0.1 * tw), '#ffffff');
-      sparkle(ctx, total / 2 + size * 0.1, -size * 0.75, size * (0.12 + 0.12 * (1 - tw)), '#ffd3f0');
-    }
+    const tw = clamp01(Math.sin(p * Math.PI * 4) * 0.5 + 0.5);
+    sparkle(ctx, -total / 2 - size * 0.15, -size * 0.55, size * (0.16 + 0.1 * tw), '#ffffff');
+    sparkle(ctx, total / 2 + size * 0.1, -size * 0.75, size * (0.12 + 0.12 * (1 - tw)), '#ffd3f0');
   }
   ctx.restore();
 }

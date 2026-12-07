@@ -534,7 +534,7 @@ public class Room {
         members.put(m.entityNo, m);
         byPlayer.put(playerId, m);
         size = humanCount();
-        city.onJoin(m, respawn); // 트렌드 시티: 직업 추첨·시작 위치(병원·경찰서)·보호·감옥 복귀(꺼져 있으면 아무것도 하지 않는다)
+        city.onJoin(m, respawn); // 트렌드 시티: 직업 추첨·보호·감옥 복귀(시작 자리는 직업과 상관없이 가운데 세이프존)(꺼져 있으면 아무것도 하지 않는다)
         outbox.sendText(m, rosterMessage()); // 새로 들어온 사람은 전체 목록을 받고, 나머지는 바뀐 것(이 사람)만 받는다
         broadcastRoster();
         outbox.sendText(m, orbListMessage());

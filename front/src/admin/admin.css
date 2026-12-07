@@ -185,7 +185,6 @@ label.notice-toggle, .notice-toggle-main { display: flex; gap: 10px; align-items
 .admin-live strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
 .admin-live .dot { width: 10px; height: 10px; border-radius: 50%; background: #3fb68b; box-shadow: 0 0 0 0 rgba(63,182,139,0.6); animation: live-pulse 2s infinite; }
 @keyframes live-pulse { 70% { box-shadow: 0 0 0 10px rgba(63,182,139,0); } 100% { box-shadow: 0 0 0 0 rgba(63,182,139,0); } }
-@media (prefers-reduced-motion: reduce) { .admin-live .dot { animation: none; } }
 .admin-stat-row.wide { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .admin-stat em.up { color: #9fe0c3; }
 .admin-stat em.down { color: #ff9a9a; }
@@ -262,7 +261,6 @@ label.notice-toggle, .notice-toggle-main { display: flex; gap: 10px; align-items
 .dash-tile em.down, .dash-spark em.down { color: #ff9a9a; }
 .dash-tile.live { border-color: rgba(63,182,139,0.5); }
 .dash-tile .dot { width: 10px; height: 10px; border-radius: 50%; background: #3fb68b; animation: live-pulse 2s infinite; }
-@media (prefers-reduced-motion: reduce) { .dash-tile .dot { animation: none; } }
 .dash-badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
 .dash-badge.warn { color: #ffd166; border-color: #ffd166; }
 .dash-badge.ok { color: #9fe0c3; border-color: var(--accent); }
@@ -533,7 +531,6 @@ label.notice-toggle, .notice-toggle-main { display: flex; gap: 10px; align-items
   .akw-search > button.primary { padding: 0 14px; }
   .akw-clear { right: 70px; }
 }
-@media (prefers-reduced-motion: reduce) { .akw-skeleton { animation: none; } .akw-stat { transition: none; } }
 
 /* ---------------------------------------------------------------- 일괄 추가·금지(13.7) */
 .bulk { gap: 14px; }
@@ -824,7 +821,6 @@ label.notice-toggle, .notice-toggle-main { display: flex; gap: 10px; align-items
 .mn-schedule p { margin: 0; font-size: 0.86rem; line-height: 1.5; color: #c4d0df; }
 .mn-schedule p b { color: var(--text); }
 @media (max-width: 700px) { .mn-schedule { flex-direction: column; align-items: flex-start; gap: 8px; } }
-@media (prefers-reduced-motion: reduce) { .mn-switch-track, .mn-switch-track i { transition: none; } }
 
 /* 저장 줄: 변경이 있으면 화면 아래에 붙어 따라온다 */
 .mn-savebar { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #1d2a3d; border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
@@ -926,7 +922,6 @@ label.notice-toggle, .notice-toggle-main { display: flex; gap: 10px; align-items
 .tl-art .mn-portrait { border-radius: 50%; overflow: hidden; }
 .tl-boss.scheduled .tl-art { border-style: dashed; opacity: 0.7; }
 .tl-boss.live .tl-art { box-shadow: 0 0 0 3px rgba(63, 182, 139, 0.55); animation: tl-pulse 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .tl-boss.live .tl-art { animation: none; } }
 @keyframes tl-pulse { 50% { box-shadow: 0 0 0 6px rgba(63, 182, 139, 0.15); } }
 .tl-glyph { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-size: 0.66rem; font-style: normal; font-weight: 900; line-height: 1; background: #2a3647; color: #fff; }
 .tl-art .tl-glyph { position: absolute; right: -5px; bottom: -3px; border: 2px solid #121a26; }
@@ -1012,7 +1007,6 @@ label.notice-toggle, .notice-toggle-main { display: flex; gap: 10px; align-items
 .adm-burger, .adm-close, .adm-scrim { display: none; }
 .adm-content.admin { max-width: 1320px; width: 100%; padding-top: 22px; animation: adm-fade 0.18s ease-out; }
 @keyframes adm-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .adm-content.admin { animation: none; } }
 
 @media (max-width: 960px) {
   .adm-shell { grid-template-columns: minmax(0, 1fr); --adm-sticky: 58px; }
@@ -1026,7 +1020,6 @@ label.notice-toggle, .notice-toggle-main { display: flex; gap: 10px; align-items
   .adm-top-label { display: none; }
   .adm-content.admin { padding: 14px 12px 40px; }
 }
-@media (prefers-reduced-motion: reduce) { .adm-side { transition: none; } }
 
 /* ================================================================ 배경·조명·날씨 탭(4.38) ================================================================ */
 .th-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: 18px; align-items: start; }

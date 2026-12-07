@@ -76,7 +76,7 @@ export class MonsterLayer {
   private dying: { x: number; y: number; r: number; heading: number; img: string | null; at: number; wisps: { a: number; d: number; delay: number; size: number; rise: number; drift: number }[] } | null = null;
   private images = new Map<string, HTMLImageElement>();
   private myE = -1;
-  constructor(private reduceMotion: boolean) { this.sea = new SeaFx(reduceMotion); }
+  constructor() { this.sea = new SeaFx(); }
 
   setMe(e: number) { this.myE = e; }
 
@@ -92,7 +92,7 @@ export class MonsterLayer {
     const m = this.mon;
     this.mon = null; this.rings = []; this.clearRabbit(); this.sea.clear();
     if (!m) return;
-    const wisps = Array.from({ length: this.reduceMotion ? 0 : 26 }, () => ({
+    const wisps = Array.from({ length: 26 }, () => ({
       a: Math.random() * Math.PI * 2, d: Math.sqrt(Math.random()) * 0.85, delay: Math.random() * 0.45,
       size: 0.1 + Math.random() * 0.16, rise: 0.5 + Math.random() * 0.9, drift: (Math.random() - 0.5) * 0.5,
     }));
@@ -184,7 +184,7 @@ export class MonsterLayer {
     }
     // 충격고리 예고: 몸 둘레가 붉게 맥동하며 차오른다
     if (m.tele && m.tele.k === 'ring') {
-      const prog = 1 - m.tele.ms / Math.max(1, m.tele.total), pulse = this.reduceMotion ? 0 : Math.sin(now / 90) * 0.04;
+      const prog = 1 - m.tele.ms / Math.max(1, m.tele.total), pulse = Math.sin(now / 90) * 0.04;
       const grad = ctx.createRadialGradient(m.sx, m.sy, m.r * 0.6, m.sx, m.sy, m.r * (1.18 + prog * 0.3 + pulse));
       grad.addColorStop(0, `rgba(255,70,70,${0.05 + 0.25 * prog})`); grad.addColorStop(1, 'rgba(255,70,70,0)');
       ctx.fillStyle = grad;
@@ -202,14 +202,14 @@ export class MonsterLayer {
     if (m.air) {
       const j = this.hopJumps.length ? this.hopJumps[this.hopJumps.length - 1] : null;
       const u = j ? Math.min(1, Math.max(0, (now - j.at) / Math.max(1, j.ms))) : 0.5, h = Math.sin(Math.PI * u);
-      if (this.reduceMotion) alpha = 0.6; else { lift = m.r * 0.45 * h; grow = 1 + 0.22 * h; alpha = 0.85; }
+      lift = m.r * 0.45 * h; grow = 1 + 0.22 * h; alpha = 0.85;
       ctx.fillStyle = `rgba(20,14,40,${0.3 - 0.1 * h})`;
       ctx.beginPath(); ctx.ellipse(m.sx, m.sy + m.r * 0.08, m.r * (1 - 0.2 * h), m.r * (0.9 - 0.2 * h), 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.save();
     ctx.globalAlpha = alpha;
     const upright = !!m.img && UPRIGHT.has(m.img);
-    if (upright && !m.air && !this.reduceMotion && Math.hypot(m.vx ?? 0, m.vy ?? 0) > 40) lift += Math.abs(Math.sin(now / 110)) * m.r * 0.05; // 걸을 때 폴짝폴짝
+    if (upright && !m.air && Math.hypot(m.vx ?? 0, m.vy ?? 0) > 40) lift += Math.abs(Math.sin(now / 110)) * m.r * 0.05; // 걸을 때 폴짝폴짝
     ctx.translate(m.sx, m.sy - lift);
     if (!upright) ctx.rotate(m.heading);
     const sc = (m.r / ART.shell) * grow;
@@ -227,13 +227,13 @@ export class MonsterLayer {
     if (m.stun) this.drawStunStars(ctx, m, now);
   }
 
-  /** 착지 뒤 무방비: 머리 위에서 별이 빙글 돈다(모션 줄이기면 멈춘 별) */
+  /** 착지 뒤 무방비: 머리 위에서 별이 빙글 돈다 */
   private drawStunStars(ctx: CanvasRenderingContext2D, m: { sx: number; sy: number; r: number }, now: number) {
     const cy = m.sy - m.r * 1.08, rx = m.r * 0.5, ry = m.r * 0.14, size = m.r * 0.13;
     ctx.save();
     ctx.fillStyle = '#ffe98a'; ctx.strokeStyle = '#b9801c'; ctx.lineWidth = size * 0.18;
     for (let i = 0; i < 4; i++) {
-      const a = (this.reduceMotion ? 0 : now / 420) + i * Math.PI / 2;
+      const a = (now / 420) + i * Math.PI / 2;
       const x = m.sx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
       ctx.globalAlpha = 0.65 + 0.35 * Math.sin(a);
       star(ctx, x, y, size * (0.85 + 0.25 * Math.sin(a)));
@@ -259,7 +259,7 @@ export class MonsterLayer {
         ctx.fillStyle = `rgba(255,190,215,${0.08 + 0.2 * prog})`;
         ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = `rgba(255,170,205,${0.45 + 0.45 * prog})`; ctx.lineWidth = 6 * px * 2; ctx.setLineDash([50 * px * 2, 34 * px * 2]);
-        ctx.lineDashOffset = this.reduceMotion ? 0 : -now / 30;
+        ctx.lineDashOffset = -now / 30;
         ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * (1 - 0.15 * (1 - prog)), 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
@@ -282,7 +282,7 @@ export class MonsterLayer {
 
   /** 깡충 착지 그림자: 어두운 보랏빛 원 + 안쪽 초승달 + 바깥에서 오므라드는 고리. prog 0→1로 짙어진다 */
   private hopShadow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, prog: number, now: number, px: number, fade = 1) {
-    const pulse = this.reduceMotion ? 0 : Math.sin(now / 90) * 0.04 * prog;
+    const pulse = Math.sin(now / 90) * 0.04 * prog;
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.fillStyle = `rgba(40,24,80,${0.12 + 0.3 * prog + pulse})`;
@@ -301,16 +301,16 @@ export class MonsterLayer {
   private mochiPatch(ctx: CanvasRenderingContext2D, sp: MochiSpot, idx: number, age: number, ms: number, now: number, px: number) {
     // 낙하(0.35초): 작게 시작해 커지며 떨어지고, 닿은 뒤에는 출렁이다 가라앉는다
     const drop = Math.min(1, age / 350);
-    const pop = this.reduceMotion ? 1 : drop < 1 ? 0.3 + 0.8 * drop : 1 + 0.06 * Math.sin((age - 350) / 140) * Math.exp(-(age - 350) / 500);
-    // 사라지기 직전 0.8초: 깜빡이며 점점 흐려진다(모션 줄이기면 깜빡임 없이 흐려지기만)
+    const pop = drop < 1 ? 0.3 + 0.8 * drop : 1 + 0.06 * Math.sin((age - 350) / 140) * Math.exp(-(age - 350) / 500);
+    // 사라지기 직전 0.8초: 깜빡이며 점점 흐려진다
     const left = ms - age, k = Math.max(0, left) / 800;
-    const fade = left >= 800 ? 1 : (this.reduceMotion ? 0.2 + 0.6 * k : (0.2 + 0.6 * k) * (0.7 + 0.3 * Math.sin(now / 55)));
+    const fade = left >= 800 ? 1 : ((0.2 + 0.6 * k) * (0.7 + 0.3 * Math.sin(now / 55)));
     const R = sp.r * pop, n = 32;
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
     ctx.beginPath();
     for (let i = 0; i <= n; i++) {
-      const a = i / n * Math.PI * 2, w = this.reduceMotion ? 0 : 0.035 * Math.sin(a * 5 + now / 380 + idx) + 0.02 * Math.sin(a * 3 - now / 520);
+      const a = i / n * Math.PI * 2, w = 0.035 * Math.sin(a * 5 + now / 380 + idx) + 0.02 * Math.sin(a * 3 - now / 520);
       const rr = R * (0.96 + w);
       if (i === 0) ctx.moveTo(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr); else ctx.lineTo(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr);
     }
@@ -321,12 +321,12 @@ export class MonsterLayer {
     ctx.strokeStyle = 'rgba(214,110,160,0.9)'; ctx.lineWidth = 7 * px * 2; ctx.stroke();
     // 거품: 자리마다 정해진 점들이 천천히 부풀었다 줄어든다
     for (let i = 0; i < 6; i++) {
-      const a = (i * 2.399 + idx * 1.7), d = 0.2 + 0.55 * ((i * 37 + idx * 11) % 10) / 10, ph = this.reduceMotion ? 0.5 : (Math.sin(now / 600 + i * 1.9 + idx) + 1) / 2;
+      const a = (i * 2.399 + idx * 1.7), d = 0.2 + 0.55 * ((i * 37 + idx * 11) % 10) / 10, ph = (Math.sin(now / 600 + i * 1.9 + idx) + 1) / 2;
       const bx = sp.x + Math.cos(a) * R * d, by = sp.y + Math.sin(a) * R * d, br = R * (0.05 + 0.04 * ph);
       ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(214,110,160,0.55)'; ctx.lineWidth = 3 * px * 2; ctx.stroke();
     }
-    if (age < 500 && !this.reduceMotion) { // 떨어질 때 튀는 고리
+    if (age < 500) { // 떨어질 때 튀는 고리
       const u = age / 500;
       ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - u)})`; ctx.lineWidth = 10 * px * 2 * (1 - u);
       ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * (0.8 + 0.5 * u), 0, Math.PI * 2); ctx.stroke();
@@ -335,26 +335,25 @@ export class MonsterLayer {
   }
 
   /**
-   * 증발 연출(약 2.4초, 모션 줄이기면 0.7초 페이드): ① 몸이 서서히 흐려지고(블러 ↑ · 채도 ↓ · 밝기 ↑) 살짝 부풀며 위로 떠오른다
+   * 증발 연출(약 2.4초): ① 몸이 서서히 흐려지고(블러 ↑ · 채도 ↓ · 밝기 ↑) 살짝 부풀며 위로 떠오른다
    * ② 몸 둘레에서 얇은 흰 고리가 퍼져 나가 사라진다 ③ 몸 안에서 푸른 기운 알갱이들이 시차를 두고 피어올라 흩어진다
    */
   private drawDying(ctx: CanvasRenderingContext2D, now: number, zoom: number) {
     const d = this.dying;
     if (!d) return;
-    const total = this.reduceMotion ? 700 : 2400, t = (now - d.at) / total;
+    const total = 2400, t = (now - d.at) / total;
     if (t >= 1) { this.dying = null; return; }
     const px = 1 / zoom, e = t * t * (3 - 2 * t);
     const img = this.image(d.img);
     ctx.save();
     ctx.globalAlpha = Math.pow(1 - t, 1.5);
-    if (!this.reduceMotion && 'filter' in ctx) ctx.filter = `blur(${(0.4 + 5 * e).toFixed(1)}px) brightness(${(1 + 0.7 * e).toFixed(2)}) saturate(${(1 - 0.6 * e).toFixed(2)})`;
-    ctx.translate(d.x, d.y - (this.reduceMotion ? 0 : d.r * 0.3 * e));
+    if ('filter' in ctx) ctx.filter = `blur(${(0.4 + 5 * e).toFixed(1)}px) brightness(${(1 + 0.7 * e).toFixed(2)}) saturate(${(1 - 0.6 * e).toFixed(2)})`;
+    ctx.translate(d.x, d.y - (d.r * 0.3 * e));
     if (!(d.img && UPRIGHT.has(d.img))) ctx.rotate(d.heading);
-    const sc = (d.r / ART.shell) * (this.reduceMotion ? 1 : 1 + 0.08 * e);
+    const sc = (d.r / ART.shell) * (1 + 0.08 * e);
     if (img) ctx.drawImage(img, -ART.cx * sc, -ART.cy * sc, ART.w * sc, ART.h * sc);
     else { ctx.fillStyle = fallbackColor(d.img); ctx.beginPath(); ctx.arc(0, 0, d.r * (sc * ART.shell / d.r), 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    if (this.reduceMotion) return;
     // 퍼지는 얇은 고리
     ctx.save();
     ctx.strokeStyle = `rgba(235,248,255,${0.45 * (1 - t)})`; ctx.lineWidth = Math.max(4 * px, d.r * 0.025 * (1 - t));
@@ -391,7 +390,7 @@ export class MonsterLayer {
     this.drawCarrots(ctx, now, px);
     this.sea.drawOver(ctx, now, px);
     const m = this.mon;
-    if (m && now - this.rageAt < 700 && !this.reduceMotion) { // 분노: 몸 둘레가 한 번 번쩍인다
+    if (m && now - this.rageAt < 700) { // 분노: 몸 둘레가 한 번 번쩍인다
       const t = (now - this.rageAt) / 700;
       ctx.strokeStyle = `rgba(255,60,40,${0.8 * (1 - t)})`; ctx.lineWidth = (20 + 120 * t) * px * 2;
       ctx.beginPath(); ctx.arc(m.sx, m.sy, m.r * (1 + 0.25 * t), 0, Math.PI * 2); ctx.stroke();
@@ -400,11 +399,11 @@ export class MonsterLayer {
     for (const t of this.texts) {
       const p = (now - t.at) / 1600, size = (t.mine ? 40 : 30) * px * (t.flame ? 1.3 : 1);
       // 불꽃 타격은 분홍 크리티컬, 일반 타격은 주황 노랑(메이플 키우기 같은 데미지 스킨, damageText.ts)
-      drawDamage(ctx, t.text, t.x, t.y - 30 * px, p, t.flame ? 'crit' : 'hit', size, this.reduceMotion);
+      drawDamage(ctx, t.text, t.x, t.y - 30 * px, p, t.flame ? 'crit' : 'hit', size);
     }
   }
 
-  /** 깡충 착지 충격(0.5초): 퍼지는 고리 + 달 파편(모션 줄이기면 고리만) */
+  /** 깡충 착지 충격(0.5초): 퍼지는 고리 + 달 파편 */
   private drawHopLands(ctx: CanvasRenderingContext2D, now: number, px: number) {
     this.hopLands = this.hopLands.filter((l) => now - l.at < 500);
     for (const l of this.hopLands) {
@@ -414,13 +413,11 @@ export class MonsterLayer {
       ctx.beginPath(); ctx.arc(l.x, l.y, l.r * (0.35 + 0.65 * Math.sqrt(u)), 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - u)})`; ctx.lineWidth *= 0.35;
       ctx.beginPath(); ctx.arc(l.x, l.y, l.r * (0.3 + 0.65 * Math.sqrt(u)), 0, Math.PI * 2); ctx.stroke();
-      if (!this.reduceMotion) {
-        for (let i = 0; i < 12; i++) { // 먼지와 달 파편: 정해진 각도로 흩어진다(저장하지 않고 i로 계산)
-          const a = i * 2.399, d = l.r * (0.2 + 0.7 * u) * (0.7 + 0.3 * ((i * 7) % 5) / 4), s = l.r * (i % 3 === 0 ? 0.06 : 0.04) * (1 - u);
-          ctx.fillStyle = i % 3 === 0 ? `rgba(255,226,120,${0.9 * (1 - u)})` : `rgba(235,228,250,${0.7 * (1 - u)})`;
-          if (i % 3 === 0) crescent(ctx, l.x + Math.cos(a) * d, l.y + Math.sin(a) * d - u * l.r * 0.12, s * 1.6);
-          else { ctx.beginPath(); ctx.arc(l.x + Math.cos(a) * d, l.y + Math.sin(a) * d - u * l.r * 0.12, s, 0, Math.PI * 2); ctx.fill(); }
-        }
+      for (let i = 0; i < 12; i++) { // 먼지와 달 파편: 정해진 각도로 흩어진다(저장하지 않고 i로 계산)
+        const a = i * 2.399, d = l.r * (0.2 + 0.7 * u) * (0.7 + 0.3 * ((i * 7) % 5) / 4), s = l.r * (i % 3 === 0 ? 0.06 : 0.04) * (1 - u);
+        ctx.fillStyle = i % 3 === 0 ? `rgba(255,226,120,${0.9 * (1 - u)})` : `rgba(235,228,250,${0.7 * (1 - u)})`;
+        if (i % 3 === 0) crescent(ctx, l.x + Math.cos(a) * d, l.y + Math.sin(a) * d - u * l.r * 0.12, s * 1.6);
+        else { ctx.beginPath(); ctx.arc(l.x + Math.cos(a) * d, l.y + Math.sin(a) * d - u * l.r * 0.12, s, 0, Math.PI * 2); ctx.fill(); }
       }
       ctx.restore();
     }

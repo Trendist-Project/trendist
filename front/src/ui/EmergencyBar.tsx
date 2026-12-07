@@ -14,14 +14,13 @@ export const emergencyText = (n: EmergencyNotice) => (getLang() === 'en' && n.me
 
 /**
  * 긴급 안내 한 줄(4.29). 맨 위에 붙어 글이 오른쪽에서 왼쪽으로 천천히 흘러가고, 다 지나가면 처음부터 다시 흐른다.
- * 마우스를 올리면 멈춘다. 모션 줄이기 설정이면 흐르지 않고 가만히 보여 준다(길면 줄바꿈). 화면 낭독기는 흐르는 글자 대신 한 번만 읽는다.
+ * 마우스를 올리면 멈춘다. 화면 낭독기는 흐르는 글자 대신 한 번만 읽는다.
  */
 export function EmergencyBar({ text, preview = false }: { text: string; preview?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
   // preview: 관리자 화면의 미리 보기(낭독 알림을 띄우지 않는다)
   const [run, setRun] = useState<{ from: number; to: number; dur: number } | null>(null);
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   // 칸 너비와 글자 너비를 재서, 오른쪽 끝에서 들어와 왼쪽 끝으로 완전히 나가는 거리와 시간을 정한다
   const measure = useCallback(() => {
@@ -30,16 +29,16 @@ export function EmergencyBar({ text, preview = false }: { text: string; preview?
     const from = wrap.clientWidth, to = -span.scrollWidth;
     setRun({ from, to, dur: Math.max(10, (from - to) / SPEED) });
   }, []);
-  useLayoutEffect(() => { if (!still) measure(); }, [text, still, measure]);
+  useLayoutEffect(() => { measure(); }, [text, measure]);
   useEffect(() => {
-    if (still || !wrapRef.current) return;
+    if (!wrapRef.current) return;
     const ro = new ResizeObserver(measure);
     ro.observe(wrapRef.current);
     return () => ro.disconnect();
-  }, [still, measure]);
+  }, [measure]);
 
   return (
-    <div className={`emergency-bar${still ? ' still' : ''}${preview ? ' preview' : ''}`} role={preview ? undefined : 'alert'}>
+    <div className={`emergency-bar${preview ? ' preview' : ''}`} role={preview ? undefined : 'alert'}>
       <span className="emergency-label" aria-hidden="true">🚨 {t('gamescreen.emergencyLabel')}</span>
       <span className="sr-only">{t('gamescreen.emergencyLabel')}: {text}</span>
       <div className="emergency-track" ref={wrapRef} aria-hidden="true">

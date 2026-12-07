@@ -4,7 +4,7 @@ import { rgba } from './look';
 /**
  * 화면 위에 떠다니는 입자(떨어지는 꽃잎·낙엽·눈, 비, 안개, 번개 …, 4.38). 입자를 저장하지 않는다:
  * 번호마다 시드로 처음 자리·속도를 정하고, 그릴 때 시간 t(초)만으로 위치를 계산한다(할당 없음, 어느 화면 크기에서나 같은 식).
- * still이면 시간을 0으로 고정한다(prefers-reduced-motion).
+ * still이면 시간을 0으로 고정한다(관리자 화면 풍경 썸네일처럼 한 장만 그리는 정지 그림용, 게임에서는 언제나 false).
  */
 const rnd = (i: number, s: number) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
 const wrap = (v: number, m: number) => ((v % m) + m) % m;

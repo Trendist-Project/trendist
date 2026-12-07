@@ -11,7 +11,6 @@ export class StealthFx {
   private stealthEnded = new Map<number, number>(); // 은신이 막 끝나 다시 나타나는 중인 원 번호 → 끝난 시각
   private puffs: { e: number; at: number; kind: 'out' | 'in' }[] = []; // 은신 시작(out)·끝(in) 연출
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.stealth.clear(); this.stealthEnded.clear(); this.puffs = []; }
 
@@ -58,8 +57,8 @@ export class StealthFx {
     ctx.strokeStyle = 'rgba(200,190,255,0.55)';
     ctx.lineWidth = Math.max(2 / z, r * 0.06);
     ctx.setLineDash([r * 0.5, r * 0.35]);
-    ctx.lineDashOffset = this.reducedMotion ? 0 : -now / 30;
-    const wob = this.reducedMotion ? 0 : Math.sin(now / 160) * r * 0.04;
+    ctx.lineDashOffset = -now / 30;
+    const wob = Math.sin(now / 160) * r * 0.04;
     ctx.beginPath(); ctx.arc(x, y, r + r * 0.12 + wob, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
@@ -79,13 +78,11 @@ export class StealthFx {
       ctx.strokeStyle = `rgba(200,185,255,${0.85 * fade})`;
       ctx.lineWidth = Math.max(3 / z, o.r * 0.1) * (0.4 + fade);
       ctx.beginPath(); ctx.arc(o.x, o.y, o.r * (1.05 + 1.1 * k), 0, Math.PI * 2); ctx.stroke();
-      if (!this.reducedMotion) {
-        ctx.fillStyle = `rgba(225,215,255,${0.9 * fade})`;
-        const n = 12, base = p.at * 0.013;
-        for (let i = 0; i < n; i++) {
-          const a = base + (i / n) * Math.PI * 2, d = o.r * (1.1 + 1.5 * k), s = Math.max(2.5 / z, o.r * 0.07) * (0.6 + 0.4 * fade);
-          ctx.beginPath(); ctx.arc(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, s, 0, Math.PI * 2); ctx.fill();
-        }
+      ctx.fillStyle = `rgba(225,215,255,${0.9 * fade})`;
+      const n = 12, base = p.at * 0.013;
+      for (let i = 0; i < n; i++) {
+        const a = base + (i / n) * Math.PI * 2, d = o.r * (1.1 + 1.5 * k), s = Math.max(2.5 / z, o.r * 0.07) * (0.6 + 0.4 * fade);
+        ctx.beginPath(); ctx.arc(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, s, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }

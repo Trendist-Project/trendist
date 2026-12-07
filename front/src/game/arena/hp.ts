@@ -21,7 +21,6 @@ export class HpLayer {
   private barriers = new Map<number, Barrier>();
   private pops: Pop[] = [];
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   /** 원 e의 체력이 pct%가 됐다. 줄었으면 줄기 전 값을 잠깐 남긴다 */
   set(e: number, pct: number) {
@@ -81,7 +80,7 @@ export class HpLayer {
     const lag = Math.max(0, 1 - (now - b.at - 350) / 400); // 맞은 뒤 0.35초 동안 하얗게 남았다가 0.4초에 걸쳐 줄어든다
     const ghost = b.pct + Math.max(0, b.ghost - b.pct) * Math.max(0, Math.min(1, lag));
     if (ghost > b.pct) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); roundRectPath(ctx, x, y, w * ghost / total, h, h / 2); ctx.fill(); }
-    const pulse = b.pct <= 25 && !this.reducedMotion ? 0.7 + 0.3 * Math.sin(now / 160) : 1;
+    const pulse = b.pct <= 25 ? 0.7 + 0.3 * Math.sin(now / 160) : 1;
     ctx.globalAlpha = pulse;
     ctx.fillStyle = '#f04a4a'; // 체력은 항상 빨강(경험치의 초록과 구별). 위급하면 깜빡인다
     ctx.beginPath(); roundRectPath(ctx, x, y, Math.max(h, w * b.pct / total), h, h / 2); ctx.fill();
@@ -110,11 +109,11 @@ export class HpLayer {
       const t = (now - p.at) / POP_MS;
       if (t < 0) continue; // 시차를 둔 + 는 차례가 오기 전에는 그리지 않는다
       if (p.heal) {
-        // 힐 표시: 둥근 십자(+). 원 안의 정해진 자리에서 살짝 떠오른다(모션 줄이기면 제자리)
+        // 힐 표시: 둥근 십자(+). 원 안의 정해진 자리에서 살짝 떠오른다
         ctx.save();
         ctx.globalAlpha = 1 - t * t;
         const a = Math.max(9 / z, Math.min(o.r * 0.17, 20 / z)) * p.heal.k, w = a * 0.62; // 팔 길이, 팔 굵기
-        const cx = o.x + p.heal.ox * o.r, cy = o.y + p.heal.oy * o.r - (this.reducedMotion ? 0 : t * 22 / z);
+        const cx = o.x + p.heal.ox * o.r, cy = o.y + p.heal.oy * o.r - (t * 22 / z);
         ctx.beginPath();
         roundRectPath(ctx, cx - a, cy - w / 2, a * 2, w, w / 2);
         roundRectPath(ctx, cx - w / 2, cy - a, w, a * 2, w / 2);
@@ -124,7 +123,7 @@ export class HpLayer {
         continue;
       }
       const size = Math.max(18 / z, Math.min(o.r * 0.55, 40 / z)) * (p.kind === 'taken' ? 1.15 : 1);
-      drawDamage(ctx, p.text, o.x, o.y - o.r - 14 / z, t, p.kind ?? 'other', size, this.reducedMotion);
+      drawDamage(ctx, p.text, o.x, o.y - o.r - 14 / z, t, p.kind ?? 'other', size);
     }
   }
 }

@@ -14,7 +14,6 @@ export class ZoneFx {
   private zones: Zone[] = [];
   private fuses = new Map<number, Fuse>();
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.zones = []; this.fuses.clear(); }
 
@@ -36,16 +35,16 @@ export class ZoneFx {
       const c = pos(s.e, now);
       if (c) { s.x = c.x; s.y = c.y; } // 시전자를 찾으면 따라가고, 못 찾으면(화면 밖·은신) 마지막으로 본 자리에 그린다
       const age = now - s.at, live = age < s.ms, fade = live ? Math.min(1, age / 150) : Math.max(0, 1 - (age - s.ms) / 300);
-      const pulse = this.reducedMotion ? 0 : (1 - ((age % s.tickMs) / s.tickMs)); // 피해가 들어가는 순간(0초, 1초, 2초)마다 번쩍
+      const pulse = (1 - ((age % s.tickMs) / s.tickMs)); // 피해가 들어가는 순간(0초, 1초, 2초)마다 번쩍
       ctx.save();
       const g = ctx.createRadialGradient(s.x, s.y, s.r * 0.15, s.x, s.y, s.r);
       g.addColorStop(0, `rgba(255,120,40,${(0.16 + 0.22 * pulse) * fade})`);
       g.addColorStop(1, `rgba(255,60,30,${(0.30 + 0.18 * pulse) * fade})`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = Math.max(2.5 / z, 4); ctx.strokeStyle = `rgba(255,150,70,${0.9 * fade})`; ctx.setLineDash([Math.max(14 / z, 18), Math.max(10 / z, 12)]);
-      ctx.lineDashOffset = this.reducedMotion ? 0 : -age / 40;
+      ctx.lineDashOffset = -age / 40;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      if (!this.reducedMotion && live) { // 위로 흩날리는 불씨
+      if (live) { // 위로 흩날리는 불씨
         const rand = seeded(s.seed);
         for (let i = 0; i < 14; i++) {
           const ang = rand() * Math.PI * 2, rad = Math.sqrt(rand()) * s.r * 0.95, ph = ((age / 900) + rand()) % 1;
@@ -67,7 +66,7 @@ export class ZoneFx {
       const p = pos(e, now);
       if (!p) continue;
       const left = Math.max(0, (f.until - now) / Math.max(1, f.until - f.at)), secs = Math.max(0, (f.until - now) / 1000);
-      const blink = this.reducedMotion ? 1 : (0.65 + 0.35 * Math.sin(now / (50 + 150 * left))), grow = this.reducedMotion ? 1 : 1 + 0.18 * (1 - left);
+      const blink = (0.65 + 0.35 * Math.sin(now / (50 + 150 * left))), grow = 1 + 0.18 * (1 - left);
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       // 머리 위 아이콘 배지: 어두운 원판 안에 "터지는 총알" 아이콘(폭발 + 총알), 둘레에 터질 때까지 돌며 줄어드는 타이머 고리

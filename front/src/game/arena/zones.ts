@@ -16,7 +16,6 @@ export class SafeZones {
   private center = 0;
   private zones: Zone[] = [];
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   /** 세이프존 목록([번호, x, y, 한 변, 남은 ms]). 남은 시간은 받은 순간부터 센다 */
   set(center: number, list: [number, number, number, number, number][]) {
@@ -53,7 +52,7 @@ export class SafeZones {
     for (const zone of this.zones) {
       if (!visible(zone.x, zone.y, zone.size)) continue;
       const left = zone.until - now;
-      const blink = left < ZONE_BLINK_MS && !this.reducedMotion ? 0.55 + 0.45 * Math.abs(Math.sin(now / 250)) : 1;
+      const blink = left < ZONE_BLINK_MS ? 0.55 + 0.45 * Math.abs(Math.sin(now / 250)) : 1;
       const x0 = zone.x - zone.size / 2, y0 = zone.y - zone.size / 2;
       ctx.globalAlpha = blink;
       ctx.fillStyle = ZONE_FILL;

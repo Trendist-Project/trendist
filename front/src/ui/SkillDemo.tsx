@@ -7,7 +7,7 @@ import { skillDef, type DemoSkillCode } from '../game/skills';
 /**
  * 가이드의 스킬 예시(4.17, 4.33): 스킬이 어떻게 동작하고 **내 화면**과 **상대 화면**에서 어떻게 보이는지를 움직이는 그림 두 장으로 보여 준다.
  * 실제 게임의 연출(충격파 고리·갈고리 줄·은신 사라짐 등, game/skillFx.ts)을 그대로 써서 같은 모양이고, 정해진 각본을 반복해서 돈다.
- * 화면에 보일 때만 움직이고(IntersectionObserver), 모션 줄이기 설정이면 대표 장면 한 컷만 그린다.
+ * 화면에 보일 때만 움직인다(IntersectionObserver).
  * 노란 테두리 원 = 스킬을 쓰는 사람(청록), 파란 원 = 다른 사람. 흰 테두리가 "이 화면의 주인(나)"이다.
  */
 /** 그림이 있는 스킬(회복은 그림이 없다). 스킬 목록은 game/skills.ts */
@@ -397,15 +397,14 @@ function Panel({ skill, view }: { skill: DemoSkill; view: View }) {
     canvas.width = W * dpr; canvas.height = H * dpr;
     const ctx = canvas.getContext('2d')!;
     const script = SCRIPTS[skill];
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    let fx = new SkillFxLayer(false);
+    let fx = new SkillFxLayer();
     let start = performance.now(), fired = new Set<number>(), raf = 0, visible = true, lastLoop = 0;
-    const reset = () => { start = performance.now(); fx = new SkillFxLayer(false); fired = new Set(); lastLoop = 0; };
+    const reset = () => { start = performance.now(); fx = new SkillFxLayer(); fired = new Set(); lastLoop = 0; };
     const render = (now: number) => {
-      const elapsed = still ? 1700 : now - start;
-      const u = still ? 1700 : elapsed % script.total;
-      const loop = still ? 0 : Math.floor(elapsed / script.total);
-      if (loop !== lastLoop) { lastLoop = loop; fx = new SkillFxLayer(false); fired = new Set(); } // 한 바퀴 돌면 연출 상태를 비우고 처음부터
+      const elapsed = now - start;
+      const u = elapsed % script.total;
+      const loop = Math.floor(elapsed / script.total);
+      if (loop !== lastLoop) { lastLoop = loop; fx = new SkillFxLayer(); fired = new Set(); } // 한 바퀴 돌면 연출 상태를 비우고 처음부터
       script.events.forEach((ev, i) => {
         const at = loop * script.total + ev.at;
         if (!fired.has(i) && elapsed >= at) { fired.add(i); ev.run(fx, at); }
@@ -413,8 +412,7 @@ function Panel({ skill, view }: { skill: DemoSkill; view: View }) {
       drawScene(ctx, view, skill, script.frame(u), u, fx, elapsed);
     };
     const tick = (now: number) => { if (visible && !document.hidden) render(now); raf = requestAnimationFrame(tick); };
-    if (still) render(performance.now()); // 모션 줄이기: 대표 장면 한 컷(이벤트가 지난 뒤)
-    else raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
     const io = new IntersectionObserver((es) => { const v = es[0]?.isIntersecting ?? true; if (v && !visible) reset(); visible = v; });
     io.observe(canvas);
     return () => { cancelAnimationFrame(raf); io.disconnect(); };

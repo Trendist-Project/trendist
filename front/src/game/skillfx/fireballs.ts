@@ -9,7 +9,6 @@ const FIREBALL_LIFE_MS = 3000;   // 끝 신호를 놓쳐도 이 시간이 지나
 export class FireballFx {
   private shots = new Map<number, Fireball>();
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.shots.clear(); }
 
@@ -53,21 +52,20 @@ export class FireballFx {
         ctx.strokeStyle = `rgba(255,${Math.round(90 + 90 * k)},30,${0.5 * k})`; ctx.lineWidth = r * 1.5 * k;
         ctx.beginPath(); ctx.moveTo(f.trail[i - 1].x, f.trail[i - 1].y); ctx.lineTo(f.trail[i].x, f.trail[i].y); ctx.stroke();
       }
-      if (!this.reducedMotion) { // 불씨: 꼬리에서 흩날리는 작은 불똥
-        const rand = seeded(id * 40503);
-        for (let i = 0; i < 7; i++) {
-          const ph = ((now - f.at) / 480 + rand()) % 1, tp = f.trail[Math.max(0, f.trail.length - 1 - Math.floor(ph * (f.trail.length - 1)))];
-          const off = (rand() - 0.5) * r * 1.6 * (0.4 + ph);
-          ctx.globalAlpha = 1 - ph; ctx.fillStyle = i % 2 ? '#ffd36a' : '#ff7a1c';
-          ctx.beginPath(); ctx.arc(tp.x + off, tp.y - off * 0.5 - ph * r * 0.8, r * 0.2 * (1 - ph * 0.6), 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
+      // 불씨: 꼬리에서 흩날리는 작은 불똥
+      const rand = seeded(id * 40503);
+      for (let i = 0; i < 7; i++) {
+        const ph = ((now - f.at) / 480 + rand()) % 1, tp = f.trail[Math.max(0, f.trail.length - 1 - Math.floor(ph * (f.trail.length - 1)))];
+        const off = (rand() - 0.5) * r * 1.6 * (0.4 + ph);
+        ctx.globalAlpha = 1 - ph; ctx.fillStyle = i % 2 ? '#ffd36a' : '#ff7a1c';
+        ctx.beginPath(); ctx.arc(tp.x + off, tp.y - off * 0.5 - ph * r * 0.8, r * 0.2 * (1 - ph * 0.6), 0, Math.PI * 2); ctx.fill();
       }
+      ctx.globalAlpha = 1;
       const glow = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 2.2);
       glow.addColorStop(0, 'rgba(255,170,60,0.55)'); glow.addColorStop(1, 'rgba(255,100,20,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(f.x, f.y, r * 2.2, 0, Math.PI * 2); ctx.fill();
       // 물방울 모양 불꽃: 날아가는 쪽이 둥글고 뒤쪽이 뾰족하게 일렁인다
-      const flick = this.reducedMotion ? 0 : Math.sin(now / 45 + id) * 0.15;
+      const flick = Math.sin(now / 45 + id) * 0.15;
       ctx.translate(f.x, f.y); ctx.rotate(dir);
       ctx.fillStyle = '#ff7a1c'; ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = Math.max(1.5 / z, 2);
       ctx.beginPath(); ctx.moveTo(-r * (2.1 + flick), 0); ctx.quadraticCurveTo(-r * 0.6, -r * 1.05, r * 0.4, -r * 0.8); ctx.arc(r * 0.2, 0, r * 0.82, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-r * 0.6, r * 1.05, -r * (2.1 + flick), 0); ctx.closePath(); ctx.fill(); ctx.stroke();

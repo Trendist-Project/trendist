@@ -22,12 +22,11 @@ const other = (r: CityRole): CityRole => (r === 'citizen' ? 'police' : 'citizen'
  * 근무 교대·경찰 호출은 같은 릴을 짧게(서버 ms 1500) 돌린다. 경찰로 쓰러져 돌아왔으면(down) 릴 없이 시민 결과만 보인다.
  * 입력을 막지 않고(pointer-events: none), 결과 문장은 스크린리더가 읽는다.
  */
-export function RoleReel({ role, forced, ms, reason = 'respawn', down = false, reducedMotion, onDone }: {
-  role: CityRole; forced: boolean; ms: number; reason?: RoleReason; down?: boolean; reducedMotion: boolean; onDone: () => void;
+export function RoleReel({ role, forced, ms, reason = 'respawn', down = false, onDone }: {
+  role: CityRole; forced: boolean; ms: number; reason?: RoleReason; down?: boolean; onDone: () => void;
 }) {
-  const still = reducedMotion || down; // 릴을 돌리지 않고 결과만(움직임을 줄인 설정과 같은 경로)
   // 시작 항목: 칸을 STEPS.length번 넘기면 결과가 되도록 짝수·홀수를 맞춘다
-  const [shown, setShown] = useState<CityRole>(still ? role : STEPS.length % 2 === 0 ? role : other(role));
+  const [shown, setShown] = useState<CityRole>(down ? role : STEPS.length % 2 === 0 ? role : other(role));
   const [tickKey, setTickKey] = useState(0);
   // 처음엔 잠기지 않은 상태로 붙어서 결과 문장이 나중에 채워진다(라이브 영역이 바뀜을 알아채 읽어 준다)
   const [locked, setLocked] = useState(false);
@@ -36,8 +35,8 @@ export function RoleReel({ role, forced, ms, reason = 'respawn', down = false, r
 
   useEffect(() => {
     const timers: number[] = [];
-    const total = Math.max(MIN_TOTAL, ms); // 움직임을 줄인 설정도 결과는 같은 시간 동안 보인다(움직임만 뺀다)
-    if (still) {
+    const total = Math.max(MIN_TOTAL, ms); // 릴 없이 결과만 보일 때(down)도 같은 시간 동안 보인다
+    if (down) { // 릴을 돌리지 않고 결과만
       timers.push(window.setTimeout(lock, 50));
       timers.push(window.setTimeout(onDone, total));
       return () => timers.forEach(clearTimeout);
@@ -63,10 +62,10 @@ export function RoleReel({ role, forced, ms, reason = 'respawn', down = false, r
   const label = reason === 'shift' ? t('city.reelShiftLabel') : reason === 'call' ? t('city.reelCallLabel') : t('city.reelLabel');
   return (
     <div className={`role-reel${locked ? ` locked fx-${role}` : ''}`}>
-      {locked && !reducedMotion && <span className={role === 'police' ? 'rr-strobe' : 'rr-burst'} aria-hidden="true" />}
+      {locked && <span className={role === 'police' ? 'rr-strobe' : 'rr-burst'} aria-hidden="true" />}
       {/* 결과 카드는 화면 가운데(시작 지점에 나타나는 내 원) 위쪽에 띄워 원과 주변이 보이게 한다 */}
       <div className="rr-stack">
-      <div className={`rr-box${locked && !reducedMotion ? ' lock' : ''}`}>
+      <div className={`rr-box${locked ? ' lock' : ''}`}>
         <span className="rr-label">{label}</span>
         <div key={tickKey} className={`rr-item ${shown}${!locked ? ' tick' : ''}`} aria-hidden="true">
           <span className="rr-ico">{shown === 'police' ? '🚓' : '🧑'}</span>

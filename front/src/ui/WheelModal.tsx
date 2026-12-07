@@ -28,7 +28,6 @@ export function WheelModal({ onClose, onChange, onSpun }: { onClose: () => void;
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now());
   const timer = useRef<number | null>(null);
-  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => { api.wheelStatus().then(setStatus).catch((e) => setError(e.message)); }, []);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
@@ -49,7 +48,7 @@ export function WheelModal({ onClose, onChange, onSpun }: { onClose: () => void;
       onSpun(); onChange(false);
       timer.current = window.setTimeout(() => {
         setResult({ reward: r.reward, keywords: r.keywords }); setStatus(r.status); setSpinning(false);
-      }, reduce ? 0 : SPIN_MS);
+      }, SPIN_MS);
     } catch (e) {
       setSpinning(false);
       setError((e as Error).message);
@@ -65,7 +64,7 @@ export function WheelModal({ onClose, onChange, onSpun }: { onClose: () => void;
         <div className={`wheel-stage${locked ? ' locked' : ''}`} role="img" aria-label={t('wheel.aria', { list: slices.join(', ') })}>
           <i className="wheel-pointer" aria-hidden="true" title={t('wheel.pointer')} />
           <div className="wheel-clip">
-          <div className="wheel-disc" style={{ transform: `rotate(${rot}deg)`, transition: spinning && !reduce ? `transform ${SPIN_MS}ms cubic-bezier(0.14, 0.62, 0.1, 1)` : 'none' }}>
+          <div className="wheel-disc" style={{ transform: `rotate(${rot}deg)`, transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.14, 0.62, 0.1, 1)` : 'none' }}>
             <svg viewBox={`-6 -6 ${SIZE + 12} ${SIZE + 12}`} aria-hidden="true">
               <circle cx={C} cy={C} r={R + 4} fill="#1a2233" stroke="#f2c14e" strokeWidth="4" />
               {slices.map((v, i) => (

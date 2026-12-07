@@ -13,7 +13,6 @@ export class ShockFx {
   private shocks: Shock[] = [];
   private quakeHits: { t: number; n: number; at: number; seed: number }[] = []; // 충격파에 맞은 원 번호 → 잃은 개수와 맞은 시각
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.shocks = []; this.quakeHits = []; }
 
@@ -68,7 +67,7 @@ export class ShockFx {
     ctx.strokeStyle = `rgba(${c.inner},${0.9 * alpha})`; ctx.lineWidth = band * 0.24;
     ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(0, radius - band * 0.62), 0, Math.PI * 2); ctx.stroke();
     // 방패 판 조각: 안쪽 고리 둘레를 천천히 도는 짧은 호
-    const plates = Math.max(6, Math.min(16, Math.round((Math.PI * 2 * radius * z) / 110))), spin = this.reducedMotion ? 0 : age / 900;
+    const plates = Math.max(6, Math.min(16, Math.round((Math.PI * 2 * radius * z) / 110))), spin = age / 900;
     ctx.strokeStyle = `rgba(${c.plate},${0.75 * alpha})`; ctx.lineWidth = band * 0.16; ctx.lineCap = 'round';
     for (let i = 0; i < plates; i++) {
       const a0 = spin + (i / plates) * Math.PI * 2, span = (Math.PI * 2 / plates) * 0.45;
@@ -106,10 +105,10 @@ export class ShockFx {
       // 키워드 조각: 둥근 이름표 모양 조각이 사방으로 튀며 돌고 옅어진다
       const pieces = 5 + h.n;
       for (let i = 0; i < pieces; i++) {
-        const ang = rnd() * Math.PI * 2, dist = r * (1.2 + rnd() * 1.6) * (this.reducedMotion ? 0.6 : Math.min(1, burst * 1.4)), spin = (rnd() - 0.5) * 8 * burst;
+        const ang = rnd() * Math.PI * 2, dist = r * (1.2 + rnd() * 1.6) * (Math.min(1, burst * 1.4)), spin = (rnd() - 0.5) * 8 * burst;
         const w = r * (0.34 + rnd() * 0.3), ht = w * 0.42, a = Math.max(0, 1 - Math.max(0, p - 0.25) / 0.75);
         ctx.save();
-        ctx.translate(o.x + Math.cos(ang) * dist, o.y + Math.sin(ang) * dist + (this.reducedMotion ? 0 : burst * r * 0.5));
+        ctx.translate(o.x + Math.cos(ang) * dist, o.y + Math.sin(ang) * dist + (burst * r * 0.5));
         ctx.rotate(ang + spin);
         ctx.globalAlpha = a;
         ctx.fillStyle = '#ffe3e8'; ctx.strokeStyle = '#ff4664'; ctx.lineWidth = Math.max(1.5 / z, ht * 0.28);
@@ -117,7 +116,7 @@ export class ShockFx {
         ctx.restore();
       }
       // "-N": 맞은 원 위로 떠오르는 붉은 숫자
-      drawDamage(ctx, `-${h.n}`, o.x, o.y - o.r * 0.9, p, 'lose', Math.max(16 / z, o.r * 0.8), this.reducedMotion);
+      drawDamage(ctx, `-${h.n}`, o.x, o.y - o.r * 0.9, p, 'lose', Math.max(16 / z, o.r * 0.8));
       ctx.restore();
     }
   }

@@ -10,7 +10,6 @@ interface Hook { e: number; dx: number; dy: number; range: number; ms: number; a
 export class HookFx {
   private hooks: Hook[] = [];
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.hooks = []; }
 
@@ -96,7 +95,7 @@ export class HookFx {
     const pitch = Math.max(thick * 1.45, len / 90);          // 고리 간격(너무 길면 개수 상한)
     const linkLen = pitch * 1.6, wire = thick * 0.3;         // 고리 길이(이웃과 겹침), 철사 굵기
     const n = Math.max(1, Math.floor(len / pitch));
-    const wob = this.reducedMotion ? 0 : now / 90;
+    const wob = now / 90;
     const at = (i: number) => {
       const u = (i + 0.5) / n, off = slack * thick * 2.2 * Math.sin(u * Math.PI) * Math.sin(u * 7 + wob);
       return { x: x1 + (x2 - x1) * u + nx * off, y: y1 + (y2 - y1) * u + ny * off };

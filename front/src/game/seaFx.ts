@@ -33,7 +33,6 @@ export class SeaFx {
   private zones: Zone[] = [];
   private spikes: Spikes[] = [];
   private bubbles: { list: SeaSpot[]; at: number } | null = null;
-  constructor(private reduceMotion: boolean) {}
 
   clear() { this.list = []; this.zones = []; this.spikes = []; this.bubbles = null; }
 
@@ -50,13 +49,13 @@ export class SeaFx {
 
   /** 몸이 부풀거나 움츠러드는 배율(예고가 진행될수록 1 → swell) */
   swell(t: SeaTele | undefined): number {
-    if (!t || t.k !== 'sea' || !t.swell || this.reduceMotion) return 1;
+    if (!t || t.k !== 'sea' || !t.swell) return 1;
     return 1 + (t.swell - 1) * (1 - t.ms / Math.max(1, t.total));
   }
 
   drawTele(ctx: CanvasRenderingContext2D, t: SeaTele, now: number, px: number) {
     const c = col(t.look), prog = 1 - t.ms / Math.max(1, t.total);
-    const dash = this.reduceMotion ? 0 : -now / 30;
+    const dash = -now / 30;
     ctx.save();
     for (const sp of t.spots ?? []) this.ring(ctx, sp.x, sp.y, sp.r, c, prog, px, dash, t.look === 'pull');
     if (t.items && t.x !== undefined && t.y !== undefined && t.range) {
@@ -99,7 +98,7 @@ export class SeaFx {
 
   /** 표식: 맥동하는 고리와 십자선(누가 노려지는지) */
   private target(ctx: CanvasRenderingContext2D, s: SeaSpot, c: [number, number, number], now: number, px: number) {
-    const pulse = this.reduceMotion ? 1 : 1 + 0.08 * Math.sin(now / 90);
+    const pulse = 1 + 0.08 * Math.sin(now / 90);
     ctx.strokeStyle = rgba(c, 0.95); ctx.lineWidth = 8 * px * 2;
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r * pulse, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(s.x - s.r * 1.3, s.y); ctx.lineTo(s.x - s.r * 0.6, s.y); ctx.moveTo(s.x + s.r * 0.6, s.y); ctx.lineTo(s.x + s.r * 1.3, s.y);
@@ -117,7 +116,7 @@ export class SeaFx {
       if (f.kind === 'mark') { // 경고 원: 점점 짙어지다 사라진다
         const c = col(f.d.look as string);
         ctx.save();
-        this.ring(ctx, f.d.x as number, f.d.y as number, f.d.r as number, c, u, px, this.reduceMotion ? 0 : -now / 30);
+        this.ring(ctx, f.d.x as number, f.d.y as number, f.d.r as number, c, u, px, -now / 30);
         ctx.restore();
       } else if (f.kind === 'pull') {
         const x = f.d.x as number, y = f.d.y as number, range = f.d.range as number, c = col('pull');
@@ -134,13 +133,13 @@ export class SeaFx {
 
   /** 먹물 장판: 보라 먹빛 얼룩, 가장자리가 출렁이고 번들거린다. 사라지기 전 0.8초는 흐려진다 */
   private inkPatch(ctx: CanvasRenderingContext2D, sp: SeaSpot, idx: number, age: number, ms: number, now: number, px: number) {
-    const drop = Math.min(1, age / 350), pop = this.reduceMotion ? 1 : drop < 1 ? 0.3 + 0.8 * drop : 1 + 0.05 * Math.sin((age - 350) / 150) * Math.exp(-(age - 350) / 500);
+    const drop = Math.min(1, age / 350), pop = drop < 1 ? 0.3 + 0.8 * drop : 1 + 0.05 * Math.sin((age - 350) / 150) * Math.exp(-(age - 350) / 500);
     const left = ms - age, fade = left >= 800 ? 1 : 0.15 + 0.85 * Math.max(0, left) / 800, R = sp.r * pop, n = 30;
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
     ctx.beginPath();
     for (let i = 0; i <= n; i++) {
-      const a = i / n * Math.PI * 2, w = this.reduceMotion ? 0 : 0.05 * Math.sin(a * 5 + now / 420 + idx) + 0.03 * Math.sin(a * 3 - now / 560), rr = R * (0.96 + w);
+      const a = i / n * Math.PI * 2, w = 0.05 * Math.sin(a * 5 + now / 420 + idx) + 0.03 * Math.sin(a * 3 - now / 560), rr = R * (0.96 + w);
       if (i === 0) ctx.moveTo(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr); else ctx.lineTo(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr);
     }
     ctx.closePath();
@@ -149,7 +148,7 @@ export class SeaFx {
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = 'rgba(150,100,220,0.85)'; ctx.lineWidth = 7 * px * 2; ctx.stroke();
     for (let i = 0; i < 6; i++) { // 번들거리는 하이라이트 방울
-      const a = i * 2.399 + idx * 1.7, d = 0.2 + 0.55 * ((i * 37 + idx * 11) % 10) / 10, ph = this.reduceMotion ? 0.5 : (Math.sin(now / 700 + i * 1.9 + idx) + 1) / 2;
+      const a = i * 2.399 + idx * 1.7, d = 0.2 + 0.55 * ((i * 37 + idx * 11) % 10) / 10, ph = (Math.sin(now / 700 + i * 1.9 + idx) + 1) / 2;
       ctx.fillStyle = 'rgba(200,170,255,0.35)'; ctx.beginPath(); ctx.arc(sp.x + Math.cos(a) * R * d, sp.y + Math.sin(a) * R * d, R * (0.04 + 0.03 * ph), 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
@@ -201,15 +200,13 @@ export class SeaFx {
     ctx.beginPath(); ctx.arc(x, y, r * (0.2 + 0.8 * e), 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - u)})`; ctx.lineWidth *= 0.3;
     ctx.beginPath(); ctx.arc(x, y, r * (0.18 + 0.8 * e), 0, Math.PI * 2); ctx.stroke();
-    if (!this.reduceMotion) {
-      const n = look === 'thorn' ? 20 : 12;
-      for (let i = 0; i < n; i++) { // 정해진 각도로 흩어지는 조각(i로 계산)
-        const a = i * 2.399, d = r * (0.25 + 0.75 * e) * (0.75 + 0.25 * ((i * 7) % 5) / 4), s = r * 0.045 * (1 - u);
-        const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d - (look === 'water' || look === 'spout' ? u * r * 0.15 : 0);
-        ctx.fillStyle = look === 'thorn' ? `rgba(120,70,30,${1 - u})` : rgba(c, 0.85 * (1 - u));
-        if (look === 'thorn') { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(s * 2.6, 0); ctx.lineTo(-s, -s * 0.8); ctx.lineTo(-s, s * 0.8); ctx.closePath(); ctx.fill(); ctx.restore(); }
-        else { ctx.beginPath(); ctx.arc(cx, cy, s * 1.4, 0, Math.PI * 2); ctx.fill(); }
-      }
+    const n = look === 'thorn' ? 20 : 12;
+    for (let i = 0; i < n; i++) { // 정해진 각도로 흩어지는 조각(i로 계산)
+      const a = i * 2.399, d = r * (0.25 + 0.75 * e) * (0.75 + 0.25 * ((i * 7) % 5) / 4), s = r * 0.045 * (1 - u);
+      const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d - (look === 'water' || look === 'spout' ? u * r * 0.15 : 0);
+      ctx.fillStyle = look === 'thorn' ? `rgba(120,70,30,${1 - u})` : rgba(c, 0.85 * (1 - u));
+      if (look === 'thorn') { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(s * 2.6, 0); ctx.lineTo(-s, -s * 0.8); ctx.lineTo(-s, s * 0.8); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      else { ctx.beginPath(); ctx.arc(cx, cy, s * 1.4, 0, Math.PI * 2); ctx.fill(); }
     }
     ctx.restore();
   }
@@ -218,7 +215,7 @@ export class SeaFx {
   private drawChain(ctx: CanvasRenderingContext2D, f: Fx, u: number, now: number, px: number) {
     const pts = f.d.pts as SeaSpot[];
     if (!pts || pts.length < 2) return;
-    const seed = Math.floor(now / 60), fade = (1 - u) * (this.reduceMotion ? 1 : 0.6 + 0.4 * (seed % 2));
+    const seed = Math.floor(now / 60), fade = (1 - u) * (0.6 + 0.4 * (seed % 2));
     ctx.save();
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const pass of [0, 1]) {
@@ -229,7 +226,7 @@ export class SeaFx {
         const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), n = Math.max(2, Math.round(d / 220)), nx = -dy / (d || 1), ny = dx / (d || 1);
         if (i === 0) ctx.moveTo(a.x, a.y);
         for (let k = 1; k <= n; k++) {
-          const t = k / n, j = k === n || this.reduceMotion ? 0 : (((seed * 31 + i * 17 + k * 13) % 11) / 11 - 0.5) * 220;
+          const t = k / n, j = k === n ? 0 : (((seed * 31 + i * 17 + k * 13) % 11) / 11 - 0.5) * 220;
           ctx.lineTo(a.x + dx * t + nx * j, a.y + dy * t + ny * j);
         }
       }
@@ -275,7 +272,7 @@ export class SeaFx {
     ctx.beginPath();
     const n = 16;
     for (let i = 0; i <= n; i++) { // 물결치는 앞면
-      const yy = -w / 2 + w * i / n, off = this.reduceMotion ? 0 : Math.sin(i * 1.3 + now / 120) * band * 0.06;
+      const yy = -w / 2 + w * i / n, off = Math.sin(i * 1.3 + now / 120) * band * 0.06;
       if (i === 0) ctx.moveTo(front + off, yy); else ctx.lineTo(front + off, yy);
     }
     ctx.stroke();
@@ -323,7 +320,7 @@ export class SeaFx {
     if (!b) return;
     if (now - b.at > 700) { this.bubbles = null; return; }
     for (const s of b.list) {
-      const wob = this.reduceMotion ? 1 : 1 + 0.06 * Math.sin(now / 130 + s.x * 0.01);
+      const wob = 1 + 0.06 * Math.sin(now / 130 + s.x * 0.01);
       const g = ctx.createRadialGradient(s.x - s.r * 0.3, s.y - s.r * 0.35, s.r * 0.1, s.x, s.y, s.r * wob);
       g.addColorStop(0, 'rgba(235,250,255,0.55)'); g.addColorStop(0.8, 'rgba(120,200,240,0.35)'); g.addColorStop(1, 'rgba(90,170,230,0.6)');
       ctx.fillStyle = g; ctx.strokeStyle = 'rgba(210,240,255,0.9)'; ctx.lineWidth = Math.max(4 * px * 2, s.r * 0.07);
@@ -335,7 +332,7 @@ export class SeaFx {
 
   /** 상어 잠수: 몸 대신 물결과 등지느러미가 몸 둘레를 돈다 */
   drawDive(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, now: number, px: number) {
-    const a = this.reduceMotion ? 0 : now / 260;
+    const a = now / 260;
     ctx.save();
     ctx.strokeStyle = 'rgba(190,230,255,0.55)'; ctx.lineWidth = 10 * px * 2;
     for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.arc(x, y, r * (0.45 + 0.25 * k) * (1 + 0.04 * Math.sin(now / 200 + k)), 0, Math.PI * 2); ctx.stroke(); }

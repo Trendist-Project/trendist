@@ -73,7 +73,7 @@ export function SkillMotion({ code, width = W }: { code: string; width?: number 
     if (!cv || !script) return;
     const ctx = cv.getContext('2d')!, dpr = window.devicePixelRatio || 1;
     cv.width = W * dpr; cv.height = H * dpr;
-    const fx = new SkillFxLayer(false), hp = new HpLayer(false), steps = script.slice().sort((u, v) => u[0] - v[0]);
+    const fx = new SkillFxLayer(), hp = new HpLayer(), steps = script.slice().sort((u, v) => u[0] - v[0]);
     const loop = Math.max(4200, ...steps.map((s) => s[0] + 800));
     const fixed = new URLSearchParams(location.search).get('at'); // ?at=1500 이면 그 시각(ms)의 한 장면만 그린다(캡처용)
     let t0 = performance.now(), done = 0, raf = 0;

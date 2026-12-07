@@ -1,6 +1,6 @@
 /**
  * 타격감 연출(4.39): 처치·공격 성공·피격·죽음의 순간에 화면 흔들림, 가장자리 번쩍임, 튀는 파편, 확대 튕김, 큰 글자 배너를 더한다.
- * 모두 화면에만 있는 꾸밈이다(서버·판정과 무관). 움직임을 줄이는 설정(prefers-reduced-motion)이면 흔들림·확대 튕김·파편을 빼고 번쩍임만 약하게 낸다.
+ * 모두 화면에만 있는 꾸밈이다(서버·판정과 무관).
  */
 interface Part { x: number; y: number; vx: number; vy: number; at: number; life: number; size: number; color: string }
 interface Flash { rgb: string; at: number; ms: number; a: number }
@@ -14,17 +14,15 @@ export class HitFx {
   private banner: Banner | null = null;
   private shakeAt = -1e9; private shakeMs = 1; private shakePow = 0;
   private punchAt = -1e9; private punchMs = 1; private punchAmt = 0;
-  constructor(private still: boolean) {}
 
-  shake(pow: number, ms: number) { if (this.still) return; this.shakeAt = performance.now(); this.shakeMs = ms; this.shakePow = Math.max(this.shakePow * this.left(performance.now()), pow); }
+  shake(pow: number, ms: number) { this.shakeAt = performance.now(); this.shakeMs = ms; this.shakePow = Math.max(this.shakePow * this.left(performance.now()), pow); }
   private left(now: number) { return Math.max(0, 1 - (now - this.shakeAt) / this.shakeMs); }
-  punch(amt: number, ms: number) { if (this.still) return; this.punchAt = performance.now(); this.punchMs = ms; this.punchAmt = amt; }
-  flash(rgb: string, ms: number, a: number) { this.flashes.push({ rgb, at: performance.now(), ms, a: this.still ? a * 0.5 : a }); if (this.flashes.length > 6) this.flashes.shift(); }
+  punch(amt: number, ms: number) { this.punchAt = performance.now(); this.punchMs = ms; this.punchAmt = amt; }
+  flash(rgb: string, ms: number, a: number) { this.flashes.push({ rgb, at: performance.now(), ms, a }); if (this.flashes.length > 6) this.flashes.shift(); }
   announce(text: string, color: string, sub?: string) { this.banner = { text, sub, color, at: performance.now(), ms: 1700 }; }
 
   /** 점 (x, y)에서 반지름 r 둘레로 파편이 튄다(월드 좌표) */
   burst(x: number, y: number, r: number, color: string, n: number) {
-    if (this.still) return;
     const now = performance.now();
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = (0.9 + Math.random() * 2.2) * Math.max(80, r * 3.2);
@@ -72,7 +70,7 @@ export class HitFx {
     if (!b) return;
     const k = (now - b.at) / b.ms;
     if (k >= 1) { this.banner = null; return; }
-    const pop = this.still ? 1 : 1 + 0.45 * Math.max(0, 1 - k * 7) ** 2, fade = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1;
+    const pop = 1 + 0.45 * Math.max(0, 1 - k * 7) ** 2, fade = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1;
     const fs = Math.max(28, Math.min(w * 0.085, 64)) * pop;
     ctx.save(); ctx.globalAlpha = fade; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `900 ${fs}px "Noto Sans KR", system-ui, sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.16; ctx.strokeStyle = 'rgba(0,0,0,0.75)';

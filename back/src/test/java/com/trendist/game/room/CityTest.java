@@ -76,12 +76,12 @@ class CityTest {
     }
 
     @Test
-    void firstJoinIsCitizenAtTheHospitalWithProtection() {
+    void firstJoinIsCitizenInTheCenterSafeZoneWithProtection() {
         Out out = new Out();
         Room r = cityRoom(out, ratio(1.0)); // 경찰 비율이 100%여도 첫 입장은 시민이다
         Room.Member a = r.join(1, "s1", "a", 50, 0, List.of());
         assertThat(a.police).isFalse();
-        assertThat(district(r, a)).isEqualTo("hospital");
+        assertThat(district(r, a)).isEqualTo("plaza");
         assertThat(a.protectUntil).isGreaterThan(r.clock());
         assertThat(out.of(1, "city")).hasSize(1).allMatch(m -> Boolean.TRUE.equals(m.get("on")));
         assertThat(out.of(1, "cityMe")).isNotEmpty();
@@ -101,7 +101,7 @@ class CityTest {
         Room.Member a = r.join(1, "s1", "a", 10, 0, List.of());
         Room.Member back = respawn(r, a, 10);
         assertThat(back.police).isTrue();
-        assertThat(district(r, back)).isEqualTo("police");
+        assertThat(district(r, back)).isEqualTo("plaza");
         assertThat(back.x).isGreaterThan(City.JAIL_CX * r.half() + City.JAIL_H * r.half()); // 감옥 오른쪽
         assertThat(out.of(1, "cityRole")).last().satisfies(m -> {
             assertThat(m.get("role")).isEqualTo("police");
@@ -112,7 +112,7 @@ class CityTest {
         Room.Member low = r.join(2, "s2", "b", 9, 0, List.of());
         Room.Member lowBack = respawn(r, low, 9);
         assertThat(lowBack.police).isFalse();
-        assertThat(district(r, lowBack)).isEqualTo("hospital");
+        assertThat(district(r, lowBack)).isEqualTo("plaza");
         assertThat(out.of(2, "cityRole")).last().satisfies(m -> assertThat(m.get("forced")).isEqualTo(true));
         // 새로고침(이어받기)은 직업을 유지하고 연출을 다시 보내지 않는다
         int roles = out.of(1, "cityRole").size();

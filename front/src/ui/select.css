@@ -30,7 +30,6 @@
 .sel-hint { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
 .sel-check { flex: none; color: var(--accent); }
 .sel-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 0.86rem; }
-@media (prefers-reduced-motion: reduce) { .sel-pop, .sel-pop.up { animation: none; } .sel-chev { transition: none; } }
 
 /* 분할 버튼: 몇 개 안 되는 선택지를 한눈에 보이게 한다(라디오 그룹) */
 .segmented { display: inline-flex; max-width: 100%; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 12px; background: #0f151f; overflow-x: auto; scrollbar-width: none; }

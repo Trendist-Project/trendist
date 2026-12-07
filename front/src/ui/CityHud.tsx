@@ -24,8 +24,8 @@ function announcement(me: CityMeState | null): string {
  * 순찰 봇이 쫓고 있으면 🚓×n 배지, 내가 붙잡히는 중이면 칩 아래 줄에 "붙잡히는 중!"과 빨강·파랑 진행 막대를 둔다.
  * onBottom으로 칩의 아래 끝(px)을 알려 알림 묶음이 칩을 가리지 않게 한다(사라지면 0).
  */
-export function CityHud({ me, patrol = 0, grab = null, reducedMotion, onBottom, docked = false }: {
-  me: CityMeState | null; patrol?: number; grab?: CityGrabState | null; reducedMotion: boolean; onBottom?: (px: number) => void;
+export function CityHud({ me, patrol = 0, grab = null, onBottom, docked = false }: {
+  me: CityMeState | null; patrol?: number; grab?: CityGrabState | null; onBottom?: (px: number) => void;
   /** 모바일 세로: 오른쪽 도구 줄 안에 놓인다(위치를 따로 잡지 않는다) */
   docked?: boolean;
 }) {
@@ -85,7 +85,7 @@ export function CityHud({ me, patrol = 0, grab = null, reducedMotion, onBottom, 
   const shiftSec = police && me.shiftMs >= 0 ? Math.max(0, Math.ceil((me.shiftMs - passed) / 1000)) : -1;
   const grabPct = grab ? Math.max(0, Math.min(100, ((performance.now() - grab.start) / grab.ms) * 100)) : 0;
   return (
-    <div ref={box} className={`city-hud${docked ? ' docked' : ''}${police ? ' police' : ' citizen'}${me.blink ? (reducedMotion ? ' hiding-still' : ' hiding') : ''}${grab || (me.blink && n > 0) ? ' stacked' : ''}`} role="group" aria-label={t('city.hudAria')}>
+    <div ref={box} className={`city-hud${docked ? ' docked' : ''}${police ? ' police' : ' citizen'}${me.blink ? ' hiding' : ''}${grab || (me.blink && n > 0) ? ' stacked' : ''}`} role="group" aria-label={t('city.hudAria')}>
       {live}
       <span className="city-role"><span aria-hidden="true">{police ? '🚓' : '🧑'}</span> {t(police ? 'city.cop' : 'city.citizen')}</span>
       {shiftSec >= 0 && (
@@ -104,7 +104,7 @@ export function CityHud({ me, patrol = 0, grab = null, reducedMotion, onBottom, 
       {!police && n === 0 && me.seen && <span className="city-seen" role="img" aria-label={t('city.seenAria')}><span aria-hidden="true">👁 </span>{t('city.seen')}</span>}
       {chased > 0 && <span className="city-patrol" role="img" aria-label={t('city.patrolAria', { n: chased })}><span aria-hidden="true">🚓×{chased}</span></span>}
       {grab && (
-        <span className={`city-grab${reducedMotion ? ' still' : ''}`}>
+        <span className="city-grab">
           <b>{t('city.beingArrested')}</b>
           <span className="city-grab-bar" aria-hidden="true"><i style={{ width: `${grabPct}%` }} /></span>
         </span>
@@ -161,8 +161,8 @@ export function CityEventCard({ event }: { event: CityEventHud | null }) {
 }
 
 /** 구역 이름 띠(GTA의 지역명처럼): 다른 구역에 들어가면 화면 아래쪽에 이름과 효과 한 줄을 2.6초 보인다. 같은 띠가 이어서 오면 시간을 새로 센다 */
-export function CityDistrictBanner({ banner, reducedMotion, onDone }: {
-  banner: { key: number; d: CityDistrict; rule: string } | null; reducedMotion: boolean; onDone: () => void;
+export function CityDistrictBanner({ banner, onDone }: {
+  banner: { key: number; d: CityDistrict; rule: string } | null; onDone: () => void;
 }) {
   useEffect(() => {
     if (!banner) return;
@@ -172,7 +172,7 @@ export function CityDistrictBanner({ banner, reducedMotion, onDone }: {
   if (!banner) return null;
   const name = t(`city.${banner.d}`);
   return (
-    <div key={banner.key} className={`city-district city-d-${banner.d}${reducedMotion ? ' still' : ''}`} role="status" aria-label={t('city.districtAria', { name, rule: banner.rule })}>
+    <div key={banner.key} className={`city-district city-d-${banner.d}`} role="status" aria-label={t('city.districtAria', { name, rule: banner.rule })}>
       <span className="cd-icon" aria-hidden="true">{DISTRICT_ICON[banner.d]}</span>
       <span className="cd-text" aria-hidden="true">
         <small>{t('city.districtKicker')}</small>

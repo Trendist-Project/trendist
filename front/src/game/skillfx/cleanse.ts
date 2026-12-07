@@ -7,7 +7,6 @@ const CLEANSE_MS = 900;
 export class CleanseFx {
   private cleanses: { e: number; at: number; seed: number }[] = [];
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.cleanses = []; }
 
@@ -21,7 +20,7 @@ export class CleanseFx {
    * 정화: 원을 감싼 하늘색 테두리가 불규칙하게 금이 가다 여러 조각의 호로 끊어져 사방으로 튀어 나가며 돌고 떨어지는 연출.
    * 처음에는 테두리가 팽팽하게 떨리며 끊어질 자리에 금이 가고, "툭" 끊어지면 길이가 제각각인 호 조각이 바깥으로 흩어지며
    * 돌고 아래로 떨어지며 사라지고, 하늘색 충격 고리가 퍼진다. 조각 수·길이·틈·튀는 거리는 쓸 때마다 다르다(seed).
-   * 줌아웃해도 보이도록 화면 기준 최소 굵기가 있고, 움직임 줄이기 설정이면 흩어지는 거리와 회전을 줄인다.
+   * 줌아웃해도 보이도록 화면 기준 최소 굵기가 있다.
    */
   drawCleanses(ctx: CanvasRenderingContext2D, now: number, z: number, pos: PosFn) {
     this.cleanses = this.cleanses.filter((c) => now - c.at < CLEANSE_MS);
@@ -46,8 +45,8 @@ export class CleanseFx {
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (t < SNAP) { // 끊기기 직전: 테두리가 팽팽하게 떨리고, 끊어질 자리마다 금(밝은 짧은 선)이 점점 선명해진다
-        const k = t / SNAP, shake = this.reducedMotion ? 0 : Math.sin(now / 16) * o.r * 0.02 * k;
-        ctx.strokeStyle = SKY; ctx.lineWidth = lw; ctx.shadowColor = 'rgba(125,211,255,0.9)'; ctx.shadowBlur = this.reducedMotion ? 0 : 8;
+        const k = t / SNAP, shake = Math.sin(now / 16) * o.r * 0.02 * k;
+        ctx.strokeStyle = SKY; ctx.lineWidth = lw; ctx.shadowColor = 'rgba(125,211,255,0.9)'; ctx.shadowBlur = 8;
         ctx.beginPath(); ctx.arc(o.x, o.y, R + shake, 0, Math.PI * 2); ctx.stroke();
         ctx.shadowBlur = 0; ctx.strokeStyle = `rgba(240,250,255,${0.95 * k})`; ctx.lineWidth = Math.max(1.6 / z, lw * 0.35);
         for (const p of pieces) {
@@ -55,17 +54,17 @@ export class CleanseFx {
           ctx.beginPath(); ctx.moveTo(o.x + Math.cos(a) * (R - lw * 0.9), o.y + Math.sin(a) * (R - lw * 0.9)); ctx.lineTo(o.x + Math.cos(a) * (R + lw * 0.9), o.y + Math.sin(a) * (R + lw * 0.9)); ctx.stroke();
         }
       } else { // 끊어져 흩어지는 조각들
-        const u = (t - SNAP) / (1 - SNAP), ease = 1 - (1 - u) ** 3, spread = this.reducedMotion ? 0.4 : 1;
+        const u = (t - SNAP) / (1 - SNAP), ease = 1 - (1 - u) ** 3, spread = 1;
         for (const p of pieces) {
           const dist = o.r * p.far * ease * spread;
           // 조각의 가운데(원래 테두리 위의 점)가 바깥으로 흩어지고, 포물선으로 떨어지며, 제 가운데를 축으로 돈다
-          const mx = o.x + Math.cos(p.mid) * (R + dist) + Math.sin(now / 90 + p.wob) * (this.reducedMotion ? 0 : o.r * 0.02);
+          const mx = o.x + Math.cos(p.mid) * (R + dist) + Math.sin(now / 90 + p.wob) * (o.r * 0.02);
           const my = o.y + Math.sin(p.mid) * (R + dist) + o.r * 0.9 * p.fall * u * u * spread;
           ctx.save();
-          ctx.translate(mx, my); ctx.rotate(this.reducedMotion ? 0 : p.spin * u);
+          ctx.translate(mx, my); ctx.rotate(p.spin * u);
           ctx.globalAlpha = Math.max(0, 1 - u ** 1.6);
           ctx.strokeStyle = '#e3f5ff'; ctx.lineWidth = lw * (1 - 0.45 * u);
-          ctx.shadowColor = 'rgba(125,211,255,0.9)'; ctx.shadowBlur = this.reducedMotion ? 0 : 7;
+          ctx.shadowColor = 'rgba(125,211,255,0.9)'; ctx.shadowBlur = 7;
           ctx.beginPath(); ctx.arc(-Math.cos(p.mid) * R, -Math.sin(p.mid) * R, R, p.a0, p.a1); ctx.stroke();
           ctx.restore();
         }
@@ -80,10 +79,10 @@ export class CleanseFx {
       // 원 위에 정화 스킬 아이콘(✨)이 톡 나타났다가 위로 떠오르며 사라진다
       {
         const pop = Math.min(1, t / 0.12), fade = Math.min(1, (1 - t) / 0.35);
-        const fs = Math.max(20 / z, Math.min(o.r * 0.75, 52)) * (this.reducedMotion ? 1 : 0.7 + 0.3 * pop + (t < 0.12 ? 0.25 * Math.sin(pop * Math.PI) : 0));
-        const rise = this.reducedMotion ? 0 : o.r * 0.5 * t;
+        const fs = Math.max(20 / z, Math.min(o.r * 0.75, 52)) * (0.7 + 0.3 * pop + (t < 0.12 ? 0.25 * Math.sin(pop * Math.PI) : 0));
+        const rise = o.r * 0.5 * t;
         ctx.save();
-        ctx.globalAlpha = Math.max(0, fade); ctx.shadowColor = 'rgba(125,211,255,0.9)'; ctx.shadowBlur = this.reducedMotion ? 0 : 10;
+        ctx.globalAlpha = Math.max(0, fade); ctx.shadowColor = 'rgba(125,211,255,0.9)'; ctx.shadowBlur = 10;
         ctx.font = `${fs}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillText('✨', o.x, o.y - o.r * 1.15 - 4 / z - rise);

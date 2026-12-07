@@ -209,7 +209,6 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
   const [cityPatrol, setCityPatrol] = useState(0); // 나를 쫓는 순찰 봇 수(트렌드 시티)
   const [cityEvent, setCityEvent] = useState<CityEventHud | null>(null); // 진행 중인 구역 이벤트(트렌드 시티)
   const [cityGrab, setCityGrab] = useState<CityGrabState | null>(null); // 내가 붙잡히는 중인 체포 진행
-  const reducedMotion = useRef(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches).current;
   // 첫 입장 튜토리얼(4.43): 처음 보는 사람(키워드도 레벨도 없음)에게만. 이미 키워드가 있으면 끝낸 것으로 친다
   const [tutorial, setTutorial] = useState(() => { if (tutorialDone()) return false; if (initialPlayer.holdCount > 0 || initialPlayer.level > 1) { markTutorialDone(); return false; } return true; });
   const tutorialApi = useRef<TutorialApi | null>(null);
@@ -532,8 +531,8 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
           {status !== 'open' && <span className="warn">{status === 'connecting' ? t('gamescreen.connecting') : t('gamescreen.reconnecting')}</span>}
         </div>
         <KillFeed lines={feed} />
-        {!dead && <CityDistrictBanner banner={districtBanner} reducedMotion={reducedMotion} onDone={clearDistrictBanner} />}
-        {roleReel && <RoleReel key={roleReel.key} role={roleReel.role} forced={roleReel.forced} ms={roleReel.ms} reason={roleReel.reason} down={roleReel.down} reducedMotion={reducedMotion} onDone={() => setRoleReel((r) => (r?.key === roleReel.key ? null : r))} />}
+        {!dead && <CityDistrictBanner banner={districtBanner} onDone={clearDistrictBanner} />}
+        {roleReel && <RoleReel key={roleReel.key} role={roleReel.role} forced={roleReel.forced} ms={roleReel.ms} reason={roleReel.reason} down={roleReel.down} onDone={() => setRoleReel((r) => (r?.key === roleReel.key ? null : r))} />}
         {tutorial && status === 'open' && !dead && <Tutorial position={() => arenaRef.current?.myPosition() ?? null} bind={bindTutorial} onStep={onTutorialStep} onFill={(text) => setFillRequest({ text, key: Date.now() })} onClose={() => setTutorial(false)} onOpenSearch={() => { setSide(false); setSideRequest({ tab: 'search', key: Date.now() }); }} />}
         {targetCard !== null && (
           <TargetCard entityNo={targetCard} following={followUi === targetCard} touchKey={targetTouch} read={readTarget} onClose={closeTargetCard}
@@ -542,6 +541,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
         )}
         <BottomBar me={player} hp={!dead && status === 'open' && myHp.pct >= 0 ? myHp : null} skills={skills} slots={slots} keys={slotKeys} onOpenSkills={() => setPanel('skills')} readLook={readMeLook} cooldowns={skillCd} skillOn={skillOn} skillActive={skillActive} dud={skillDud} dash={dash} lockedUntil={hookedUntil}
                    onUse={(id) => sendSkillRef.current(id)} onDash={() => sendDashRef.current()} onProfile={() => setPanel('profile')} onInventory={() => { setSide(false); setSideRequest({ tab: 'mine', key: Date.now() }); }}
+                   chatOpen={chatView === 'open'} onToggleChat={chatView === 'off' ? undefined : () => setChatView((v) => (v === 'open' ? 'collapsed' : 'open'))}
                    emoteOpen={emoteOpen} onToggleEmote={() => setEmoteOpen((v) => !v)}
                    onEmote={(code) => { sendEmoteRef.current(code); setEmoteOpen(false); }} />
         <div className="arena-tools" {...toolsLayer.props}>
@@ -625,7 +625,7 @@ function GameScreenInner({ initialPlayer, guest, onLogout, onWithdrawn }: Props)
           )}
           {showLeaderboard && <Leaderboard myPlayerId={player.id} />}
           {/* 트렌드 시티 직업 칩: PC·모바일 모두 오른쪽 도구 줄의 리더보드 아래, 콤보 위 */}
-          {!dead && <CityHud me={cityMe} patrol={cityPatrol} grab={cityGrab} reducedMotion={reducedMotion} docked />}
+          {!dead && <CityHud me={cityMe} patrol={cityPatrol} grab={cityGrab} docked />}
           {!dead && cityMe && <CityEventCard event={cityEvent} />}
           {/* 내 콤보(4.25): 위쪽 가운데는 구슬 결과와 겹쳐서 오른쪽 도구 줄, 리더보드 아래에 둔다 */}
           {myCombo.combo >= 1 && (

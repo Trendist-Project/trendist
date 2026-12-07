@@ -12,7 +12,7 @@ export type BoltKind = 'poison' | 'darkness' | 'slow' | 'stun' | 'root' | 'silen
 export type BurstKind = BoltKind | 'fireball';
 export interface BoltStyle { tail: string; fill: string; edge: string; ring: string }
 export interface ParticleArgs { ctx: Ctx; px: number; py: number; sz: number; i: number; z: number; dx: number; dy: number }
-export interface BodyArgs { ctx: Ctx; x: number; y: number; r: number; z: number; spin: number; dx: number; dy: number; now: number; id: number; rm: boolean; st: BoltStyle }
+export interface BodyArgs { ctx: Ctx; x: number; y: number; r: number; z: number; spin: number; dx: number; dy: number; now: number; id: number; st: BoltStyle }
 export interface BoltLook { style: BoltStyle; particle(a: ParticleArgs): void; body(a: BodyArgs): void }
 
 const TAU = Math.PI * 2;
@@ -76,11 +76,11 @@ export const BOLT_LOOKS: Record<BoltKind, BoltLook> = {
   stun: {
     style: { tail: 'rgba(255,225,80,0.55)', fill: '#ffe14d', edge: '#fff7c2', ring: '255,225,80' },
     particle: fillP('#fff7c2'),
-    body({ ctx, x, y, r, z, now, id, rm }) {
+    body({ ctx, x, y, r, z, now, id }) {
       const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
       g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#fff08a'); g.addColorStop(1, '#ffc800');
       // 번개 줄기: 약 70ms마다 모양이 바뀌며 사방으로 뻗는다
-      const rand = seeded(Math.floor(rm ? 0 : now / 70) * 131 + id);
+      const rand = seeded(Math.floor(now / 70) * 131 + id);
       ctx.strokeStyle = '#fff7b0'; ctx.lineWidth = Math.max(1.6 / z, r * 0.14);
       for (let k = 0; k < 5; k++) {
         let a = rand() * TAU, px = x + Math.cos(a) * r * 0.9, py = y + Math.sin(a) * r * 0.9;
@@ -131,8 +131,8 @@ export const BOLT_LOOKS: Record<BoltKind, BoltLook> = {
   burst: {
     style: { tail: 'rgba(255,150,60,0.6)', fill: '#e0a23a', edge: '#fff0b8', ring: '255,150,60' },
     particle: fillP('#ffd27a'),
-    body({ ctx, x, y, r, z, dx, dy, now, rm }) {
-      const len = r * 1.7, glow = rm ? 0.8 : 0.6 + 0.4 * Math.sin(now / 70); // 탄두가 달아올라 깜빡인다
+    body({ ctx, x, y, r, z, dx, dy, now }) {
+      const len = r * 1.7, glow = 0.6 + 0.4 * Math.sin(now / 70); // 탄두가 달아올라 깜빡인다
       drawBullet(ctx, x, y, Math.atan2(dy, dx), { back: -len * 0.9, neck: len * 0.1, tip: len * 1.15, w: r * 0.78 }, Math.max(1.4 / z, r * 0.12), glow, true);
     },
   },

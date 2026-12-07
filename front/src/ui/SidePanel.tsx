@@ -368,7 +368,7 @@ function SidePanelImpl({ onPlused, onMerged, onError, refreshKey, onOpenKeyword,
     window.addEventListener('pointercancel', cancel); window.addEventListener('keydown', onKey);
   }
 
-  /** 합성이 끝났다: 기다리지 않고 바로 보관함을 새 값으로 바꾸고, 새 카드가 튀어 오른다(움직임 줄이기면 CSS가 번쩍임만 남긴다) */
+  /** 합성이 끝났다: 기다리지 않고 바로 보관함을 새 값으로 바꾸고, 새 카드가 튀어 오른다 */
   function handleMerged(r: MergeResult, a?: MyKeyword, b?: MyKeyword) {
     onMerged(r);
     if (r.failed || !r.keyword) { void loadMine(); return; } // 실패: 사라진 재료를 반영하려고 보관함을 새로 읽는다
@@ -795,11 +795,10 @@ const MineCard = memo(function MineCard({ k, role, reason, failPct, over, fresh,
   );
 });
 
-/** 숫자가 0에서 목표값까지 올라가는 값(결과 창의 점수에 쓴다). 모션을 줄이는 설정이면 바로 목표값 */
+/** 숫자가 0에서 목표값까지 올라가는 값(결과 창의 점수에 쓴다) */
 function useCountUp(target: number, ms = 700) {
   const [v, setV] = useState(0);
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setV(target); return; }
     let raf = 0; const t0 = performance.now();
     const step = (now: number) => { const k = Math.min(1, (now - t0) / ms); setV(Math.round(target * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);

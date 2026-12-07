@@ -48,7 +48,6 @@ export class AuraFx {
   private by: Record<AuraKind, Map<number, Aura>> = Object.fromEntries(KINDS.map((k) => [k, new Map<number, Aura>()])) as Record<AuraKind, Map<number, Aura>>;
   private shards: Shards[] = [];
 
-  constructor(readonly reducedMotion: boolean) {}
 
   clear() { for (const m of Object.values(this.by)) m.clear(); this.shards = []; }
 
@@ -150,7 +149,7 @@ export class AuraFx {
   flames(ctx: CanvasRenderingContext2D, o: Pos, e: number, now: number, z: number, n: number, k: number, outer: string, inner: string, speed: number) {
     const base = Math.max(o.r * 0.2, 7 / z) * k;
     for (let i = 0; i < n; i++) {
-      const ph = this.reducedMotion ? 0.35 : ((now / speed) + i / n + (i % 3) * 0.13) % 1;
+      const ph = ((now / speed) + i / n + (i % 3) * 0.13) % 1;
       const ang = (i / n) * TAU + e * 0.7 + Math.sin(i * 12.9898) * 0.4;
       const x = o.x + Math.cos(ang) * o.r * 0.98, y = o.y + Math.sin(ang) * o.r * 0.98 - ph * o.r * 0.7;
       const s = base * (1 - ph) * (0.7 + 0.5 * ((i * 7) % 5) / 5);
@@ -164,7 +163,7 @@ export class AuraFx {
     for (const s of this.shards) {
       const o = pos(s.e, now);
       if (!o) continue;
-      const t = (now - s.at) / SHARD_MS, ease = 1 - (1 - t) ** 3, rnd = seeded(s.seed), spread = this.reducedMotion ? 0.35 : 1;
+      const t = (now - s.at) / SHARD_MS, ease = 1 - (1 - t) ** 3, rnd = seeded(s.seed), spread = 1;
       ctx.save();
       ctx.globalAlpha = 1 - t;
       ctx.strokeStyle = 'rgba(160,240,255,0.9)'; ctx.lineWidth = Math.max(3 / z, o.r * 0.08) * (1 - t);
@@ -208,8 +207,8 @@ const PAINT: Record<AuraKind, Painter> = {
    * 한자리에 묶어 둔 느낌이 나도록 사슬은 늘 팽팽하고, 벗어나려고 발버둥치듯 가늘게 떨린다. 박힐 때 흙먼지와 금이 인다. 둘레에는 남은 시간 호가 있다.
    */
   root(ctx, { e, o, a, now, z, fade }) {
-    const grow = Math.min(1, (now - a.at) / 300), g = 1 - (1 - grow) ** 3, R = o.r, still = this.reducedMotion;
-    const tremble = still ? 0 : Math.sin(now / 38 + e) * R * 0.012 * (1 + Math.sin(now / 410));
+    const grow = Math.min(1, (now - a.at) / 300), g = 1 - (1 - grow) ** 3, R = o.r;
+    const tremble = Math.sin(now / 38 + e) * R * 0.012 * (1 + Math.sin(now / 410));
     const stakeD = R * 2.05, dark = '#1f2733', steel = '#b9c4d4', steelHi = '#eef3fa';
     ctx.save();
     ctx.globalAlpha = fade;
@@ -257,7 +256,7 @@ const PAINT: Record<AuraKind, Painter> = {
     ctx.strokeStyle = steel; ctx.lineWidth = this.lw(z, o, 0.15, 5); ctx.beginPath(); ctx.arc(o.x, o.y, rr, 0, TAU); ctx.stroke();
     ctx.strokeStyle = steelHi; ctx.lineWidth = this.lw(z, o, 0.04, 1.4); ctx.beginPath(); ctx.arc(o.x, o.y, rr - R * 0.03, Math.PI * 1.05, Math.PI * 1.65); ctx.stroke();
     // 못이 박힐 때 흙먼지
-    if (!still && now - a.at < 600) {
+    if (now - a.at < 600) {
       const t = (now - a.at) / 600;
       ctx.fillStyle = `rgba(160,120,70,${0.5 * (1 - t)})`;
       for (let k = 0; k < 4; k++) {
@@ -276,7 +275,7 @@ const PAINT: Record<AuraKind, Painter> = {
     gl.addColorStop(0, 'rgba(255,47,69,0)'); gl.addColorStop(0.7, 'rgba(255,47,69,0.16)'); gl.addColorStop(1, 'rgba(255,47,69,0)');
     ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.3, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(255,70,80,0.55)'; ctx.lineWidth = this.lw(z, o, 0.05, 2.4); ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.04, 0, TAU); ctx.stroke();
-    const bob = this.reducedMotion ? 0 : Math.sin(now / 320) * o.r * 0.14, ang = -Math.PI / 4, s = Math.max(o.r * 0.3, 10 / z);
+    const bob = Math.sin(now / 320) * o.r * 0.14, ang = -Math.PI / 4, s = Math.max(o.r * 0.3, 10 / z);
     const x = o.x + Math.cos(ang) * o.r, y = o.y + Math.sin(ang) * o.r + bob;
     arrowPath(ctx, x, y, s);
     const g = ctx.createLinearGradient(x, y - s * 1.2, x, y + s * 1.2); g.addColorStop(0, '#ff6a6a'); g.addColorStop(1, '#d1202f');
@@ -294,7 +293,7 @@ const PAINT: Record<AuraKind, Painter> = {
     gl.addColorStop(0, 'rgba(120,140,255,0)'); gl.addColorStop(0.7, 'rgba(120,140,255,0.18)'); gl.addColorStop(1, 'rgba(120,140,255,0)');
     ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.3, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(130,150,255,0.55)'; ctx.lineWidth = this.lw(z, o, 0.05, 2.4); ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.04, 0, TAU); ctx.stroke();
-    const bob = this.reducedMotion ? 0 : Math.sin(now / 340 + 1.6) * o.r * 0.14, ang = (-3 * Math.PI) / 4, s = Math.max(o.r * 0.27, 9.5 / z);
+    const bob = Math.sin(now / 340 + 1.6) * o.r * 0.14, ang = (-3 * Math.PI) / 4, s = Math.max(o.r * 0.27, 9.5 / z);
     const x = o.x + Math.cos(ang) * o.r, y = o.y + Math.sin(ang) * o.r + bob;
     crestPath(ctx, x, y, s);
     const g = ctx.createLinearGradient(x - s, y - s, x + s, y + s); g.addColorStop(0, '#6f86ff'); g.addColorStop(1, '#2b2f9e');
@@ -314,8 +313,8 @@ const PAINT: Record<AuraKind, Painter> = {
    * ③ 쓰려던 회색 번개 조각이 몸에서 튀어나와 붉게 깜빡이다 꺼진다(불발). 움직이는 것은 막지 않으니 둘레 효과는 가볍게 둔다.
    */
   silence(ctx, { e, o, a, now, z, fade, lift }) {
-    const slam = Math.min(1, (now - a.at) / 240), sEase = 1 - (1 - slam) ** 3, sc = this.reducedMotion ? 1 : 1.7 - 0.7 * sEase;
-    const spin = this.reducedMotion ? 0 : now / 1600, pulse = this.reducedMotion ? 0.7 : 0.7 + 0.3 * Math.sin(now / 200);
+    const slam = Math.min(1, (now - a.at) / 240), sEase = 1 - (1 - slam) ** 3, sc = 1.7 - 0.7 * sEase;
+    const spin = now / 1600, pulse = 0.7 + 0.3 * Math.sin(now / 200);
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -324,7 +323,7 @@ const PAINT: Record<AuraKind, Painter> = {
     ctx.strokeStyle = `rgba(255,70,90,${0.55 + 0.3 * pulse})`; ctx.lineWidth = this.lw(z, o, 0.05, 2.4);
     ctx.beginPath(); ctx.arc(o.x, o.y, R1, 0, TAU); ctx.stroke();
     ctx.setLineDash([o.r * 0.22, o.r * 0.14]); ctx.strokeStyle = 'rgba(205,213,228,0.8)'; ctx.lineWidth = this.lw(z, o, 0.04, 2);
-    ctx.lineDashOffset = this.reducedMotion ? 0 : now / 50;
+    ctx.lineDashOffset = now / 50;
     ctx.beginPath(); ctx.arc(o.x, o.y, R2, 0, TAU); ctx.stroke();
     ctx.setLineDash([]);
     ctx.strokeStyle = `rgba(255,90,110,${0.7 * pulse})`; ctx.lineWidth = this.lw(z, o, 0.03, 1.6);
@@ -334,25 +333,23 @@ const PAINT: Record<AuraKind, Painter> = {
     }
     ctx.strokeStyle = `rgba(255,70,90,${0.35 + 0.2 * pulse})`; ctx.lineWidth = this.lw(z, o, 0.035, 1.8); // 봉인의 X(진 모양을 따라 천천히 돈다)
     for (let k = 0; k < 2; k++) { const t = -spin * 0.6 + Math.PI / 4 + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(o.x + Math.cos(t) * R2, o.y + Math.sin(t) * R2); ctx.lineTo(o.x - Math.cos(t) * R2, o.y - Math.sin(t) * R2); ctx.stroke(); }
-    if (slam < 1 && !this.reducedMotion) { // 새겨지는 순간의 충격 고리
+    if (slam < 1) { // 새겨지는 순간의 충격 고리
       ctx.strokeStyle = `rgba(255,200,205,${0.9 * (1 - slam)})`; ctx.lineWidth = this.lw(z, o, 0.08, 3) * (1 - slam);
       ctx.beginPath(); ctx.arc(o.x, o.y, o.r * (1.3 + 0.6 * sEase), 0, TAU); ctx.stroke();
     }
     // ③ 불발되는 번개 조각
-    if (!this.reducedMotion) {
-      for (let i = 0; i < 3; i++) {
-        const ph = ((now / 1300) + i / 3) % 1, ang = -Math.PI / 2 + (i - 1) * 0.9 + Math.sin(e + i) * 0.2, d = o.r * (0.7 + ph * 0.75);
-        const bx = o.x + Math.cos(ang) * d, by = o.y + Math.sin(ang) * d, bs = Math.max(o.r * 0.2, 7 / z) * (1 - ph * 0.4);
-        ctx.save(); ctx.translate(bx, by); ctx.rotate((ph * 2 + i) * 0.5);
-        ctx.globalAlpha = fade * (1 - ph) * (ph > 0.55 ? 0.6 + 0.4 * Math.sin(now / 35) : 1);
-        this.boltPath(ctx, bs);
-        ctx.fillStyle = ph > 0.55 ? '#ff5a6e' : '#aab3c6'; ctx.fill(); ctx.strokeStyle = '#1d222c'; ctx.lineWidth = Math.max(1.2 / z, bs * 0.16); ctx.stroke();
-        ctx.restore();
-      }
+    for (let i = 0; i < 3; i++) {
+      const ph = ((now / 1300) + i / 3) % 1, ang = -Math.PI / 2 + (i - 1) * 0.9 + Math.sin(e + i) * 0.2, d = o.r * (0.7 + ph * 0.75);
+      const bx = o.x + Math.cos(ang) * d, by = o.y + Math.sin(ang) * d, bs = Math.max(o.r * 0.2, 7 / z) * (1 - ph * 0.4);
+      ctx.save(); ctx.translate(bx, by); ctx.rotate((ph * 2 + i) * 0.5);
+      ctx.globalAlpha = fade * (1 - ph) * (ph > 0.55 ? 0.6 + 0.4 * Math.sin(now / 35) : 1);
+      this.boltPath(ctx, bs);
+      ctx.fillStyle = ph > 0.55 ? '#ff5a6e' : '#aab3c6'; ctx.fill(); ctx.strokeStyle = '#1d222c'; ctx.lineWidth = Math.max(1.2 / z, bs * 0.16); ctx.stroke();
+      ctx.restore();
     }
     // ② 머리 위 스킬 칸 + 자물쇠
     const bs = Math.max(o.r * 0.95, 34 / z), bx = o.x, by = o.y - o.r * 1.45 - bs * 0.5 - lift;
-    const rattle = this.reducedMotion ? 0 : Math.max(0, 1 - ((now + e * 211) % 1500) / 280) * Math.sin(now / 38) * 0.16;
+    const rattle = Math.max(0, 1 - ((now + e * 211) % 1500) / 280) * Math.sin(now / 38) * 0.16;
     ctx.globalAlpha = fade;
     ctx.save(); ctx.translate(bx, by); ctx.rotate(rattle);
     const hw = bs / 2, rad = bs * 0.2;
@@ -369,7 +366,7 @@ const PAINT: Record<AuraKind, Painter> = {
     ctx.fillStyle = '#e5384d'; ctx.fill(); ctx.strokeStyle = '#11151f'; ctx.lineWidth = Math.max(1.8 / z, lw * 0.1); ctx.stroke();
     ctx.fillStyle = '#11151f'; ctx.beginPath(); ctx.arc(lx, ly + lw * 0.12, lw * 0.09, 0, TAU); ctx.fill(); ctx.fillRect(lx - lw * 0.04, ly + lw * 0.12, lw * 0.08, lw * 0.2);
     // 칸 위의 붉은 금지 사선(덜컹거릴 때 번쩍)
-    const flash = this.reducedMotion ? 0 : Math.max(0, 1 - ((now + e * 211) % 1500) / 280);
+    const flash = Math.max(0, 1 - ((now + e * 211) % 1500) / 280);
     ctx.strokeStyle = `rgba(255,${90 + Math.round(flash * 110)},${105 + Math.round(flash * 90)},0.95)`; ctx.lineWidth = Math.max(2.4 / z, bs * 0.075);
     ctx.beginPath(); ctx.moveTo(-hw * 0.78, -hw * 0.78); ctx.lineTo(hw * 0.4, hw * 0.4); ctx.stroke();
     ctx.restore();
@@ -387,14 +384,14 @@ const PAINT: Record<AuraKind, Painter> = {
     ctx.save(); ctx.globalAlpha = fade;
     this.glowDisc(ctx, o, '120,0,10', 0.3 + 0.3 * v, 1.35);
     for (let i = 0; i < n; i++) {
-      const ph = this.reducedMotion ? 0.4 : ((now / 1300) + i / n) % 1, ang = hash(i + e) * TAU, rad = o.r * (0.5 + 0.6 * hash(i, 4));
+      const ph = ((now / 1300) + i / n) % 1, ang = hash(i + e) * TAU, rad = o.r * (0.5 + 0.6 * hash(i, 4));
       const x = o.x + Math.cos(ang) * rad * 0.8, y = o.y + Math.sin(ang) * rad * 0.4 - ph * o.r * 1.5, rr = o.r * (0.22 + 0.4 * ph);
       ctx.globalAlpha = fade * 0.5 * Math.sin(ph * Math.PI);
       ctx.fillStyle = i % 3 ? '#2a0408' : '#5a0a12'; ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.fill();
     }
     const per = 900 - 350 * v;
     for (const off of [0, 0.5]) {
-      const ph = this.reducedMotion ? 0.5 : ((now / per) + off) % 1;
+      const ph = ((now / per) + off) % 1;
       ctx.globalAlpha = fade * (1 - ph); ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = Math.max(o.r * 0.08 * (1 - ph), 1.4 / z);
       ctx.beginPath(); ctx.arc(o.x, o.y, o.r * (1.0 + 0.8 * ph), 0, TAU); ctx.stroke();
     }
@@ -408,11 +405,11 @@ const PAINT: Record<AuraKind, Painter> = {
    * "조작이 뒤집혔다"는 것을 보여 준다. 원 자체도 아주 조금 어지럽게 흔들린다.
    */
   confuse(ctx, { e, o, a, now, z, fade }) {
-    const spin = this.reducedMotion ? 0 : now / 500;
+    const spin = now / 500;
     ctx.save();
     ctx.globalAlpha = fade;
-    ctx.strokeStyle = `rgba(255,110,199,${0.55 + (this.reducedMotion ? 0.2 : 0.2 * Math.sin(now / 120))})`; ctx.lineWidth = this.lw(z, o, 0.06, 2.6);
-    ctx.setLineDash([o.r * 0.3, o.r * 0.22]); ctx.lineDashOffset = this.reducedMotion ? 0 : now / 40;
+    ctx.strokeStyle = `rgba(255,110,199,${0.55 + (0.2 * Math.sin(now / 120))})`; ctx.lineWidth = this.lw(z, o, 0.06, 2.6);
+    ctx.setLineDash([o.r * 0.3, o.r * 0.22]); ctx.lineDashOffset = now / 40;
     ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.1, 0, TAU); ctx.stroke();
     ctx.setLineDash([]);
     // 서로 반대로 도는 화살표 둘
@@ -442,7 +439,7 @@ const PAINT: Record<AuraKind, Painter> = {
     ctx.globalAlpha = fade;
     // 어지러운 흔들림 표시(원 둘레 별 반짝임 대신 작은 점)
     ctx.fillStyle = 'rgba(255,200,236,0.8)';
-    for (let i = 0; i < 4; i++) { const ph = this.reducedMotion ? 0.4 : ((now / 900) + i / 4) % 1, ang = e + i * 1.7; ctx.beginPath(); ctx.arc(o.x + Math.cos(ang) * o.r * (0.5 + ph * 0.6), o.y + Math.sin(ang) * o.r * (0.5 + ph * 0.6), Math.max(1.6 / z, o.r * 0.05) * (1 - ph), 0, TAU); ctx.fill(); }
+    for (let i = 0; i < 4; i++) { const ph = ((now / 900) + i / 4) % 1, ang = e + i * 1.7; ctx.beginPath(); ctx.arc(o.x + Math.cos(ang) * o.r * (0.5 + ph * 0.6), o.y + Math.sin(ang) * o.r * (0.5 + ph * 0.6), Math.max(1.6 / z, o.r * 0.05) * (1 - ph), 0, TAU); ctx.fill(); }
     ctx.restore();
     this.timeArc(ctx, o, a, now, z, `rgba(255,150,215,${0.9 * fade})`, o.r * 1.1);
   },
@@ -453,7 +450,7 @@ const PAINT: Record<AuraKind, Painter> = {
    */
   barrier(ctx, { o, a, now, z, fade }) {
     const v = a.v, pop = Math.min(1, (now - a.at) / 260), grow = 0.6 + 0.4 * (1 - (1 - pop) ** 3), R = o.r * 1.2 * grow;
-    const hit = Math.max(0, 1 - (now - a.hitAt) / 380), wob = this.reducedMotion ? 0 : Math.sin(now / 420) * 0.012;
+    const hit = Math.max(0, 1 - (now - a.hitAt) / 380), wob = Math.sin(now / 420) * 0.012;
     ctx.save();
     ctx.globalAlpha = fade;
     const body = ctx.createRadialGradient(o.x, o.y, R * 0.45, o.x, o.y, R);
@@ -462,7 +459,7 @@ const PAINT: Record<AuraKind, Painter> = {
     // 육각 격자(구체 안으로 잘라 낸다)
     ctx.save();
     ctx.beginPath(); ctx.arc(o.x, o.y, R * (1 + wob), 0, TAU); ctx.clip();
-    const hs = Math.max(R * 0.32, 12 / z), hh = hs * Math.sqrt(3), drift = this.reducedMotion ? 0 : (now / 40) % hh;
+    const hs = Math.max(R * 0.32, 12 / z), hh = hs * Math.sqrt(3), drift = (now / 40) % hh;
     ctx.strokeStyle = `rgba(200,250,255,${0.18 + 0.3 * v + 0.4 * hit})`; ctx.lineWidth = Math.max(1.2 / z, R * 0.014);
     for (let col = -4; col <= 4; col++) {
       for (let row = -4; row <= 4; row++) {
@@ -474,12 +471,10 @@ const PAINT: Record<AuraKind, Painter> = {
       }
     }
     // 흐르는 빛줄기
-    if (!this.reducedMotion) {
-      const sx = o.x - R + ((now / 1100) % 1.6) * R * 2 - R * 0.3;
-      const sheen = ctx.createLinearGradient(sx - R * 0.25, o.y - R, sx + R * 0.25, o.y + R);
-      sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0.22)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = sheen; ctx.fillRect(o.x - R, o.y - R, R * 2, R * 2);
-    }
+    const sx = o.x - R + ((now / 1100) % 1.6) * R * 2 - R * 0.3;
+    const sheen = ctx.createLinearGradient(sx - R * 0.25, o.y - R, sx + R * 0.25, o.y + R);
+    sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0.22)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen; ctx.fillRect(o.x - R, o.y - R, R * 2, R * 2);
     // 맞은 곳에서 퍼지는 파문
     if (hit > 0) {
       ctx.strokeStyle = `rgba(255,255,255,${0.8 * hit})`; ctx.lineWidth = Math.max(2.5 / z, R * 0.05);

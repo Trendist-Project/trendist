@@ -101,16 +101,7 @@ final class City {
 
     boolean inAlley(Room.Member m) { return "alley".equals(at(m.x, m.y, room.half())); }
 
-    /** 시민 시작 지점: 병원 칸 가운데 근처 무작위 */
-    double[] hospitalSpawn(double half, Room.Member m) {
-        var rnd = room.random();
-        int[] c = layout.cellOf("hospital");
-        double x = (-1 + (c[0] + 0.5) * 2 / 3) * half + (rnd.nextDouble() * 2 - 1) * 0.22 * half;
-        double y = (-1 + (c[1] + 0.5) * 2 / 3) * half + (rnd.nextDouble() * 2 - 1) * 0.22 * half;
-        return inside(x, y, half, m);
-    }
-
-    /** 경찰서 앞(경찰 시작 지점·출소 지점): 감옥 칸 오른쪽 */
+    /** 경찰서 앞(출소 지점): 감옥 칸 오른쪽 */
     double[] policeFront(double half, Room.Member m) { return policeFront(half, m.displayRadius); }
 
     private double[] policeFront(double half, double radius) {
@@ -175,7 +166,8 @@ final class City {
             if (!forced && drawPolice(m, tu)) startShift(m, now); // 내 상태는 아래에서 시작 위치와 함께 보낸다
             room.tell(m, RoomMessages.cityRole(role(m), forced, reelMs, "respawn", false));
         }
-        double[] at = m.police ? policeFront(half, m) : hospitalSpawn(half, m);
+        // 시작 자리: 직업과 상관없이 Room.join이 정한 가운데 세이프존 그대로(건물에 걸치면 가까운 길로만 민다)
+        double[] at = inside(m.x, m.y, half, m);
         m.x = at[0]; m.y = at[1];
         protect(m, tu);
         sendLayout(m);

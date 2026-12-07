@@ -21,7 +21,6 @@ export class OrbLayer {
   private gulps = new Map<number, number>(); // 엔티티 번호 → 구슬을 먹은 시각
   private sprites: (HTMLCanvasElement | null)[] = [null, null]; // [? 구슬, ! 구슬]
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   /** 입장할 때 받은 구슬 전체 목록([번호, x, y, 종류(1이면 !)]) */
   setAll(list: [number, number, number, number?][]) {
@@ -52,7 +51,7 @@ export class OrbLayer {
     if (at === undefined) return 1;
     const t = (now - at - ORB_EAT_MS * 0.6) / GULP_MS; // 구슬이 거의 들어갔을 때 부푼다
     if (t >= 1) { this.gulps.delete(e); return 1; }
-    if (t <= 0 || this.reducedMotion) return 1;
+    if (t <= 0) return 1;
     return 1 + 0.12 * Math.sin(Math.PI * t);
   }
 
@@ -64,8 +63,8 @@ export class OrbLayer {
       if (Math.abs(o.x - view.x) > viewHalfW + 40 || Math.abs(o.y - view.y) > viewHalfH + 40) continue;
       const grow = Math.min(1, (now - o.born) / ORB_GROW_MS);
       const pop = grow < 1 ? 1 - (1 - grow) ** 3 : 1;
-      const bob = this.reducedMotion ? 0 : Math.sin(now / 520 + o.phase) * 4; // 둥실둥실
-      const pulse = this.reducedMotion ? 1 : 1 + Math.sin(now / 300 + o.phase) * 0.06;
+      const bob = Math.sin(now / 520 + o.phase) * 4; // 둥실둥실
+      const pulse = 1 + Math.sin(now / 300 + o.phase) * 0.06;
       const r = Math.max(ORB_RADIUS, 9 / z) * pop * pulse; // 멀리서 봐도 보이게
       this.ball(ctx, o.x, o.y + bob, r, 1, o.prize);
     }
@@ -80,8 +79,8 @@ export class OrbLayer {
       if (t < 1) {
         const ease = t * t * (3 - 2 * t);
         const tx = target ? target.x : o.x, ty = target ? target.y : o.y;
-        const x = this.reducedMotion ? o.x : o.x + (tx - o.x) * ease;
-        const y = this.reducedMotion ? o.y : o.y + (ty - o.y) * ease;
+        const x = o.x + (tx - o.x) * ease;
+        const y = o.y + (ty - o.y) * ease;
         this.ball(ctx, x, y, Math.max(ORB_RADIUS, 9 / z) * (1 - ease * 0.85), 1 - t * 0.5, o.prize);
       }
       // 먹은 원 둘레에서 금빛 고리가 퍼지며 사라진다
@@ -90,13 +89,11 @@ export class OrbLayer {
         ctx.strokeStyle = `rgba(255,209,102,${0.9 * (1 - tr)})`;
         ctx.lineWidth = (4 * (1 - tr) + 1) / z;
         ctx.beginPath(); ctx.arc(target.x, target.y, target.r + (8 + 26 * tr) / z, 0, Math.PI * 2); ctx.stroke();
-        if (!this.reducedMotion) {
-          ctx.fillStyle = `rgba(255,240,180,${1 - tr})`;
-          for (let k = 0; k < 8; k++) {
-            const a = (k / 8) * Math.PI * 2 + o.at;
-            const d = target.r + (6 + 34 * tr) / z;
-            ctx.beginPath(); ctx.arc(target.x + Math.cos(a) * d, target.y + Math.sin(a) * d, (2.5 * (1 - tr) + 0.5) / z, 0, Math.PI * 2); ctx.fill();
-          }
+        ctx.fillStyle = `rgba(255,240,180,${1 - tr})`;
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + o.at;
+          const d = target.r + (6 + 34 * tr) / z;
+          ctx.beginPath(); ctx.arc(target.x + Math.cos(a) * d, target.y + Math.sin(a) * d, (2.5 * (1 - tr) + 0.5) / z, 0, Math.PI * 2); ctx.fill();
         }
       }
     }

@@ -15,7 +15,7 @@ export interface MeSummary { nickname: string; level: number; currentScore: numb
  * 채팅은 왼쪽 아래 끝, 미니맵은 오른쪽 아래에 있어서 서로 겹치지 않는다. 작은 화면(모바일)에서는 초상화·정보는 빼고(왼쪽 위 줄에 레벨·유행도를 둔다)
  * 스킬·이모트를 오른쪽 아래에 2줄로 모아, 왼쪽 엄지가 쓰는 조이스틱 자리를 비운다(CSS).
  */
-export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook, cooldowns, skillOn, skillActive, dud, dash, lockedUntil, onUse, onDash, onProfile, emoteOpen, onToggleEmote, onEmote, onInventory }: {
+export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook, cooldowns, skillOn, skillActive, dud, dash, lockedUntil, onUse, onDash, onProfile, emoteOpen, onToggleEmote, onEmote, onInventory, chatOpen, onToggleChat }: {
   me: MeSummary;
   /** 내 체력(%)과 맞음·회복 번쩍임(4.36). 스킬 줄 바로 아래 한 줄로 그린다. 죽었거나 연결 전이면 null(막대를 숨긴다) */
   hp: { pct: number; flash: HpFlash; barrier?: number } | null;
@@ -38,6 +38,9 @@ export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook,
   onProfile: () => void;
   /** 모바일 세로: 엄지가 닿는 명령 줄에서 보관함을 연다(위쪽 📦 대신) */
   onInventory?: () => void;
+  /** 모바일 세로: 💬 버튼으로 채팅을 펼치고 접는다(채팅을 끈 상태면 넘기지 않아 버튼이 없다). chatOpen은 펼쳐져 있는지 */
+  onToggleChat?: () => void;
+  chatOpen?: boolean;
   emoteOpen: boolean;
   onToggleEmote: () => void;
   onEmote: (code: string) => void;
@@ -105,11 +108,9 @@ export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook,
       </div>
       <div className="bb-skills">
         <SkillBar skills={skills} slots={slots} keys={keys} level={me.level} cooldowns={cooldowns} skillOn={skillOn} skillActive={skillActive} dud={dud} dash={dash} lockedUntil={lockedUntil} onUse={onUse} onDash={onDash} onOpenWindow={onOpenSkills} />
-        {onInventory && (
-          <button className="bb-inventory" onClick={onInventory} aria-label={t('side.tabMine')} title={t('side.tabMine')}>
-            <span aria-hidden="true">📦</span>{me.holdCount > 0 && <b className="bb-inv-count" aria-hidden="true">{me.holdCount > 99 ? '99+' : me.holdCount}</b>}
-          </button>
-        )}
+        {/* 모바일 세로: 이모트·채팅·보관함을 한 세로 줄(위에서부터)로 묶어 명령 줄 바로 위 오른쪽에 띄운다. 한 덩어리라 기기 크기와 상관없이 겹치지 않는다.
+            그 밖(PC·가로)에서는 묶음이 레이아웃에 영향을 주지 않고(display: contents) 이모트만 스킬 줄 끝에 남는다 */}
+        <div className="bb-dock">
         <div className="bb-emote">
           {emoteOpen && (
             <div className="emote-palette" role="menu" aria-label={t('gamescreen.emote')}>
@@ -119,6 +120,17 @@ export function BottomBar({ me, hp, skills, slots, keys, onOpenSkills, readLook,
             </div>
           )}
           <button className="emote-toggle" aria-expanded={emoteOpen} aria-label={t('gamescreen.emote')} title={t('gamescreen.emoteTitle')} onClick={onToggleEmote}>😀<kbd>E</kbd></button>
+        </div>
+        {onToggleChat && (
+          <button className={`bb-chat${chatOpen ? ' on' : ''}`} onClick={onToggleChat} aria-expanded={!!chatOpen} aria-label={t('gamescreen.chat')} title={t('gamescreen.chat')}>
+            <span aria-hidden="true">💬</span>
+          </button>
+        )}
+        {onInventory && (
+          <button className="bb-inventory" onClick={onInventory} aria-label={t('side.tabMine')} title={t('side.tabMine')}>
+            <span aria-hidden="true">📦</span>{me.holdCount > 0 && <b className="bb-inv-count" aria-hidden="true">{me.holdCount > 99 ? '99+' : me.holdCount}</b>}
+          </button>
+        )}
         </div>
       </div>
     </div>

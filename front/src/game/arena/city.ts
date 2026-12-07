@@ -49,7 +49,6 @@ export class CityLayer {
   /** 내 원이 감옥에 있다(예측 이동을 감옥 칸으로 자른다) */
   myJailed = false;
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   /** 켜짐/꺼짐. 꺼지면 들고 있던 상태를 모두 지운다 */
   set(on: boolean, grid?: CityDistrict[][], jail?: [number, number, number], walls?: [string, number, number, number, number][], rules?: Record<string, number>) {
@@ -104,7 +103,7 @@ export class CityLayer {
     const r = this.event!.r, L = r * 1.9, W = r * 1.05;
     ctx.save();
     // 고리: 닿으면 턴다
-    const pulse = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 220);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 220);
     ctx.strokeStyle = `rgba(255,207,74,${0.35 + 0.35 * pulse})`; ctx.lineWidth = Math.max(3, 5 / zoom);
     ctx.setLineDash([r * 0.25, r * 0.15]);
     ctx.beginPath(); ctx.arc(t.x, t.y, r * (1.05 + 0.05 * pulse), 0, Math.PI * 2); ctx.stroke();
@@ -130,7 +129,7 @@ export class CityLayer {
     ctx.strokeStyle = '#0b1530'; ctx.lineWidth = r * 0.06; ctx.stroke();
     ctx.fillStyle = 'rgba(170,215,255,0.85)'; ctx.beginPath(); roundRectPath(ctx, L * 0.36, -W / 2 + r * 0.14, L * 0.1, W - r * 0.28, r * 0.05); ctx.fill(); // 앞유리
     // 경광등
-    const on = this.reducedMotion || Math.floor(now / 260) % 2 === 0;
+    const on = Math.floor(now / 260) % 2 === 0;
     ctx.fillStyle = on ? '#ffb400' : '#7a5600';
     ctx.beginPath(); ctx.arc(L * 0.27, 0, r * 0.11, 0, Math.PI * 2); ctx.fill();
     if (on) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,180,0,0.25)'; ctx.beginPath(); ctx.arc(L * 0.27, 0, r * 0.4, 0, Math.PI * 2); ctx.fill(); }
@@ -157,12 +156,10 @@ export class CityLayer {
     ctx.save();
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; // 앞에서 그린 밤 빛(더하기 합성)이 남아 있어도 전광판은 어둡게
     // 전파 고리
-    if (!this.reducedMotion) {
-      for (let i = 0; i < 3; i++) {
-        const k = ((now / 1400) + i / 3) % 1;
-        ctx.strokeStyle = `rgba(255,70,140,${0.5 * (1 - k)})`; ctx.lineWidth = Math.max(2 / zoom, c * 0.004);
-        ctx.beginPath(); ctx.arc(mast.x, my, mast.s * 0.6 + k * mast.s * 2.2, 0, Math.PI * 2); ctx.stroke();
-      }
+    for (let i = 0; i < 3; i++) {
+      const k = ((now / 1400) + i / 3) % 1;
+      ctx.strokeStyle = `rgba(255,70,140,${0.5 * (1 - k)})`; ctx.lineWidth = Math.max(2 / zoom, c * 0.004);
+      ctx.beginPath(); ctx.arc(mast.x, my, mast.s * 0.6 + k * mast.s * 2.2, 0, Math.PI * 2); ctx.stroke();
     }
     // 전광판: 송신탑 정사각형 한 변 너비, 두 줄(윗줄 ● LIVE, 아랫줄 키워드)
     const W = mast.s, H = W * 0.5, bx = mast.x - W / 2, by = mast.top - mast.s * 0.22 - H, r = H * 0.16;
@@ -174,7 +171,7 @@ export class CityLayer {
     ctx.strokeStyle = '#ff4f9a'; ctx.lineWidth = H * 0.04; ctx.beginPath(); roundRectPath(ctx, bx, by, W, H, r); ctx.stroke();
     // ● LIVE(윗줄 가운데)
     const lh = H * 0.3, lw = lh * 2.5, lx = mast.x - lw / 2, ly = by + H * 0.08;
-    const blink = this.reducedMotion || Math.floor(now / 600) % 2 === 0;
+    const blink = Math.floor(now / 600) % 2 === 0;
     ctx.fillStyle = LIVE_RED; ctx.beginPath(); roundRectPath(ctx, lx, ly, lw, lh, lh / 2); ctx.fill();
     ctx.fillStyle = blink ? '#ffffff' : 'rgba(255,255,255,0.45)';
     ctx.beginPath(); ctx.arc(lx + lh * 0.45, ly + lh / 2, lh * 0.17, 0, Math.PI * 2); ctx.fill();
@@ -198,7 +195,7 @@ export class CityLayer {
       const startAt = ev.endAt - ev.total, el = Math.max(0, now - startAt);
       const idx = Math.floor(el / LIVE_SLOT_MS), inSlot = el - idx * LIVE_SLOT_MS;
       const cur = `🔥 ${list[idx % list.length]}`;
-      if (inSlot < LIVE_SLIDE_MS && idx > 0 && !this.reducedMotion) {
+      if (inSlot < LIVE_SLIDE_MS && idx > 0) {
         const k = inSlot / LIVE_SLIDE_MS, e = 1 - (1 - k) * (1 - k);
         draw(`🔥 ${list[(idx - 1) % list.length]}`, -e * rowH, 1 - e);
         draw(cur, (1 - e) * rowH, e);
@@ -228,7 +225,7 @@ export class CityLayer {
       for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
         if (this.grid[row][col] !== kind) continue;
         const x0 = toX(-half + col * c), y0 = toY(-half + row * c), x1 = toX(-half + (col + 1) * c), y1 = toY(-half + (row + 1) * c);
-        const a = this.reducedMotion ? 0.8 : 0.45 + 0.45 * Math.abs(Math.sin(now / 400));
+        const a = 0.45 + 0.45 * Math.abs(Math.sin(now / 400));
         ctx.strokeStyle = ev.kind === 'sale' ? `rgba(255,207,74,${a})` : `rgba(255,59,92,${a})`; ctx.lineWidth = big ? 3 : 2;
         ctx.strokeRect(x0 + 1.5, y0 + 1.5, x1 - x0 - 3, y1 - y0 - 3);
       }
@@ -336,9 +333,9 @@ export class CityLayer {
       ctx.restore();
     }
     if (p.role === 'police') {
-      // 원 오른쪽 위에 빨강·파랑 경광등 두 알. 움직임을 줄인 설정이면 깜빡이지 않는다
+      // 원 오른쪽 위에 빨강·파랑 경광등 두 알이 번갈아 깜빡인다
       const s = Math.max(7 * u, Math.min(r * 0.22, 18 * u)), bx = x + r * 0.62, by = y - r * 0.78;
-      const phase = this.reducedMotion ? -1 : Math.floor(now / 260) % 2;
+      const phase = Math.floor(now / 260) % 2;
       ctx.save();
       ctx.fillStyle = 'rgba(8,10,16,0.85)';
       ctx.beginPath(); roundRectPath(ctx, bx - s * 1.25, by - s * 0.75, s * 2.5, s * 1.5, s * 0.6); ctx.fill();
@@ -426,7 +423,7 @@ export class CityLayer {
       ctx.lineCap = 'round';
       ctx.strokeStyle = 'rgba(8,10,16,0.6)'; ctx.lineWidth = 8 / z;
       ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
-      const flip = !this.reducedMotion && Math.floor(now / 350) % 2 === 1;
+      const flip = Math.floor(now / 350) % 2 === 1;
       ctx.strokeStyle = flip ? POLICE_BLUE : POLICE_RED; ctx.lineWidth = 5 / z;
       ctx.beginPath(); ctx.arc(p.x, p.y, rr, -Math.PI / 2, end); ctx.stroke();
       ctx.restore();

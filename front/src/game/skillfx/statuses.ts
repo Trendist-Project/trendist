@@ -15,7 +15,6 @@ const CLEANSED: StatusKind[] = ['darkness', 'slow', 'stun'];
 export class StatusFx {
   private by: Record<StatusKind, Map<number, Status>> = { poison: new Map(), darkness: new Map(), slow: new Map(), stun: new Map() };
 
-  constructor(readonly reducedMotion: boolean) {}
 
   clear() { for (const m of Object.values(this.by)) m.clear(); }
 
@@ -69,21 +68,19 @@ const DRAW_ORDER: StatusKind[] = ['poison', 'slow', 'stun', 'darkness'];
 interface PaintArgs { e: number; o: { x: number; y: number; r: number }; p: Status; now: number; z: number }
 type Painter = (this: StatusFx, ctx: CanvasRenderingContext2D, a: PaintArgs) => void;
 
-/** 종류마다 모양. this는 StatusFx(움직임 줄이기 설정·별 그리기를 쓴다) */
+/** 종류마다 모양. this는 StatusFx(별 그리기를 쓴다) */
 const PAINT: Record<StatusKind, Painter> = {
   /** 독에 걸린 원: 초록 고리와 떠오르는 방울, 머리 위 ☠×스택 수(모두에게 보인다) */
   poison(ctx, { e, o, p, now, z }) {
     ctx.save();
     ctx.strokeStyle = 'rgba(90,220,90,0.8)'; ctx.lineWidth = Math.max(3 / z, o.r * 0.08);
-    ctx.setLineDash([o.r * 0.35, o.r * 0.25]); ctx.lineDashOffset = this.reducedMotion ? 0 : now / 40;
+    ctx.setLineDash([o.r * 0.35, o.r * 0.25]); ctx.lineDashOffset = now / 40;
     ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.1, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
-    if (!this.reducedMotion) {
-      ctx.fillStyle = 'rgba(120,235,110,0.65)';
-      for (let i = 0; i < 6; i++) {
-        const ph = ((now / 1200) + i / 6) % 1, ang = i * 2.1 + e;
-        ctx.beginPath(); ctx.arc(o.x + Math.cos(ang) * o.r * 0.7, o.y - o.r * 0.4 - ph * o.r * 0.9, Math.max(2 / z, o.r * 0.08) * (1 - ph), 0, Math.PI * 2); ctx.fill();
-      }
+    ctx.fillStyle = 'rgba(120,235,110,0.65)';
+    for (let i = 0; i < 6; i++) {
+      const ph = ((now / 1200) + i / 6) % 1, ang = i * 2.1 + e;
+      ctx.beginPath(); ctx.arc(o.x + Math.cos(ang) * o.r * 0.7, o.y - o.r * 0.4 - ph * o.r * 0.9, Math.max(2 / z, o.r * 0.08) * (1 - ph), 0, Math.PI * 2); ctx.fill();
     }
     const fs = Math.max(14 / z, Math.min(o.r * 0.5, 36)), left = Math.max(0, Math.ceil((p.until - now) / 1000));
     ctx.font = `700 ${fs}px "Noto Sans KR", system-ui, sans-serif`;
@@ -102,13 +99,11 @@ const PAINT: Record<StatusKind, Painter> = {
     ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.1, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = 'rgba(235,250,255,0.9)'; ctx.lineWidth = Math.max(1.5 / z, o.r * 0.03);
     ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.2, 0, Math.PI * 2); ctx.stroke();
-    if (!this.reducedMotion) {
-      ctx.fillStyle = 'rgba(220,245,255,0.85)';
-      for (let i = 0; i < 7; i++) {
-        const ph = ((now / 1500) + i / 7) % 1, ang = i * 2.4 + e, sz = Math.max(2 / z, o.r * 0.07) * (1 - ph * 0.5);
-        const x = o.x + Math.cos(ang) * o.r * 0.9, y = o.y - o.r * 1.0 + ph * o.r * 1.8;
-        ctx.beginPath(); ctx.moveTo(x, y - sz * 1.4); ctx.lineTo(x + sz, y); ctx.lineTo(x, y + sz * 1.4); ctx.lineTo(x - sz, y); ctx.closePath(); ctx.fill();
-      }
+    ctx.fillStyle = 'rgba(220,245,255,0.85)';
+    for (let i = 0; i < 7; i++) {
+      const ph = ((now / 1500) + i / 7) % 1, ang = i * 2.4 + e, sz = Math.max(2 / z, o.r * 0.07) * (1 - ph * 0.5);
+      const x = o.x + Math.cos(ang) * o.r * 0.9, y = o.y - o.r * 1.0 + ph * o.r * 1.8;
+      ctx.beginPath(); ctx.moveTo(x, y - sz * 1.4); ctx.lineTo(x + sz, y); ctx.lineTo(x, y + sz * 1.4); ctx.lineTo(x - sz, y); ctx.closePath(); ctx.fill();
     }
     const fs = Math.max(14 / z, Math.min(o.r * 0.5, 36)), left = Math.max(0, Math.ceil((p.until - now) / 1000));
     ctx.font = `700 ${fs}px "Noto Sans KR", system-ui, sans-serif`;
@@ -126,18 +121,18 @@ const PAINT: Record<StatusKind, Painter> = {
     const fade = Math.min(1, (now - p.at) / 100, (p.until + 300 - now) / 300);
     ctx.save();
     ctx.globalAlpha = fade;
-    ctx.strokeStyle = `rgba(255,225,80,${this.reducedMotion ? 0.8 : 0.5 + 0.35 * Math.sin(now / 70)})`; ctx.lineWidth = Math.max(3 / z, o.r * 0.07);
+    ctx.strokeStyle = `rgba(255,225,80,${0.5 + 0.35 * Math.sin(now / 70)})`; ctx.lineWidth = Math.max(3 / z, o.r * 0.07);
     ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.1, 0, Math.PI * 2); ctx.stroke();
     const cy = o.y - o.r * 1.12, rx = Math.max(o.r * 0.78, 16 / z), ry = rx * 0.3, star = Math.max(o.r * 0.24, 7 / z);
     // 궤도 고리(옅은 타원)
     ctx.strokeStyle = 'rgba(255,225,80,0.35)'; ctx.lineWidth = Math.max(1.5 / z, star * 0.25);
     ctx.beginPath(); ctx.ellipse(o.x, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-    const n = 4, spin = this.reducedMotion ? 0 : now / 420;
+    const n = 4, spin = now / 420;
     const items = Array.from({ length: n }, (_, i) => { const a = spin + (i * Math.PI * 2) / n; return { a, depth: (Math.sin(a) + 1) / 2, x: o.x + Math.cos(a) * rx, y: cy + Math.sin(a) * ry }; })
       .sort((u, v) => u.depth - v.depth); // 뒤쪽(depth 작음)부터 그린다
     for (const it of items) {
       ctx.globalAlpha = fade * (0.45 + 0.55 * it.depth);
-      this.starShape(ctx, it.x, it.y, star * (0.65 + 0.45 * it.depth), this.reducedMotion ? 0 : -spin * 1.6, z);
+      this.starShape(ctx, it.x, it.y, star * (0.65 + 0.45 * it.depth), -spin * 1.6, z);
     }
     ctx.restore();
   },
@@ -148,7 +143,7 @@ const PAINT: Record<StatusKind, Painter> = {
   darkness(ctx, { e, o, p, now, z }) {
     const total = Math.max(1, p.until - p.at), left = Math.max(0, p.until - now);
     const fade = Math.min(1, (now - p.at) / 200, (left + 300) / 300); // 걸릴 때 빠르게 덮이고 끝날 때 부드럽게 걷힌다
-    const pulse = this.reducedMotion ? 0 : Math.sin(now / 220) * 0.06;
+    const pulse = Math.sin(now / 220) * 0.06;
     ctx.save();
     // 안개: 가운데는 짙고 가장자리는 번지는 보라·검정
     const fog = ctx.createRadialGradient(o.x, o.y, o.r * 0.2, o.x, o.y, o.r * 1.15);
@@ -158,14 +153,12 @@ const PAINT: Record<StatusKind, Painter> = {
     ctx.fillStyle = fog;
     ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.15, 0, Math.PI * 2); ctx.fill();
     // 둘레를 도는 연기 조각
-    if (!this.reducedMotion) {
-      ctx.fillStyle = `rgba(30,16,56,${0.55 * fade})`; ctx.strokeStyle = `rgba(155,108,255,${0.6 * fade})`;
-      ctx.lineWidth = Math.max(1.5 / z, o.r * 0.03);
-      const wisp = Math.max(5 / z, o.r * 0.14);
-      for (let i = 0; i < 4; i++) {
-        const a = now / 700 * (i % 2 ? -1 : 1) + (i / 4) * Math.PI * 2 + e, dist = o.r * (1.0 + 0.12 * Math.sin(now / 300 + i));
-        ctx.beginPath(); ctx.arc(o.x + Math.cos(a) * dist, o.y + Math.sin(a) * dist, wisp * (0.8 + 0.3 * Math.sin(now / 200 + i * 2)), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
+    ctx.fillStyle = `rgba(30,16,56,${0.55 * fade})`; ctx.strokeStyle = `rgba(155,108,255,${0.6 * fade})`;
+    ctx.lineWidth = Math.max(1.5 / z, o.r * 0.03);
+    const wisp = Math.max(5 / z, o.r * 0.14);
+    for (let i = 0; i < 4; i++) {
+      const a = now / 700 * (i % 2 ? -1 : 1) + (i / 4) * Math.PI * 2 + e, dist = o.r * (1.0 + 0.12 * Math.sin(now / 300 + i));
+      ctx.beginPath(); ctx.arc(o.x + Math.cos(a) * dist, o.y + Math.sin(a) * dist, wisp * (0.8 + 0.3 * Math.sin(now / 200 + i * 2)), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     // 남은 시간 링(위에서 시계 방향으로 줄어든다)
     ctx.strokeStyle = `rgba(155,108,255,${0.9 * fade})`; ctx.lineWidth = Math.max(3 / z, o.r * 0.07); ctx.lineCap = 'round';

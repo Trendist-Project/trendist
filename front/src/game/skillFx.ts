@@ -29,10 +29,10 @@ export class SkillFxLayer {
   private readonly auras: AuraFx;
   private readonly zones: ZoneFx;
 
-  constructor(reducedMotion: boolean) {
-    this.shocks = new ShockFx(reducedMotion); this.hooks = new HookFx(reducedMotion); this.bolts = new BoltFx(reducedMotion);
-    this.statuses = new StatusFx(reducedMotion); this.fireballs = new FireballFx(reducedMotion); this.absorbs = new AbsorbFx(reducedMotion);
-    this.stealth = new StealthFx(reducedMotion); this.cleanses = new CleanseFx(reducedMotion); this.auras = new AuraFx(reducedMotion); this.zones = new ZoneFx(reducedMotion);
+  constructor() {
+    this.shocks = new ShockFx(); this.hooks = new HookFx(); this.bolts = new BoltFx();
+    this.statuses = new StatusFx(); this.fireballs = new FireballFx(); this.absorbs = new AbsorbFx();
+    this.stealth = new StealthFx(); this.cleanses = new CleanseFx(); this.auras = new AuraFx(); this.zones = new ZoneFx();
   }
 
   clear() {

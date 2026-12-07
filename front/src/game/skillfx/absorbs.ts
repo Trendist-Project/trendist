@@ -11,7 +11,6 @@ export class AbsorbFx {
   private absorbs = new Map<string, Absorb>(); // 흡수 선("쓴 원:붙든 원") → 시각. 쓴 원 하나가 사거리 안의 모든 원과 선을 잇는다
   private absorbBreaks: { o: { x: number; y: number }; v: { x: number; y: number }; at: number; seed: number }[] = [];
 
-  constructor(private readonly reducedMotion: boolean) {}
 
   clear() { this.absorbs.clear(); this.absorbBreaks = []; }
 
@@ -55,7 +54,7 @@ export class AbsorbFx {
       const dx = v.x - o.x, dy = v.y - o.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       const x1 = o.x + ux * o.r * 0.7, y1 = o.y + uy * o.r * 0.7, x2 = v.x - ux * v.r * 0.7, y2 = v.y - uy * v.r * 0.7;
       const fade = Math.min(1, (now - a.at) / 150, (a.until + 600 - now) / 600);
-      const pulse = this.reducedMotion ? 0.5 : (Math.sin(now / 110) + 1) / 2;
+      const pulse = (Math.sin(now / 110) + 1) / 2;
       const w = Math.max(4 / z, o.r * 0.12);
       ctx.save();
       ctx.globalAlpha = fade; ctx.lineCap = 'round';
@@ -68,7 +67,7 @@ export class AbsorbFx {
       ctx.strokeStyle = 'rgba(255,240,255,0.9)'; ctx.lineWidth = Math.max(1.5 / z, w * 0.25);
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       // 빨려 드는 알갱이: 붙든 원 → 쓴 원. 선이 길수록 알갱이도 늘어난다
-      const dots = this.reducedMotion ? 0 : Math.max(5, Math.min(24, Math.round(Math.hypot(x2 - x1, y2 - y1) * z / 40)));
+      const dots = Math.max(5, Math.min(24, Math.round(Math.hypot(x2 - x1, y2 - y1) * z / 40)));
       ctx.fillStyle = '#ffd8ff';
       for (let i = 0; i < dots; i++) {
         const ph = ((now / 650) + i / dots) % 1, px = x2 + (x1 - x2) * ph, py = y2 + (y1 - y2) * ph, sz = Math.max(2 / z, w * 0.5) * (0.5 + 0.7 * (1 - ph));
